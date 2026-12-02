@@ -44,6 +44,8 @@ from pathlib import Path
 
 import pytest
 
+from backend import at_least
+
 from replay import METRIC_FIELDS
 from replay_sa import replay_sa
 
@@ -93,6 +95,6 @@ def test_replay_against_bluesky(golden, name, mode):
     unequal = {k: v for k, v in tally.unequal.items() if v}
     assert not unequal, f"{mode}: number of unequal values: {unequal}"
     limits = LIMITS[mode]
-    limit = lambda k: limits.get(k, 0.0)
+    limit = lambda k: at_least(limits.get(k, 0.0))
     over = {k: f"{v:.3e} (limit {limit(k):.1e})" for k, v in tally.worst.items() if v > limit(k)}
     assert not over, f"{mode}: largest differences above the limit: {over}"

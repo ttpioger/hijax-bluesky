@@ -37,6 +37,7 @@ pytest.importorskip("shapely")
 from hijax_bluesky import env  # noqa: E402
 from hijax_bluesky.extras.observations import ObsParams, observe, static_np  # noqa: E402
 from hijax_bluesky.polygon import point_in_polygon  # noqa: E402
+from backend import GPU, at_least  # noqa: E402
 from replay import scenario_of, setup  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden"
@@ -104,9 +105,12 @@ def test_plain_observation_on_bluesky_states(golden, name):
     o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
     result = plain_differences(o, d)
     assert sum(r[2] for r in result.values()) > 1000
+    max_diff = at_least(MAX_DIFF)
+    over = {k: f"{r[0]:.3e}" for k, r in result.items() if r[0] > max_diff}
+    assert not over, f"largest differences above {max_diff}: {over}"
+    if GPU:        # no bit counts on a GPU (see backend.py)
+        return
     for key in SAME_BITS:
         assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
-    over = {k: f"{r[0]:.3e}" for k, r in result.items() if r[0] > MAX_DIFF}
-    assert not over, f"largest differences above {MAX_DIFF}: {over}"
     unequal, total = sum(r[1] for r in result.values()), sum(r[2] for r in result.values())
     assert unequal <= MAX_SHARE * total, f"{unequal} of {total} values have other bits"

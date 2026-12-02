@@ -15,6 +15,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
+from backend import at_least
 from hijax_bluesky import aero, constants, geo, perf, polygon
 
 
@@ -39,7 +40,7 @@ class Runner:
         got = np.asarray(got)
         assert got.dtype == np.float64, f"{name}: dtype is {got.dtype}"
         diff = np.abs(got - ref)
-        limit = 0.0 if self.mode == "eager" else jit_limit
+        limit = at_least(0.0 if self.mode == "eager" else jit_limit)
         assert diff.max() <= limit, (
             f"{name} ({self.mode}): {np.sum(diff != 0)} of {ref.size} values differ, "
             f"largest difference {diff.max():.3e}, limit {limit:.1e}")

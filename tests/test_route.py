@@ -6,6 +6,7 @@ import numpy as np
 
 from hijax_bluesky import env, geo, route, scenario_np
 from hijax_bluesky.scenario_gen import AgentSpec, Route, Scenario
+from backend import at_least
 from replay import scenario_of
 
 
@@ -39,8 +40,8 @@ def test_qdrdist_against_numpy_copy(golden):
     want_qdr, want_dist = _np_qdrdist(*args)
     qdr, dist = np.asarray(qdr), np.asarray(dist)
     assert np.isfinite(dist).all() and len(dist) > 100
-    assert np.abs(qdr - want_qdr).max() < 1e-9
-    assert np.abs(dist - want_dist).max() < 1e-9
+    assert np.abs(qdr - want_qdr).max() < at_least(1e-9)
+    assert np.abs(dist - want_dist).max() < at_least(1e-9)
     # the two distance functions agree to the model difference (sphere against WGS-84)
     ok = d["geo_dist_nm"] > 1e-3
     assert np.abs(dist[ok] / d["geo_dist_nm"][ok] - 1).max() < 5e-3

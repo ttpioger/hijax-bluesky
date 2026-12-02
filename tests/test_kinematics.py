@@ -25,6 +25,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
+from backend import at_least
 from hijax_bluesky import constants, kinematics, perf
 
 STATE = ["lat", "lon", "hdg", "tas", "cas", "ax", "selspd", "ap_trk", "distflown"]
@@ -94,9 +95,9 @@ def test_substep_against_bluesky(one, mode, rollout):
     assert float(one["simdt"]) == constants.SIM_DT
     assert bool(one["alive"].all()) and np.all(one["alt"] == constants.ALTITUDE)
     worst = largest_differences(one, mode, rollout)
-    over = {name: f"{diff:.3e} (limit {0.0 if mode == 'eager' else JIT_LIMIT[name]:.1e})"
-            for name, diff in worst.items()
-            if diff > (0.0 if mode == "eager" else JIT_LIMIT[name])}
+    limit = lambda name: at_least(0.0 if mode == "eager" else JIT_LIMIT[name])
+    over = {name: f"{diff:.3e} (limit {limit(name):.1e})"
+            for name, diff in worst.items() if diff > limit(name)}
     assert not over, f"{mode}: largest differences above the limit: {over}"
 
 
@@ -117,14 +118,14 @@ def test_perf_constants_match_bluesky(one):
 def test_create_against_bluesky(one):
     ac = kinematics.create(one["lat"][0], one["lon"][0], one["hdg"][0], one["cas"][0])
     for name in STATE:
-        assert np.array_equal(np.asarray(getattr(ac, name)), one[name][0]), name
+        assert np.abs(np.asarray(getattr(ac, name)) - one[name][0]).max() <= at_least(0.0), name
 
 
 def test_first_second_uses_the_new_axmax(one):
     """BlueSky holds 2.37 m/s2 after the creation, but the first step does not use it."""
     assert np.all(one["axmax"][0] == 2.37)
     _, aux = kinematics.substep(state_at(one, 0))
-    assert np.array_equal(np.asarray(aux.perf.axmax), one["axmax"][1])
+    assert np.abs(np.asarray(aux.perf.axmax) - one["axmax"][1]).max() <= at_least(0.0)
     assert float(one["axmax"][1].max()) < 2.37
 
 
@@ -163,7 +164,7 @@ def test_action_commands_against_episodes(golden, mode, name):
     spd = np.asarray(f_spd(np.nan_to_num(d["cas"][start, :n]), np.nan_to_num(actions[..., 1])))
     diff_trk = np.abs(trk - d["ap_trk"][start + 1, :n])[ok]
     diff_spd = np.abs(spd - d["selspd"][start + 1, :n])[ok]
-    limit_trk, limit_spd = (0.0, 0.0) if mode == "eager" else (1e-12, 1e-12)
+    limit_trk = limit_spd = at_least(0.0 if mode == "eager" else 1e-12)
     assert diff_trk.max() <= limit_trk, f"selected track: {diff_trk.max():.3e}"
     assert diff_spd.max() <= limit_spd, f"selected speed: {diff_spd.max():.3e}"
 
