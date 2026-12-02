@@ -3,22 +3,25 @@
 A simulator in JAX for the BlueSky competition task (single agent and multi agent).
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
-**Status (2026-12-02): work in progress.** The multi-agent simulator, the batched API and a
-PettingZoo wrapper exist. Not done: intruder routes (single agent), speed benchmark, GPU test.
+**Status (2026-12-02): work in progress.** The simulator (multi agent, and single agent with
+intruders on routes), the batched API, a PettingZoo wrapper and a Gymnasium wrapper exist.
+Not done: speed benchmark, GPU test, float32 check.
 
 ## Scope
 
-- In: aircraft motion, commands, speed limits, score metrics, goal capture, episode end.
+- In: aircraft motion, commands, speed limits, intruder routes, score metrics, goal capture,
+  episode end.
 - Out: reward, observation, lidar, shield, networks, training code. Each team writes its own.
 - Optional, in `hijax_bluesky.extras`: the default reward and the default observation of the
-  competition environment, and a PettingZoo wrapper. The core does not use them.
+  competition environment, a PettingZoo wrapper (multi agent) and a Gymnasium wrapper (single
+  agent). The core does not use them.
 
 ## Install
 
 ```
 uv sync                    # simulator: jax and numpy
 uv sync --extra scenario   # adds shapely for the scenario generator
-uv sync --extra wrappers   # adds gymnasium, pettingzoo and shapely for the PettingZoo wrapper
+uv sync --extra wrappers   # adds gymnasium, pettingzoo and shapely for the two wrappers
 uv sync --extra gpu        # NVIDIA build of jax (not tested yet)
 uv run pytest
 ```
@@ -28,8 +31,13 @@ data in `tests/golden/`.
 
 ## Use
 
-One episode (`env.py`). All aircraft are agents. An action is `[N, 2]` in [-1, 1]
-(column 0 = heading, column 1 = speed). One step is one decision (10 s).
+One episode (`env.py`). An action is `[N, 2]` in [-1, 1] (column 0 = heading, column 1 = speed).
+One step is one decision (10 s). `scenario.agent_mask` tells which aircraft are agents.
+
+- Multi agent: all aircraft are agents.
+- Single agent: aircraft 0 is the agent. The other aircraft are intruders. An intruder follows
+  its route (`route.py`), ignores its action row and has no counters. The episode ends when
+  no agent flies.
 
 ```python
 from functools import partial
@@ -65,6 +73,9 @@ b, final, events, done = bstep(b, pool, action)   # action: [B, N, 2]
 PettingZoo wrapper (`extras/zoo.py`, extra `wrappers`): `CompetitionZooEnv` has the agent names,
 spaces, observation keys, reward, end flags and info keys of the competition environment.
 It has no rendering. It is for tests and small experiments, not for speed.
+
+Gymnasium wrapper (`extras/gymnasium_env.py`, extra `wrappers`): `CompetitionEnv` is the same
+for the single-agent environment (one agent, 10 intruders on routes).
 
 ## Scenario generator
 
@@ -125,13 +136,20 @@ Reference: bluesky-gym branch `clean` (commit eea6d71), bluesky-simulator 1.1.1,
 | Scenario generator, mode "competition" | Bit-identical to 7 recorded BlueSky scenarios. |
 | One second of flight, 77 aircraft, 120 s | Same bits as BlueSky in plain JAX. With `jit`: round-off (true airspeed 1.5e-12 m/s, heading 1.3e-13 deg). |
 | 12 multi-agent episodes (up to 3000 s) | Counters, alive mask, end flags and time are equal. With `jit` the state differs by round-off: at most 3.6e-13 deg in position, 1.4e-11 deg in heading, 9.8e-12 m/s in speed. |
+| 9 single-agent episodes with 10 intruders on routes (up to 3000 s) | Counters, end flags, time, route flag and active waypoint are equal at each second (30 routes, 17 waypoint switches). Plain JAX: the agent has the same bits as BlueSky; intruders differ by at most 6.6e-11 deg in heading. With `jit`: agent 1.1e-12 deg in heading, 5.7e-14 deg in position; intruders 1.0e-9 deg in heading, 4.8e-11 deg in position. |
 | `vmap` against a loop; batch with auto-reset against a loop | Same bits. |
 | More padding (aircraft, areas, vertices) | Same bits for the real aircraft. |
 | A finished aircraft or a padding aircraft | No effect on the other aircraft (same bits). |
 | PettingZoo wrapper | It passes the PettingZoo API check. Three recorded BlueSky episodes replayed through the wrapper: equal end flags and counters; reward within 1e-13. |
-| Observations of the wrapper, 12 episodes | Same agents as BlueSky in each record. Values agree to round-off: at most 4.7e-12 (bearing to a sector point); distances and positions below 2e-13. |
+| Gymnasium wrapper (single agent) | It passes the Gymnasium API check. Three recorded BlueSky episodes replayed through the wrapper: equal end flags and counters; reward within 1e-13. |
+| Observations of the Gymnasium wrapper, 9 episodes, 309 records | Values agree to round-off: at most 1.7e-11 (relative track of an intruder), 1.6e-11 (relative speed), 4.1e-12 (relative position); the agent's own values below 6e-13. The intruder values differ more than in the multi-agent case, because an intruder on a route differs more from BlueSky. |
+| Observations of the PettingZoo wrapper, 12 episodes | Same agents as BlueSky in each record. Values agree to round-off: at most 4.7e-12 (bearing to a sector point); distances and positions below 2e-13. |
 
-Not tested yet: intruder routes (single agent), float32, GPU. The wrapper was tested with
+Limits of the route test: the 9 episodes use 3 scenarios. All routes have 1 or 2 waypoints
+after the spawn point, as the generator makes them. The turn distance of a waypoint is not in
+the record; the test sees it only through the second of each switch.
+
+Not tested yet: float32, GPU. The wrappers were tested with
 gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 1.26.1.
 
 ## Golden data

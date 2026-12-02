@@ -78,7 +78,7 @@ def decision(state, scenario, static, action, params, obs_params, weights):
         s, _ = core.substep(s, scenario, params)
         return s, (observe(s, scenario, static, obs_params, alive=in_traffic), in_traffic & ~s.alive)
 
-    start = core.apply_action(state, action, params)
+    start = core.apply_action(state, scenario, action, params)
     after, (obs_seconds, removed) = lax.scan(second, start, None, length=params.action_frequency)
     obs_end = observe(after, scenario, static, obs_params)
     was_removed = jnp.any(removed, axis=0)
@@ -86,7 +86,7 @@ def decision(state, scenario, static, action, params, obs_params, weights):
     rows = jnp.arange(k.shape[0])
     obs = {name: jnp.where(was_removed[:, None], obs_seconds[name][k, rows], obs_end[name])
            for name in obs_end}
-    final, events, done = core.end_decision(state, after, params)
+    final, events, done = core.end_decision(state, after, scenario, params)
     return final, obs, base_reward(final, scenario, events, weights), done
 
 

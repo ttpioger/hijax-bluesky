@@ -1,6 +1,8 @@
-"""Scored metrics of one second. Mirror of ``_update_metrics`` of the MA environment.
+"""Scored metrics of one second. Mirror of ``_update_metrics`` of the reference environments.
 
-Reference: ``bluesky_zoo/competition/competition.py:385-435``.
+Reference: ``bluesky_zoo/competition/competition.py:385-435`` (MA) and
+``bluesky_gym/envs/competition_env.py:321-367`` (SA). Only an agent has counters.
+Each other alive aircraft (agent or intruder) can be in intrusion with it.
 """
 
 import jax
@@ -22,20 +24,21 @@ def zeros(n, dtype):
 
 
 def update(state, scenario, dt, params=EnvParams()):
-    """Add one sample of ``dt`` seconds to the counters of the alive aircraft.
+    """Add one sample of ``dt`` seconds to the counters of the alive agents.
 
     The function does not remove an aircraft that reaches its goal. Thus that
     aircraft still counts as an intruder for the others in this second, as in
     the reference. ``dt = 0`` is the sample at the reset; it can count events.
     """
-    ac, m, act = state.ac, state.metrics, state.alive
+    ac, m, flying = state.ac, state.metrics, state.alive
+    act = flying & scenario.agent_mask
     lat, lon = ac.lat, ac.lon
     n = lat.shape[0]
     dt = jnp.asarray(dt, lat.dtype)
 
     # intrusions: row i is "from aircraft i", as in the reference loop
     _, d_nm = geo.kwikqdrdist(lat[:, None], lon[:, None], lat[None, :], lon[None, :])
-    pair = act[:, None] & act[None, :] & ~jnp.eye(n, dtype=bool)
+    pair = act[:, None] & flying[None, :] & ~jnp.eye(n, dtype=bool)
     now_intr = pair & (d_nm < params.intrusion_nm)
     new_intr = jnp.sum(now_intr & ~state.in_intrusion, axis=1, dtype=jnp.int32)
     n_intr = jnp.sum(now_intr, axis=1, dtype=jnp.int32)

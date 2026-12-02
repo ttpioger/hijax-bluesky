@@ -17,6 +17,9 @@ The script does not import JAX or this package. It writes ``.npz`` files:
       ~/PycharmProjects/bluesky-gym/.venv/bin/python scripts/record_golden.py --kinds ma_obs
 
   This run writes only the ``obs_ma_*.npz`` files and ``manifest_obs.json``.
+- ``obs_sa_*.npz`` (only with ``--kinds sa_obs``): the same for the SA
+  environment and the episodes of ``sa_*.npz``. This run writes only these
+  files and ``manifest_obs_sa.json``.
 
 All arrays are float64 unless the name says otherwise. NaN marks "no value"
 (padding, or an aircraft that does not exist at that second).
@@ -288,9 +291,11 @@ def record_ma(bs, rec, env, seed, policy_name, max_decisions, obs_every=0):
     return arrays
 
 
-def record_sa(bs, rec, env, seed, policy_name, max_decisions):
+def record_sa(bs, rec, env, seed, policy_name, max_decisions, obs_every=0):
+    """Record one SA episode. ``obs_every``: as ``record_ma``."""
     from core.tools import kwikqdrdist
-    env.reset(seed=seed)
+    obs, _ = env.reset(seed=seed)
+    obs_records, obs_decision = [{env.agent: obs}], [-1]
     ids = [env.agent] + list(env.intruder_ids)
     rec.begin(ids, [env.agent], lambda: env.metrics)
     rng = np.random.default_rng(20_000 + seed)
@@ -302,8 +307,11 @@ def record_sa(bs, rec, env, seed, policy_name, max_decisions):
         qdr, _ = kwikqdrdist(bs.traf.lat[i], bs.traf.lon[i], env.goal_lat, env.goal_lon)
         act = policy(bs.traf.hdg[i], qdr)
         start_sec.append(rec.second)
-        _, rew, ter, tru, _ = env.step(act.copy())
+        obs, rew, ter, tru, _ = env.step(act.copy())
         end_sec.append(rec.second)
+        if obs_every and (len(actions) % obs_every == 0 or ter or tru):
+            obs_records.append({env.agent: obs})
+            obs_decision.append(len(actions))
         actions.append(act)
         rewards.append(rew)
         term.append(int(ter))
@@ -316,6 +324,9 @@ def record_sa(bs, rec, env, seed, policy_name, max_decisions):
         terminated=np.array(term, dtype=np.int8), truncated=np.array(trunc, dtype=np.int8),
         decision_start_second=np.array(start_sec), decision_end_second=np.array(end_sec),
         metric_keys=np.array(METRIC_KEYS))
+    if obs_every:
+        arrays.update(pack_observations([env.agent], obs_records))
+        arrays["obs_decision"] = np.array(obs_decision)
     return arrays
 
 
@@ -506,9 +517,9 @@ def main():
     ap.add_argument("--ref", type=Path, default=DEFAULT_REF, help="reference repo (bluesky-gym)")
     ap.add_argument("--out", type=Path, default=REPO / "tests" / "golden")
     ap.add_argument("--kinds", nargs="+", default=["primitives", "onestep", "ma", "sa"],
-                    choices=["primitives", "onestep", "ma", "sa", "ma_obs"])
+                    choices=["primitives", "onestep", "ma", "sa", "ma_obs", "sa_obs"])
     ap.add_argument("--obs-every", type=int, default=5,
-                    help="kind ma_obs: keep the observations of each n-th decision")
+                    help="kinds ma_obs and sa_obs: keep the observations of each n-th decision")
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--policies", nargs="+", default=["straight", "random", "noisy_goal"],
                     choices=["straight", "random", "noisy_goal"])
@@ -553,8 +564,8 @@ def main():
             rec = SecondRecorder(bs)
         return ma_env
 
-    # also for ma_obs: its episodes must be the same as those of the full run
-    if "primitives" in args.kinds or "onestep" in args.kinds or "ma_obs" in args.kinds:
+    # also for ma_obs and sa_obs: their episodes must be the same as those of the full run
+    if {"primitives", "onestep", "ma_obs", "sa_obs"} & set(args.kinds):
         get_ma(2)                      # starts BlueSky
         ma_env.reset(seed=0)
         ma_env.step({a: np.zeros(2) for a in ma_env.agents})   # applies DT 1
@@ -604,7 +615,8 @@ def main():
                     report(path, save(path, meta, arrays), t0, f"{secs} sim s")
         delete_areas(bs, env)
 
-    if "sa" in args.kinds:
+    obs_sa_files = []
+    if "sa" in args.kinds or "sa_obs" in args.kinds:
         if ma_env is not None:
             delete_areas(bs, ma_env)
         env = CompetitionEnv()
@@ -613,15 +625,27 @@ def main():
         for seed in args.seeds:
             for pol in args.policies:
                 t0 = time.perf_counter()
-                arrays = record_sa(bs, rec, env, seed, pol, args.max_decisions)
+                arrays = record_sa(bs, rec, env, seed, pol, args.max_decisions,
+                                   args.obs_every if "sa_obs" in args.kinds else 0)
                 meta = {"kind": "sa", "seed": seed, "policy": pol,
                         "n_intruders": env.n_intruders, "params": env_params(env), "versions": ver}
-                path = args.out / f"sa_seed{seed}_{pol}.npz"
                 secs = arrays["lat"].shape[0] - 1
-                report(path, save(path, meta, arrays), t0, f"{secs} sim s")
+                if "sa_obs" in args.kinds:
+                    keep = ("ids", "actions", "terminated", "truncated", "sc_center")
+                    obs_arrays = {k: v for k, v in arrays.items() if k.startswith("obs_") or k in keep}
+                    arrays = {k: v for k, v in arrays.items() if not k.startswith("obs_")}
+                    path = args.out / f"obs_sa_seed{seed}_{pol}.npz"
+                    n_files = len(files)
+                    report(path, save(path, dict(meta, kind="sa_obs", obs_every=args.obs_every),
+                                      obs_arrays), t0, f"{len(obs_arrays['obs_decision'])} records")
+                    obs_sa_files.append(files.pop(n_files))
+                if "sa" in args.kinds:
+                    path = args.out / f"sa_seed{seed}_{pol}.npz"
+                    report(path, save(path, meta, arrays), t0, f"{secs} sim s")
 
     args.out.mkdir(parents=True, exist_ok=True)
-    for name, listed in (("manifest.json", files), ("manifest_obs.json", obs_files)):
+    for name, listed in (("manifest.json", files), ("manifest_obs.json", obs_files),
+                         ("manifest_obs_sa.json", obs_sa_files)):
         if listed:                       # a run of one kind keeps the manifest of the other
             (args.out / name).write_text(json.dumps(
                 {"versions": ver, "files": listed,

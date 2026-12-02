@@ -1,0 +1,39 @@
+{
+  "versions": {
+    "bluesky-simulator": "1.1.1",
+    "openap": "2.5.0",
+    "numpy": "2.2.6",
+    "matplotlib": "3.10.9",
+    "shapely": "2.1.2",
+    "gymnasium": "1.2.3",
+    "pettingzoo": "1.26.1",
+    "reference_commit": "eea6d714a395faad4cf442a90125e959755eb6a9",
+    "reference_branch": "clean",
+    "python": "3.13.14"
+  },
+  "files": [
+    "obs_sa_seed0_straight.npz",
+    "obs_sa_seed0_random.npz",
+    "obs_sa_seed0_noisy_goal.npz",
+    "obs_sa_seed1_straight.npz",
+    "obs_sa_seed1_random.npz",
+    "obs_sa_seed1_noisy_goal.npz",
+    "obs_sa_seed2_straight.npz",
+    "obs_sa_seed2_random.npz",
+    "obs_sa_seed2_noisy_goal.npz"
+  ],
+  "args": {
+    "ref": "/home/symphony/PycharmProjects/bluesky-gym",
+    "out": "/home/symphony/PycharmProjects/hijax-bluesky/tests/golden",
+    "kinds": "['sa_obs']",
+    "obs_every": "5",
+    "seeds": "[0, 1, 2]",
+    "policies": "['straight', 'random', 'noisy_goal']",
+    "ma_agents": "[10]",
+    "ma_agents_extra": "[20]",
+    "max_decisions": "1000000000",
+    "onestep_seconds": "120",
+    "onestep_random": "64",
+    "primitive_scenarios": "6"
+  }
+}

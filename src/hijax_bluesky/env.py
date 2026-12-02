@@ -1,7 +1,11 @@
-"""The multi-agent episode: reset, one second, one decision.
+"""The episode: reset, one second, one decision.
 
-Mirror of ``CompetitionZooEnv`` (``bluesky_zoo/competition/competition.py``)
-without observations and without a reward. All aircraft are agents.
+Mirror of ``CompetitionZooEnv`` (``bluesky_zoo/competition/competition.py``,
+all aircraft are agents) and of ``CompetitionEnv``
+(``bluesky_gym/envs/competition_env.py``, one agent and intruders on routes),
+without observations and without a reward. ``scenario.agent_mask`` tells
+which aircraft are agents. An intruder follows its route, takes no action and
+has no counters. The episode ends when no agent flies.
 
 An aircraft that is not alive keeps its last state. Thus the state of an
 aircraft that reached its goal is the state of the second of the capture.
@@ -11,7 +15,7 @@ import jax
 import jax.numpy as jnp
 from jax import lax
 
-from . import kinematics, metrics
+from . import kinematics, metrics, route
 from .constants import SIM_DT
 from .types import Done, EnvParams, Events, State
 
@@ -23,6 +27,7 @@ def reset(scenario, params=EnvParams()):
     n, dtype = ac.lat.shape[0], ac.lat.dtype
     state = State(
         ac=ac,
+        lnav=route.init(ac, scenario),
         alive=jnp.asarray(scenario.ac_mask, bool),
         time=jnp.zeros((), dtype),
         metrics=metrics.zeros(n, dtype),
@@ -33,34 +38,42 @@ def reset(scenario, params=EnvParams()):
     return metrics.update(state, scenario, 0.0, params)
 
 
-def apply_action(state, action, params=EnvParams()):
-    """Give the commands of one decision to the alive aircraft.
+def apply_action(state, scenario, action, params=EnvParams()):
+    """Give the commands of one decision to the alive agents.
 
     action: [N, 2] in [-1, 1]. Column 0 = heading, column 1 = speed.
+    The rows of intruders and of padding aircraft are not used.
     """
     ac = state.ac
+    commanded = state.alive & scenario.agent_mask
     action = jnp.asarray(action, ac.lat.dtype)
     ap_trk = kinematics.heading_command(ac.hdg, action[:, 0], params.d_heading)
     selspd = kinematics.speed_command(ac.cas, action[:, 1], params.d_speed)
-    return state._replace(ac=ac._replace(ap_trk=jnp.where(state.alive, ap_trk, ac.ap_trk),
-                                         selspd=jnp.where(state.alive, selspd, ac.selspd)))
+    return state._replace(ac=ac._replace(ap_trk=jnp.where(commanded, ap_trk, ac.ap_trk),
+                                         selspd=jnp.where(commanded, selspd, ac.selspd)))
 
 
 def substep(state, scenario, params=EnvParams()):
     """Fly one second. Give the new state and the values of this second (``Aux``).
 
-    Order of the reference: fly, sample the metrics, then remove the aircraft
-    that reached their goal. With no alive aircraft, nothing changes.
+    Order of the reference: route logic, fly, sample the metrics, then remove
+    the agents that reached their goal. When the last agent is removed, the
+    intruders stop too. With no alive aircraft, nothing changes.
     """
     act = state.alive
-    new_ac, aux = kinematics.substep(state.ac, SIM_DT, params.altitude, params.perf)
-    ac = jax.tree.map(lambda new, old: jnp.where(act, new, old), new_ac, state.ac)
+    new_lnav, ap_trk = route.update(state.lnav, state.ac, scenario)
+    new_ac, aux = kinematics.substep(state.ac._replace(ap_trk=ap_trk), SIM_DT, params.altitude,
+                                     params.perf)
+    keep = lambda new, old: jnp.where(act, new, old)
+    ac = jax.tree.map(keep, new_ac, state.ac)
+    lnav = jax.tree.map(keep, new_lnav, state.lnav)
     time = state.time + jnp.any(act) * jnp.asarray(SIM_DT, state.time.dtype)
-    state = metrics.update(state._replace(ac=ac, time=time), scenario, SIM_DT, params)
-    return state._replace(alive=act & (state.metrics.waypoint_reached == 0)), aux
+    state = metrics.update(state._replace(ac=ac, lnav=lnav, time=time), scenario, SIM_DT, params)
+    alive = act & (state.metrics.waypoint_reached == 0)
+    return state._replace(alive=alive & jnp.any(alive & scenario.agent_mask)), aux
 
 
-def end_decision(before, state, params=EnvParams()):
+def end_decision(before, state, scenario, params=EnvParams()):
     """Close one decision: give the state, the events and the end flags.
 
     before: the state at the start of the decision. state: after its seconds.
@@ -77,8 +90,9 @@ def end_decision(before, state, params=EnvParams()):
         seconds=m1.flight_time - m0.flight_time,
     )
     time_up = state.time >= params.time_limit
-    terminated = before.alive & ~state.alive
-    truncated = state.alive & time_up
+    agent = jnp.asarray(scenario.agent_mask, bool)
+    terminated = agent & before.alive & ~state.alive
+    truncated = agent & state.alive & time_up
     alive = state.alive & ~time_up
     return state._replace(alive=alive), events, Done(terminated, truncated, ~jnp.any(alive))
 
@@ -88,7 +102,7 @@ def step(state, scenario, action, params=EnvParams()):
 
     Returns ``state, events, done``. A step on a finished episode changes nothing.
     """
-    after = apply_action(state, action, params)
+    after = apply_action(state, scenario, action, params)
     after, _ = lax.scan(lambda s, _: (substep(s, scenario, params)[0], None), after, None,
                         length=params.action_frequency)
-    return end_decision(state, after, params)
+    return end_decision(state, after, scenario, params)

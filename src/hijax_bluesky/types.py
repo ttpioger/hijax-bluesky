@@ -1,7 +1,7 @@
 """Data types of the simulator. Each type is a tuple of arrays (a JAX pytree).
 
 Sizes come from the array shapes: N aircraft, A areas, V vertices per area,
-S sector vertices. A mask or a count tells which entries are real.
+S sector vertices, W route waypoints. A mask or a count tells which entries are real.
 """
 
 from typing import NamedTuple
@@ -11,8 +11,9 @@ import jax.numpy as jnp
 from . import perf
 from .constants import ALTITUDE, D_HEADING, D_SPEED
 from .kinematics import Aircraft
+from .route import Lnav
 
-__all__ = ["Aircraft", "Done", "EnvParams", "Events", "Metrics", "ScenarioArrays", "State"]
+__all__ = ["Aircraft", "Done", "EnvParams", "Events", "Lnav", "Metrics", "ScenarioArrays", "State"]
 
 
 class EnvParams(NamedTuple):
@@ -42,6 +43,10 @@ class ScenarioArrays(NamedTuple):
     goal_lat: jnp.ndarray      # [N] deg
     goal_lon: jnp.ndarray      # [N] deg
     ac_mask: jnp.ndarray       # [N] bool, False = padding
+    agent_mask: jnp.ndarray    # [N] bool, True = agent (action, goal, counters). False = intruder
+    route_lat: jnp.ndarray     # [N, W] deg, route waypoints after the spawn point. W can be 0
+    route_lon: jnp.ndarray     # [N, W] deg
+    route_nwp: jnp.ndarray     # [N] int, number of real route waypoints. 0 = no route
     areas: jnp.ndarray         # [A, V, 2] (lat, lon) deg, open rings
     area_nvert: jnp.ndarray    # [A] int, number of real vertices. 0 = padding area
     sector: jnp.ndarray        # [S, 2] (lat, lon) deg, open ring
@@ -49,7 +54,10 @@ class ScenarioArrays(NamedTuple):
 
 
 class Metrics(NamedTuple):
-    """Total counters since the reset, one value per aircraft. Times are in seconds."""
+    """Total counters since the reset, one value per aircraft. Times are in seconds.
+
+    The counters of an intruder stay 0.
+    """
 
     flight_time: jnp.ndarray
     waypoint_reached: jnp.ndarray         # int, 0 or 1
@@ -65,7 +73,9 @@ class State(NamedTuple):
     """Full state of one episode."""
 
     ac: Aircraft
-    alive: jnp.ndarray         # [N] bool. False = padding, removed at the goal, or episode end
+    lnav: Lnav                 # route state of the intruders
+    alive: jnp.ndarray         # [N] bool. False = padding, removed at the goal, or episode end.
+                               # An intruder is alive until the episode ends
     time: jnp.ndarray          # [] s, simulated time
     metrics: Metrics
     in_intrusion: jnp.ndarray  # [N, N] bool, pairs in intrusion at the last second
@@ -89,6 +99,6 @@ class Events(NamedTuple):
 class Done(NamedTuple):
     """End flags of one decision step."""
 
-    terminated: jnp.ndarray  # [N] bool, removed at its goal in this step
-    truncated: jnp.ndarray   # [N] bool, stopped by the time limit in this step
+    terminated: jnp.ndarray  # [N] bool, agent removed at its goal in this step
+    truncated: jnp.ndarray   # [N] bool, agent stopped by the time limit in this step
     episode: jnp.ndarray     # [] bool, no aircraft flies after this step

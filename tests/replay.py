@@ -8,7 +8,7 @@ import numpy as np
 
 from hijax_bluesky import env, scenario_np
 from hijax_bluesky.extras.base_reward import RewardWeights, base_reward
-from hijax_bluesky.scenario_gen import AgentSpec, Obstacle, Scenario
+from hijax_bluesky.scenario_gen import AgentSpec, Obstacle, Route, Scenario
 from hijax_bluesky.types import EnvParams
 
 STATE = ["lat", "lon", "hdg", "tas", "cas", "ax", "selspd", "ap_trk", "distflown"]
@@ -33,8 +33,13 @@ def scenario_of(d):
     agents = [AgentSpec(str(i), tuple(s), tuple(g), float(h), float(v))
               for i, s, g, h, v in zip(d["sc_agent_ids"], d["sc_agent_start"], d["sc_agent_goal"],
                                        d["sc_agent_heading"], d["sc_agent_speed"])]
+    routes = []
+    if "sc_route_ids" in d:
+        routes = [Route(str(i), [tuple(float(c) for c in p) for p in wps[:n]], float(v))
+                  for i, wps, n, v in zip(d["sc_route_ids"], d["sc_route_waypoints"],
+                                          d["sc_route_nwp"], d["sc_route_speed"])]
     return Scenario(center=tuple(d["sc_center"]), sector=[tuple(v) for v in d["sc_sector"]],
-                    obstacles=obstacles, agents=agents)
+                    obstacles=obstacles, agents=agents, intruder_routes=routes)
 
 
 def setup(d, **sizes):
@@ -118,7 +123,7 @@ def replay(d, mode, **sizes):
         action[:n] = np.where(alive0[:, None], d["actions"][t], 0.0)
         if mode == "eager":
             before = state
-            state = env.apply_action(state, action, params)
+            state = env.apply_action(state, sc, action, params)
             for k in range(k0 + 1, k0 + 1 + params.action_frequency):
                 flew = np.asarray(state.alive)[:n]
                 state, aux = env.substep(state, sc, params)
@@ -128,7 +133,7 @@ def replay(d, mode, **sizes):
                     compare_metrics(state, k)
                 else:
                     assert not flew.any(), "the replay flies longer than the record"
-            state, events, done = env.end_decision(before, state, params)
+            state, events, done = env.end_decision(before, state, sc, params)
             rew = base_reward(state, sc, events, weights)
         else:
             state, events, done = step(state, sc, action)

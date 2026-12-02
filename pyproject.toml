@@ -37,4 +37,4 @@ dev = [
 
 [tool.pytest.ini_options]
 addopts = "-m 'not slow'"
-markers = ["slow: eager replay of full episodes (about 8 minutes in total)"]
+markers = ["slow: eager replay of full episodes (about 15 minutes in total)"]
