@@ -1,0 +1,812 @@
+.........F........F...................F...................FF...FF....... [ 33%]
+.....................................FFFFFFFFFFFFFFFFFFFFF.FF..FF.F..... [ 67%]
+.F.....................F............................................     [100%]
+=================================== FAILURES ===================================
+_________ test_replay_against_bluesky[ma_n10_seed1_noisy_goal.npz-jit] _________
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'ma_n10_seed1_noisy_goal.npz', mode = 'jit'
+
+    @pytest.mark.parametrize("name, mode", CASES)
+    def test_replay_against_bluesky(golden, name, mode):
+        tally = replay(golden(name), mode)
+        assert set(EXACT) <= set(tally.unequal), "a comparison did not run"
+        unequal = {k: v for k, v in tally.unequal.items() if v}
+        assert not unequal, f"{mode}: number of unequal values: {unequal}"
+        limits = EAGER_LIMIT if mode == "eager" else JIT_LIMIT
+        limit = lambda k: limits.get(k, 0.0)
+        over = {k: f"{v:.3e} (limit {limit(k):.1e})" for k, v in tally.worst.items() if v > limit(k)}
+>       assert not over, f"{mode}: largest differences above the limit: {over}"
+E       AssertionError: jit: largest differences above the limit: {'ax': '5.174e-14 (limit 2.0e-15)'}
+E       assert not {'ax': '5.174e-14 (limit 2.0e-15)'}
+
+tests/test_episode_ma.py:59: AssertionError
+_________ test_replay_against_bluesky[ma_n10_seed1_straight.npz-eager] _________
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'ma_n10_seed1_straight.npz', mode = 'eager'
+
+    @pytest.mark.parametrize("name, mode", CASES)
+    def test_replay_against_bluesky(golden, name, mode):
+        tally = replay(golden(name), mode)
+        assert set(EXACT) <= set(tally.unequal), "a comparison did not run"
+        unequal = {k: v for k, v in tally.unequal.items() if v}
+        assert not unequal, f"{mode}: number of unequal values: {unequal}"
+        limits = EAGER_LIMIT if mode == "eager" else JIT_LIMIT
+        limit = lambda k: limits.get(k, 0.0)
+        over = {k: f"{v:.3e} (limit {limit(k):.1e})" for k, v in tally.worst.items() if v > limit(k)}
+>       assert not over, f"{mode}: largest differences above the limit: {over}"
+E       AssertionError: eager: largest differences above the limit: {'lat': '7.105e-14 (limit 0.0e+00)', 'lon': '4.174e-14 (limit 3.0e-16)', 'tas': '6.281e-12 (limit 0.0e+00)', 'cas': '5.997e-12 (limit 0.0e+00)', 'selspd': '5.997e-12 (limit 0.0e+00)', 'distflown': '2.998e-09 (limit 0.0e+00)', 'gs': '6.281e-12 (limit 0.0e+00)', 'fuelflow': '1.654e-14 (limit 0.0e+00)', 'axmax': '6.284e-14 (limit 0.0e+00)', 'ap_tas': '6.281e-12 (limit 0.0e+00)', 'tgt_tas': '6.281e-12 (limit 0.0e+00)', 'reward': '6.106e-15 (limit 1.0e-16)', 'total_reward': '5.684e-14 (limit 1.0e-16)'}
+E       assert not {'lat': '7.105e-14 (limit 0.0e+00)', 'lon': '4.174e-14 (limit 3.0e-16)', 'tas': '6.281e-12 (limit 0.0e+00)', 'cas': '5.997e-12 (limit 0.0e+00)', ...}
+
+tests/test_episode_ma.py:59: AssertionError
+___________ test_replay_against_bluesky[sa_seed0_straight.npz-eager] ___________
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'sa_seed0_straight.npz', mode = 'eager'
+
+    @pytest.mark.parametrize("name, mode", CASES)
+    def test_replay_against_bluesky(golden, name, mode):
+        tally = replay_sa(golden(name), mode)
+        assert set(EXACT) <= set(tally.unequal), "a comparison did not run"
+        unequal = {k: v for k, v in tally.unequal.items() if v}
+        assert not unequal, f"{mode}: number of unequal values: {unequal}"
+        limits = LIMITS[mode]
+        limit = lambda k: limits.get(k, 0.0)
+        over = {k: f"{v:.3e} (limit {limit(k):.1e})" for k, v in tally.worst.items() if v > limit(k)}
+>       assert not over, f"{mode}: largest differences above the limit: {over}"
+E       AssertionError: eager: largest differences above the limit: {'agent/lon': '2.220e-14 (limit 0.0e+00)', 'agent/tas': '6.281e-12 (limit 0.0e+00)', 'agent/cas': '5.997e-12 (limit 0.0e+00)', 'agent/selspd': '5.997e-12 (limit 0.0e+00)', 'agent/distflown': '2.125e-09 (limit 0.0e+00)', 'agent/gs': '6.281e-12 (limit 0.0e+00)', 'intruder/lat': '7.105e-15 (limit 0.0e+00)', 'intruder/ax': '4.441e-16 (limit 0.0e+00)', 'agent/fuelflow': '1.654e-14 (limit 0.0e+00)', 'agent/axmax': '6.284e-14 (limit 0.0e+00)', 'agent/ap_tas': '6.281e-12 (limit 0.0e+00)', 'agent/tgt_tas': '6.281e-12 (limit 0.0e+00)', 'intruder/fuelflow': '2.429e-16 (limit 0.0e+00)', 'intruder/axmax': '4.441e-16 (limit 0.0e+00)', 'reward': '3.442e-15 (limit 0.0e+00)'}
+E       assert not {'agent/lon': '2.220e-14 (limit 0.0e+00)', 'agent/tas': '6.281e-12 (limit 0.0e+00)', 'agent/cas': '5.997e-12 (limit 0.0e+00)', 'agent/selspd': '5.997e-12 (limit 0.0e+00)', ...}
+
+tests/test_episode_sa.py:98: AssertionError
+________________ test_substep_against_bluesky[eager-one second] ________________
+
+one = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/onestep.npz' with keys: meta, alive, lat, lon, alt...
+mode = 'eager', rollout = False
+
+    @pytest.mark.parametrize("rollout", [False, True], ids=["one second", "rollout"])
+    def test_substep_against_bluesky(one, mode, rollout):
+        assert float(one["simdt"]) == constants.SIM_DT
+        assert bool(one["alive"].all()) and np.all(one["alt"] == constants.ALTITUDE)
+        worst = largest_differences(one, mode, rollout)
+        over = {name: f"{diff:.3e} (limit {0.0 if mode == 'eager' else JIT_LIMIT[name]:.1e})"
+                for name, diff in worst.items()
+                if diff > (0.0 if mode == "eager" else JIT_LIMIT[name])}
+>       assert not over, f"{mode}: largest differences above the limit: {over}"
+E       AssertionError: eager: largest differences above the limit: {'lon': '8.882e-16 (limit 0.0e+00)', 'hdg': '5.684e-14 (limit 0.0e+00)', 'trk': '5.684e-14 (limit 0.0e+00)', 'tas': '2.274e-12 (limit 0.0e+00)', 'gs': '2.274e-12 (limit 0.0e+00)', 'cas': '1.549e-12 (limit 0.0e+00)', 'ax': '7.327e-15 (limit 0.0e+00)', 'distflown': '2.274e-12 (limit 0.0e+00)', 'max_thrust': '4.366e-10 (limit 0.0e+00)', 'axmax': '7.327e-15 (limit 0.0e+00)', 'ap_tas': '7.674e-13 (limit 0.0e+00)', 'tgt_tas': '2.274e-12 (limit 0.0e+00)'}
+E       assert not {'lon': '8.882e-16 (limit 0.0e+00)', 'hdg': '5.684e-14 (limit 0.0e+00)', 'trk': '5.684e-14 (limit 0.0e+00)', 'tas': '2.274e-12 (limit 0.0e+00)', ...}
+
+tests/test_kinematics.py:100: AssertionError
+_________________ test_substep_against_bluesky[eager-rollout] __________________
+
+one = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/onestep.npz' with keys: meta, alive, lat, lon, alt...
+mode = 'eager', rollout = True
+
+    @pytest.mark.parametrize("rollout", [False, True], ids=["one second", "rollout"])
+    def test_substep_against_bluesky(one, mode, rollout):
+        assert float(one["simdt"]) == constants.SIM_DT
+        assert bool(one["alive"].all()) and np.all(one["alt"] == constants.ALTITUDE)
+        worst = largest_differences(one, mode, rollout)
+        over = {name: f"{diff:.3e} (limit {0.0 if mode == 'eager' else JIT_LIMIT[name]:.1e})"
+                for name, diff in worst.items()
+                if diff > (0.0 if mode == "eager" else JIT_LIMIT[name])}
+>       assert not over, f"{mode}: largest differences above the limit: {over}"
+E       AssertionError: eager: largest differences above the limit: {'lon': '8.882e-16 (limit 0.0e+00)', 'hdg': '6.253e-13 (limit 0.0e+00)', 'trk': '6.253e-13 (limit 0.0e+00)', 'tas': '2.274e-12 (limit 0.0e+00)', 'gs': '2.274e-12 (limit 0.0e+00)', 'cas': '2.359e-12 (limit 0.0e+00)', 'ax': '7.772e-15 (limit 0.0e+00)', 'distflown': '3.638e-11 (limit 0.0e+00)', 'drag': '9.895e-10 (limit 0.0e+00)', 'max_thrust': '1.062e-09 (limit 0.0e+00)', 'thrust': '1.150e-09 (limit 0.0e+00)', 'fuelflow': '8.993e-15 (limit 0.0e+00)', 'axmax': '7.772e-15 (limit 0.0e+00)', 'ap_tas': '7.674e-13 (limit 0.0e+00)', 'tgt_tas': '2.274e-12 (limit 0.0e+00)'}
+E       assert not {'lon': '8.882e-16 (limit 0.0e+00)', 'hdg': '6.253e-13 (limit 0.0e+00)', 'trk': '6.253e-13 (limit 0.0e+00)', 'tas': '2.274e-12 (limit 0.0e+00)', ...}
+
+tests/test_kinematics.py:100: AssertionError
+_________________________ test_create_against_bluesky __________________________
+
+one = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/onestep.npz' with keys: meta, alive, lat, lon, alt...
+
+    def test_create_against_bluesky(one):
+        ac = kinematics.create(one["lat"][0], one["lon"][0], one["hdg"][0], one["cas"][0])
+        for name in STATE:
+>           assert np.array_equal(np.asarray(getattr(ac, name)), one[name][0]), name
+E           AssertionError: tas
+E           assert False
+E            +  where False = <function array_equal at 0x15522d8136f0>(array([152.40357712, 152.40357712, 152.40357712, 152.40357712,\n       152.40357712, 152.40357712, 152.40357712, 132.11...43544,  78.6793735 , 155.86415814,\n       128.0625367 ,  81.84964158,  81.5262944 , 113.7751008 ,\n        79.59796303]), array([152.40357712, 152.40357712, 152.40357712, 152.40357712,\n       152.40357712, 152.40357712, 152.40357712, 132.11...43544,  78.6793735 , 155.86415814,\n       128.0625367 ,  81.84964158,  81.5262944 , 113.7751008 ,\n        79.59796303]))
+E            +    where <function array_equal at 0x15522d8136f0> = np.array_equal
+E            +    and   array([152.40357712, 152.40357712, 152.40357712, 152.40357712,\n       152.40357712, 152.40357712, 152.40357712, 132.11...43544,  78.6793735 , 155.86415814,\n       128.0625367 ,  81.84964158,  81.5262944 , 113.7751008 ,\n        79.59796303]) = <built-in function asarray>(Array([152.40357712, 152.40357712, 152.40357712, 152.40357712,\n       152.40357712, 152.40357712, 152.40357712, 132.11...735 , 155.86415814,\n       128.0625367 ,  81.84964158,  81.5262944 , 113.7751008 ,\n        79.59796303], dtype=float64))
+E            +      where <built-in function asarray> = np.asarray
+E            +      and   Array([152.40357712, 152.40357712, 152.40357712, 152.40357712,\n       152.40357712, 152.40357712, 152.40357712, 132.11...735 , 155.86415814,\n       128.0625367 ,  81.84964158,  81.5262944 , 113.7751008 ,\n        79.59796303], dtype=float64) = getattr(Aircraft(lat=Array([52.03546487, 53.35139109, 50.93247884, 53.34594834, 51.43549436,\n       51.76997935, 52.98310778, ...0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,\n       0., 0., 0., 0., 0., 0., 0., 0., 0.], dtype=float64)), 'tas')
+
+tests/test_kinematics.py:120: AssertionError
+_____________________ test_first_second_uses_the_new_axmax _____________________
+
+one = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/onestep.npz' with keys: meta, alive, lat, lon, alt...
+
+    def test_first_second_uses_the_new_axmax(one):
+        """BlueSky holds 2.37 m/s2 after the creation, but the first step does not use it."""
+        assert np.all(one["axmax"][0] == 2.37)
+        _, aux = kinematics.substep(state_at(one, 0))
+>       assert np.array_equal(np.asarray(aux.perf.axmax), one["axmax"][1])
+E       assert False
+E        +  where False = <function array_equal at 0x15522d8136f0>(array([1.00314647, 1.00314647, 1.00314647, 1.00314647, 1.00314647,\n       1.00314647, 1.00314647, 1.19617916, 1.003146...1649351, 1.3710142 ,\n       1.47012533, 0.9676484 , 1.23113637, 1.4729111 , 1.4728238 ,\n       1.34208747, 1.47138868]), array([1.00314647, 1.00314647, 1.00314647, 1.00314647, 1.00314647,\n       1.00314647, 1.00314647, 1.19617916, 1.003146...1649351, 1.3710142 ,\n       1.47012533, 0.9676484 , 1.23113637, 1.4729111 , 1.4728238 ,\n       1.34208747, 1.47138868]))
+E        +    where <function array_equal at 0x15522d8136f0> = np.array_equal
+E        +    and   array([1.00314647, 1.00314647, 1.00314647, 1.00314647, 1.00314647,\n       1.00314647, 1.00314647, 1.19617916, 1.003146...1649351, 1.3710142 ,\n       1.47012533, 0.9676484 , 1.23113637, 1.4729111 , 1.4728238 ,\n       1.34208747, 1.47138868]) = <built-in function asarray>(Array([1.00314647, 1.00314647, 1.00314647, 1.00314647, 1.00314647,\n       1.00314647, 1.00314647, 1.19617916, 1.003146...142 ,\n       1.47012533, 0.9676484 , 1.23113637, 1.4729111 , 1.4728238 ,\n       1.34208747, 1.47138868], dtype=float64))
+E        +      where <built-in function asarray> = np.asarray
+E        +      and   Array([1.00314647, 1.00314647, 1.00314647, 1.00314647, 1.00314647,\n       1.00314647, 1.00314647, 1.19617916, 1.003146...142 ,\n       1.47012533, 0.9676484 , 1.23113637, 1.4729111 , 1.4728238 ,\n       1.34208747, 1.47138868], dtype=float64) = Perf(drag=Array([38695.94442072, 38695.94442072, 38695.94442072, 38695.94442072,\n       38695.94442072, 38695.94442072...42 ,\n       1.47012533, 0.9676484 , 1.23113637, 1.4729111 , 1.4728238 ,\n       1.34208747, 1.47138868], dtype=float64)).axmax
+E        +        where Perf(drag=Array([38695.94442072, 38695.94442072, 38695.94442072, 38695.94442072,\n       38695.94442072, 38695.94442072...42 ,\n       1.47012533, 0.9676484 , 1.23113637, 1.4729111 , 1.4728238 ,\n       1.34208747, 1.47138868], dtype=float64)) = Aux(perf=Perf(drag=Array([38695.94442072, 38695.94442072, 38695.94442072, 38695.94442072,\n       38695.94442072, 38695...35 , 155.86415814,\n       128.0625367 ,  81.84964158,  81.5262944 , 113.7751008 ,\n        79.59796303], dtype=float64)).perf
+
+tests/test_kinematics.py:127: AssertionError
+__ test_plain_observation_on_bluesky_states[obs_ma_n10_seed0_noisy_goal.npz] ___
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed0_noisy_goal.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 238 values with other bits
+E           assert 238 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+____ test_plain_observation_on_bluesky_states[obs_ma_n10_seed0_random.npz] _____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed0_random.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 620 values with other bits
+E           assert 620 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+___ test_plain_observation_on_bluesky_states[obs_ma_n10_seed0_straight.npz] ____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed0_straight.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 227 values with other bits
+E           assert 227 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+__ test_plain_observation_on_bluesky_states[obs_ma_n10_seed1_noisy_goal.npz] ___
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed1_noisy_goal.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+            assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+        over = {k: f"{r[0]:.3e}" for k, r in result.items() if r[0] > MAX_DIFF}
+        assert not over, f"largest differences above {MAX_DIFF}: {over}"
+        unequal, total = sum(r[1] for r in result.values()), sum(r[2] for r in result.values())
+>       assert unequal <= MAX_SHARE * total, f"{unequal} of {total} values have other bits"
+E       AssertionError: 5772 of 29636 values have other bits
+E       assert 5772 <= (0.01 * 29636)
+
+tests/test_observation_plain.py:112: AssertionError
+____ test_plain_observation_on_bluesky_states[obs_ma_n10_seed1_random.npz] _____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed1_random.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+            assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+        over = {k: f"{r[0]:.3e}" for k, r in result.items() if r[0] > MAX_DIFF}
+        assert not over, f"largest differences above {MAX_DIFF}: {over}"
+        unequal, total = sum(r[1] for r in result.values()), sum(r[2] for r in result.values())
+>       assert unequal <= MAX_SHARE * total, f"{unequal} of {total} values have other bits"
+E       AssertionError: 15934 of 73532 values have other bits
+E       assert 15934 <= (0.01 * 73532)
+
+tests/test_observation_plain.py:112: AssertionError
+___ test_plain_observation_on_bluesky_states[obs_ma_n10_seed1_straight.npz] ____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed1_straight.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+            assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+        over = {k: f"{r[0]:.3e}" for k, r in result.items() if r[0] > MAX_DIFF}
+        assert not over, f"largest differences above {MAX_DIFF}: {over}"
+        unequal, total = sum(r[1] for r in result.values()), sum(r[2] for r in result.values())
+>       assert unequal <= MAX_SHARE * total, f"{unequal} of {total} values have other bits"
+E       AssertionError: 5845 of 27652 values have other bits
+E       assert 5845 <= (0.01 * 27652)
+
+tests/test_observation_plain.py:112: AssertionError
+__ test_plain_observation_on_bluesky_states[obs_ma_n10_seed2_noisy_goal.npz] ___
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed2_noisy_goal.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 256 values with other bits
+E           assert 256 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+____ test_plain_observation_on_bluesky_states[obs_ma_n10_seed2_random.npz] _____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed2_random.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 620 values with other bits
+E           assert 620 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+___ test_plain_observation_on_bluesky_states[obs_ma_n10_seed2_straight.npz] ____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n10_seed2_straight.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 247 values with other bits
+E           assert 247 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+__ test_plain_observation_on_bluesky_states[obs_ma_n20_seed0_noisy_goal.npz] ___
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n20_seed0_noisy_goal.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 512 values with other bits
+E           assert 512 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+____ test_plain_observation_on_bluesky_states[obs_ma_n20_seed0_random.npz] _____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n20_seed0_random.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 1240 values with other bits
+E           assert 1240 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+___ test_plain_observation_on_bluesky_states[obs_ma_n20_seed0_straight.npz] ____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_ma_n20_seed0_straight.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 483 values with other bits
+E           assert 483 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+____ test_plain_observation_on_bluesky_states[obs_sa_seed0_noisy_goal.npz] _____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed0_noisy_goal.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 20 values with other bits
+E           assert 20 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+______ test_plain_observation_on_bluesky_states[obs_sa_seed0_random.npz] _______
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed0_random.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 62 values with other bits
+E           assert 62 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+_____ test_plain_observation_on_bluesky_states[obs_sa_seed0_straight.npz] ______
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed0_straight.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 19 values with other bits
+E           assert 19 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+____ test_plain_observation_on_bluesky_states[obs_sa_seed1_noisy_goal.npz] _____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed1_noisy_goal.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+            assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+        over = {k: f"{r[0]:.3e}" for k, r in result.items() if r[0] > MAX_DIFF}
+        assert not over, f"largest differences above {MAX_DIFF}: {over}"
+        unequal, total = sum(r[1] for r in result.values()), sum(r[2] for r in result.values())
+>       assert unequal <= MAX_SHARE * total, f"{unequal} of {total} values have other bits"
+E       AssertionError: 683 of 2882 values have other bits
+E       assert 683 <= (0.01 * 2882)
+
+tests/test_observation_plain.py:112: AssertionError
+______ test_plain_observation_on_bluesky_states[obs_sa_seed1_random.npz] _______
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed1_random.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+            assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+        over = {k: f"{r[0]:.3e}" for k, r in result.items() if r[0] > MAX_DIFF}
+        assert not over, f"largest differences above {MAX_DIFF}: {over}"
+        unequal, total = sum(r[1] for r in result.values()), sum(r[2] for r in result.values())
+>       assert unequal <= MAX_SHARE * total, f"{unequal} of {total} values have other bits"
+E       AssertionError: 1873 of 8122 values have other bits
+E       assert 1873 <= (0.01 * 8122)
+
+tests/test_observation_plain.py:112: AssertionError
+_____ test_plain_observation_on_bluesky_states[obs_sa_seed1_straight.npz] ______
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed1_straight.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+            assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+        over = {k: f"{r[0]:.3e}" for k, r in result.items() if r[0] > MAX_DIFF}
+        assert not over, f"largest differences above {MAX_DIFF}: {over}"
+        unequal, total = sum(r[1] for r in result.values()), sum(r[2] for r in result.values())
+>       assert unequal <= MAX_SHARE * total, f"{unequal} of {total} values have other bits"
+E       AssertionError: 661 of 3013 values have other bits
+E       assert 661 <= (0.01 * 3013)
+
+tests/test_observation_plain.py:112: AssertionError
+____ test_plain_observation_on_bluesky_states[obs_sa_seed2_noisy_goal.npz] _____
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed2_noisy_goal.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 20 values with other bits
+E           assert 20 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+______ test_plain_observation_on_bluesky_states[obs_sa_seed2_random.npz] _______
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed2_random.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 62 values with other bits
+E           assert 62 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+_____ test_plain_observation_on_bluesky_states[obs_sa_seed2_straight.npz] ______
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+name = 'obs_sa_seed2_straight.npz'
+
+    @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
+    @pytest.mark.parametrize("name", OBS_FILES or ["none"])
+    def test_plain_observation_on_bluesky_states(golden, name):
+        o, d = golden(name), golden(name[len("obs_"):])
+        o, d = {k: o[k] for k in o.files}, {k: d[k] for k in d.files}
+        result = plain_differences(o, d)
+        assert sum(r[2] for r in result.values()) > 1000
+        for key in SAME_BITS:
+>           assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
+E           AssertionError: obstacle_radius: 19 values with other bits
+E           assert 19 == 0
+
+tests/test_observation_plain.py:108: AssertionError
+___________________________ test_kwikqdrdist[eager] ____________________________
+
+prim = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/primitives.npz' with keys: meta, geo_lata, geo_lona, geo_latb, geo_lonb...
+run = <test_primitives.Runner object at 0x15516c0b92b0>
+
+    def test_kwikqdrdist(prim, run):
+        qdr, dist = run(geo.kwikqdrdist)(
+            prim["geo_lata"], prim["geo_lona"], prim["geo_latb"], prim["geo_lonb"])
+>       run.check(qdr, prim["geo_qdr"], "bearing")
+
+tests/test_primitives.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_primitives.Runner object at 0x15516c0b92b0>
+got = array([5.08874036e+01, 5.08874036e+01, 5.08874036e+01, ...,
+       5.19203867e-02, 4.44973973e+01, 2.33890265e+02], shape=(2000,))
+ref = array([5.08874036e+01, 5.08874036e+01, 5.08874036e+01, ...,
+       5.19203867e-02, 4.44973973e+01, 2.33890265e+02], shape=(2000,))
+name = 'bearing', jit_limit = 0.0
+
+    def check(self, got, ref, name, jit_limit=0.0):
+        got = np.asarray(got)
+        assert got.dtype == np.float64, f"{name}: dtype is {got.dtype}"
+        diff = np.abs(got - ref)
+        limit = 0.0 if self.mode == "eager" else jit_limit
+>       assert diff.max() <= limit, (
+            f"{name} ({self.mode}): {np.sum(diff != 0)} of {ref.size} values differ, "
+            f"largest difference {diff.max():.3e}, limit {limit:.1e}")
+E       AssertionError: bearing (eager): 372 of 2000 values differ, largest difference 5.684e-14, limit 0.0e+00
+E       assert np.float64(5.684341886080802e-14) <= 0.0
+E        +  where np.float64(5.684341886080802e-14) = <built-in method max of numpy.ndarray object at 0x155055aba910>()
+E        +    where <built-in method max of numpy.ndarray object at 0x155055aba910> = array([0.00000000e+00, 0.00000000e+00, 0.00000000e+00, ...,\n       0.00000000e+00, 7.10542736e-15, 0.00000000e+00], shape=(2000,)).max
+
+tests/test_primitives.py:43: AssertionError
+____________________________ test_kwikqdrdist[jit] _____________________________
+
+prim = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/primitives.npz' with keys: meta, geo_lata, geo_lona, geo_latb, geo_lonb...
+run = <test_primitives.Runner object at 0x155055de4410>
+
+    def test_kwikqdrdist(prim, run):
+        qdr, dist = run(geo.kwikqdrdist)(
+            prim["geo_lata"], prim["geo_lona"], prim["geo_latb"], prim["geo_lonb"])
+>       run.check(qdr, prim["geo_qdr"], "bearing")
+
+tests/test_primitives.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_primitives.Runner object at 0x155055de4410>
+got = array([5.08874036e+01, 5.08874036e+01, 5.08874036e+01, ...,
+       5.19203867e-02, 4.44973973e+01, 2.33890265e+02], shape=(2000,))
+ref = array([5.08874036e+01, 5.08874036e+01, 5.08874036e+01, ...,
+       5.19203867e-02, 4.44973973e+01, 2.33890265e+02], shape=(2000,))
+name = 'bearing', jit_limit = 0.0
+
+    def check(self, got, ref, name, jit_limit=0.0):
+        got = np.asarray(got)
+        assert got.dtype == np.float64, f"{name}: dtype is {got.dtype}"
+        diff = np.abs(got - ref)
+        limit = 0.0 if self.mode == "eager" else jit_limit
+>       assert diff.max() <= limit, (
+            f"{name} ({self.mode}): {np.sum(diff != 0)} of {ref.size} values differ, "
+            f"largest difference {diff.max():.3e}, limit {limit:.1e}")
+E       AssertionError: bearing (jit): 372 of 2000 values differ, largest difference 5.684e-14, limit 0.0e+00
+E       assert np.float64(5.684341886080802e-14) <= 0.0
+E        +  where np.float64(5.684341886080802e-14) = <built-in method max of numpy.ndarray object at 0x155055ae3030>()
+E        +    where <built-in method max of numpy.ndarray object at 0x155055ae3030> = array([0.00000000e+00, 0.00000000e+00, 0.00000000e+00, ...,\n       0.00000000e+00, 7.10542736e-15, 0.00000000e+00], shape=(2000,)).max
+
+tests/test_primitives.py:43: AssertionError
+____________________ test_speed_conversions[eager-vtas2cas] ____________________
+
+prim = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/primitives.npz' with keys: meta, geo_lata, geo_lona, geo_latb, geo_lonb...
+run = <test_primitives.Runner object at 0x155055aecd60>, name = 'vtas2cas'
+
+    @pytest.mark.parametrize("name", ["vtas2cas", "vcas2tas", "vtas2mach", "vcasormach2tas"])
+    def test_speed_conversions(prim, run, name):
+        h = float(prim["aero_h"])
+        got = run(getattr(aero, name))(prim["aero_spd"], h)
+>       run.check(got, prim[f"aero_{name}"], name, 0.0 if name == "vtas2mach" else JIT_LIMIT["speed"])
+
+tests/test_primitives.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_primitives.Runner object at 0x155055aecd60>
+got = array([182.33993372,  45.47903395, 273.63736428, ...,   1.9655581 ,
+         1.96654137,   1.96752464], shape=(2007,))
+ref = array([182.33993372,  45.47903395, 273.63736428, ...,   1.9655581 ,
+         1.96654137,   1.96752464], shape=(2007,))
+name = 'vtas2cas', jit_limit = 1e-11
+
+    def check(self, got, ref, name, jit_limit=0.0):
+        got = np.asarray(got)
+        assert got.dtype == np.float64, f"{name}: dtype is {got.dtype}"
+        diff = np.abs(got - ref)
+        limit = 0.0 if self.mode == "eager" else jit_limit
+>       assert diff.max() <= limit, (
+            f"{name} ({self.mode}): {np.sum(diff != 0)} of {ref.size} values differ, "
+            f"largest difference {diff.max():.3e}, limit {limit:.1e}")
+E       AssertionError: vtas2cas (eager): 62 of 2007 values differ, largest difference 1.876e-12, limit 0.0e+00
+E       assert np.float64(1.8758328224066645e-12) <= 0.0
+E        +  where np.float64(1.8758328224066645e-12) = <built-in method max of numpy.ndarray object at 0x155055968270>()
+E        +    where <built-in method max of numpy.ndarray object at 0x155055968270> = array([0., 0., 0., ..., 0., 0., 0.], shape=(2007,)).max
+
+tests/test_primitives.py:43: AssertionError
+____________________ test_speed_conversions[eager-vcas2tas] ____________________
+
+prim = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/primitives.npz' with keys: meta, geo_lata, geo_lona, geo_latb, geo_lonb...
+run = <test_primitives.Runner object at 0x155055f531d0>, name = 'vcas2tas'
+
+    @pytest.mark.parametrize("name", ["vtas2cas", "vcas2tas", "vtas2mach", "vcasormach2tas"])
+    def test_speed_conversions(prim, run, name):
+        h = float(prim["aero_h"])
+        got = run(getattr(aero, name))(prim["aero_spd"], h)
+>       run.check(got, prim[f"aero_{name}"], name, 0.0 if name == "vtas2mach" else JIT_LIMIT["speed"])
+
+tests/test_primitives.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_primitives.Runner object at 0x155055f531d0>
+got = array([188.06215137,  47.03073359, 281.39681275, ...,   2.03301087,
+         2.03402788,   2.03504489], shape=(2007,))
+ref = array([188.06215137,  47.03073359, 281.39681275, ...,   2.03301087,
+         2.03402788,   2.03504489], shape=(2007,))
+name = 'vcas2tas', jit_limit = 1e-11
+
+    def check(self, got, ref, name, jit_limit=0.0):
+        got = np.asarray(got)
+        assert got.dtype == np.float64, f"{name}: dtype is {got.dtype}"
+        diff = np.abs(got - ref)
+        limit = 0.0 if self.mode == "eager" else jit_limit
+>       assert diff.max() <= limit, (
+            f"{name} ({self.mode}): {np.sum(diff != 0)} of {ref.size} values differ, "
+            f"largest difference {diff.max():.3e}, limit {limit:.1e}")
+E       AssertionError: vcas2tas (eager): 31 of 2007 values differ, largest difference 1.094e-12, limit 0.0e+00
+E       assert np.float64(1.0942358130705543e-12) <= 0.0
+E        +  where np.float64(1.0942358130705543e-12) = <built-in method max of numpy.ndarray object at 0x1550559685d0>()
+E        +    where <built-in method max of numpy.ndarray object at 0x1550559685d0> = array([0., 0., 0., ..., 0., 0., 0.], shape=(2007,)).max
+
+tests/test_primitives.py:43: AssertionError
+_________________ test_speed_conversions[eager-vcasormach2tas] _________________
+
+prim = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/primitives.npz' with keys: meta, geo_lata, geo_lona, geo_latb, geo_lonb...
+run = <test_primitives.Runner object at 0x155055e217b0>, name = 'vcasormach2tas'
+
+    @pytest.mark.parametrize("name", ["vtas2cas", "vcas2tas", "vtas2mach", "vcasormach2tas"])
+    def test_speed_conversions(prim, run, name):
+        h = float(prim["aero_h"])
+        got = run(getattr(aero, name))(prim["aero_spd"], h)
+>       run.check(got, prim[f"aero_{name}"], name, 0.0 if name == "vtas2mach" else JIT_LIMIT["speed"])
+
+tests/test_primitives.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_primitives.Runner object at 0x155055e217b0>
+got = array([188.06215137,  47.03073359, 281.39681275, ..., 677.55701718,
+         2.03402788,   2.03504489], shape=(2007,))
+ref = array([188.06215137,  47.03073359, 281.39681275, ..., 677.55701718,
+         2.03402788,   2.03504489], shape=(2007,))
+name = 'vcasormach2tas', jit_limit = 1e-11
+
+    def check(self, got, ref, name, jit_limit=0.0):
+        got = np.asarray(got)
+        assert got.dtype == np.float64, f"{name}: dtype is {got.dtype}"
+        diff = np.abs(got - ref)
+        limit = 0.0 if self.mode == "eager" else jit_limit
+>       assert diff.max() <= limit, (
+            f"{name} ({self.mode}): {np.sum(diff != 0)} of {ref.size} values differ, "
+            f"largest difference {diff.max():.3e}, limit {limit:.1e}")
+E       AssertionError: vcasormach2tas (eager): 31 of 2007 values differ, largest difference 1.094e-12, limit 0.0e+00
+E       assert np.float64(1.0942358130705543e-12) <= 0.0
+E        +  where np.float64(1.0942358130705543e-12) = <built-in method max of numpy.ndarray object at 0x155055ab9470>()
+E        +    where <built-in method max of numpy.ndarray object at 0x155055ab9470> = array([0., 0., 0., ..., 0., 0., 0.], shape=(2007,)).max
+
+tests/test_primitives.py:43: AssertionError
+___________________________ test_speed_limits[eager] ___________________________
+
+prim = NpzFile '/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/golden/primitives.npz' with keys: meta, geo_lata, geo_lona, geo_latb, geo_lonb...
+run = <test_primitives.Runner object at 0x155055c61570>
+
+    def test_speed_limits(prim, run):
+        got = run(perf.limit_tas)(prim["lim_intent_tas"], float(prim["aero_h"]))
+>       run.check(got, prim["lim_allow_tas"], "limit_tas", JIT_LIMIT["speed"])
+
+tests/test_primitives.py:90: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_primitives.Runner object at 0x155055c61570>
+got = array([ 68.12606689,  68.12606689,  68.12606689,  68.12606689,
+        68.12606689,  68.12606689,  68.12606689,  68.12...67502, 165.58467502, 107.99601226,
+       165.58467502, 165.58467502, 106.39775932, 165.58467502,
+       140.99174257])
+ref = array([ 68.12606689,  68.12606689,  68.12606689,  68.12606689,
+        68.12606689,  68.12606689,  68.12606689,  68.12...67502, 165.58467502, 107.99601226,
+       165.58467502, 165.58467502, 106.39775932, 165.58467502,
+       140.99174257])
+name = 'limit_tas', jit_limit = 1e-11
+
+    def check(self, got, ref, name, jit_limit=0.0):
+        got = np.asarray(got)
+        assert got.dtype == np.float64, f"{name}: dtype is {got.dtype}"
+        diff = np.abs(got - ref)
+        limit = 0.0 if self.mode == "eager" else jit_limit
+>       assert diff.max() <= limit, (
+            f"{name} ({self.mode}): {np.sum(diff != 0)} of {ref.size} values differ, "
+            f"largest difference {diff.max():.3e}, limit {limit:.1e}")
+E       AssertionError: limit_tas (eager): 1 of 981 values differ, largest difference 1.080e-12, limit 0.0e+00
+E       assert np.float64(1.0800249583553523e-12) <= 0.0
+E        +  where np.float64(1.0800249583553523e-12) = <built-in method max of numpy.ndarray object at 0x155055c03bd0>()
+E        +    where <built-in method max of numpy.ndarray object at 0x155055c03bd0> = array([0.00000000e+00, 0.00000000e+00, 0.00000000e+00, 0.00000000e+00,\n       0.00000000e+00, 0.00000000e+00, 0.000000...000e+00, 0.00000000e+00,\n       0.00000000e+00, 0.00000000e+00, 0.00000000e+00, 0.00000000e+00,\n       0.00000000e+00]).max
+
+tests/test_primitives.py:43: AssertionError
+_______________________ test_qdrdist_against_numpy_copy ________________________
+
+golden = <function golden.<locals>.load at 0x155228ab8eb0>
+
+    def test_qdrdist_against_numpy_copy(golden):
+        """The points of the primitive file, in the sector (about 52 N, 4 E)."""
+        d = golden("primitives.npz")
+        args = [d[k] for k in ("geo_lata", "geo_lona", "geo_latb", "geo_lonb")]
+        qdr, dist = geo.qdrdist(*(jnp.asarray(a) for a in args))
+        want_qdr, want_dist = _np_qdrdist(*args)
+        qdr, dist = np.asarray(qdr), np.asarray(dist)
+        assert np.isfinite(dist).all() and len(dist) > 100
+>       assert np.abs(qdr - want_qdr).max() < 1e-9
+E       AssertionError: assert np.float64(4.597152880592148e-07) < 1e-09
+E        +  where np.float64(4.597152880592148e-07) = <built-in method max of numpy.ndarray object at 0x1550553d39f0>()
+E        +    where <built-in method max of numpy.ndarray object at 0x1550553d39f0> = array([1.79056769e-12, 1.79056769e-12, 1.79056769e-12, ...,\n       2.22044605e-16, 7.10542736e-15, 7.10542736e-14], shape=(2000,)).max
+E        +      where array([1.79056769e-12, 1.79056769e-12, 1.79056769e-12, ...,\n       2.22044605e-16, 7.10542736e-15, 7.10542736e-14], shape=(2000,)) = <ufunc 'absolute'>((array([ 5.08085808e+01,  5.08085808e+01,  5.08085808e+01, ...,\n        5.10089969e-02,  4.44973958e+01, -1.24400337e+02], shape=(2000,)) - array([ 5.08085808e+01,  5.08085808e+01,  5.08085808e+01, ...,\n        5.10089969e-02,  4.44973958e+01, -1.24400337e+02], shape=(2000,))))
+E        +        where <ufunc 'absolute'> = np.abs
+
+tests/test_route.py:42: AssertionError
+=============================== warnings summary ===============================
+tests/test_gym.py::test_gymnasium_api
+  /home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/gymnasium/utils/env_checker.py:372: UserWarning: [33mWARN: A Box observation space minimum value is -infinity. This is probably too low.[0m
+    logger.warn(
+
+tests/test_gym.py::test_gymnasium_api
+  /home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/gymnasium/utils/env_checker.py:376: UserWarning: [33mWARN: A Box observation space maximum value is infinity. This is probably too high.[0m
+    logger.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_episode_ma.py::test_replay_against_bluesky[ma_n10_seed1_noisy_goal.npz-jit]
+FAILED tests/test_episode_ma.py::test_replay_against_bluesky[ma_n10_seed1_straight.npz-eager]
+FAILED tests/test_episode_sa.py::test_replay_against_bluesky[sa_seed0_straight.npz-eager]
+FAILED tests/test_kinematics.py::test_substep_against_bluesky[eager-one second]
+FAILED tests/test_kinematics.py::test_substep_against_bluesky[eager-rollout]
+FAILED tests/test_kinematics.py::test_create_against_bluesky - AssertionError...
+FAILED tests/test_kinematics.py::test_first_second_uses_the_new_axmax - asser...
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed0_noisy_goal.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed0_random.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed0_straight.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed1_noisy_goal.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed1_random.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed1_straight.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed2_noisy_goal.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed2_random.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n10_seed2_straight.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n20_seed0_noisy_goal.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n20_seed0_random.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_ma_n20_seed0_straight.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed0_noisy_goal.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed0_random.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed0_straight.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed1_noisy_goal.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed1_random.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed1_straight.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed2_noisy_goal.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed2_random.npz]
+FAILED tests/test_observation_plain.py::test_plain_observation_on_bluesky_states[obs_sa_seed2_straight.npz]
+FAILED tests/test_primitives.py::test_kwikqdrdist[eager] - AssertionError: be...
+FAILED tests/test_primitives.py::test_kwikqdrdist[jit] - AssertionError: bear...
+FAILED tests/test_primitives.py::test_speed_conversions[eager-vtas2cas] - Ass...
+FAILED tests/test_primitives.py::test_speed_conversions[eager-vcas2tas] - Ass...
+FAILED tests/test_primitives.py::test_speed_conversions[eager-vcasormach2tas]
+FAILED tests/test_primitives.py::test_speed_limits[eager] - AssertionError: l...
+FAILED tests/test_route.py::test_qdrdist_against_numpy_copy - AssertionError:...
+35 failed, 177 passed, 19 deselected, 2 warnings in 489.24s (0:08:09)
+pytest exit code: 1

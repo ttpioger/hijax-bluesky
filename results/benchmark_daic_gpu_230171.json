@@ -1,0 +1,1416 @@
+{
+ "info": {
+  "name": "daic_gpu_230171",
+  "date": "2026-12-02 22:37",
+  "jax": "0.12.1",
+  "backend": "gpu",
+  "devices": [
+   "cuda:0"
+  ],
+  "device_kind": "NVIDIA A40",
+  "platform": "Linux-5.14.0-687.66.2.el9_8.x86_64-x86_64-with-glibc2.34",
+  "processor": "x86_64",
+  "cpu_count": 64,
+  "x64": true,
+  "args": {
+   "name": "daic_gpu_230171",
+   "kinds": [
+    "ma10",
+    "ma20",
+    "sa"
+   ],
+   "batch": [
+    1,
+    64,
+    1024,
+    4096,
+    16384,
+    65536
+   ],
+   "dtypes": [
+    "float64",
+    "float32"
+   ],
+   "loops": [
+    "scan",
+    "host"
+   ],
+   "decisions": 100,
+   "repeats": 3,
+   "scenarios": 32,
+   "seed": 0,
+   "x64": 1,
+   "out": "results"
+  }
+ },
+ "rows": [
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 1,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.05683573288843036,
+   "seconds_all": [
+    0.05700154392980039,
+    0.05688197095878422,
+    0.05683573288843036
+   ],
+   "first_call_seconds": 1.3466209289617836,
+   "compile_seconds": 1.2897851960733533,
+   "decisions_per_second": 1759.4565059326662,
+   "aircraft_seconds_per_second": 175945.65059326662,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 64,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.08690979587845504,
+   "seconds_all": [
+    0.0870438669808209,
+    0.08692185883410275,
+    0.08690979587845504
+   ],
+   "first_call_seconds": 1.407864356879145,
+   "compile_seconds": 1.3209545610006899,
+   "decisions_per_second": 73639.57003132901,
+   "aircraft_seconds_per_second": 7363957.003132901,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 1024,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.15250182920135558,
+   "seconds_all": [
+    0.15250182920135558,
+    0.15278724418021739,
+    0.15265636797994375
+   ],
+   "first_call_seconds": 1.7117059251759201,
+   "compile_seconds": 1.5592040959745646,
+   "decisions_per_second": 671467.3557442797,
+   "aircraft_seconds_per_second": 67146735.57442796,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 4096,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.5415784420911223,
+   "seconds_all": [
+    0.541816869052127,
+    0.5415784420911223,
+    0.5416720879729837
+   ],
+   "first_call_seconds": 2.0613647161517292,
+   "compile_seconds": 1.519786274060607,
+   "decisions_per_second": 756307.7998793082,
+   "aircraft_seconds_per_second": 75630779.98793082,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 16384,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 2.1220211300533265,
+   "seconds_all": [
+    2.1223303000442684,
+    2.1220211300533265,
+    2.1222877600230277
+   ],
+   "first_call_seconds": 3.8188371672295034,
+   "compile_seconds": 1.696816037176177,
+   "decisions_per_second": 772094.102549689,
+   "aircraft_seconds_per_second": 77209410.2549689,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 65536,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 8.27924832701683,
+   "seconds_all": [
+    8.280379886971787,
+    8.27924832701683,
+    8.28110200399533
+   ],
+   "first_call_seconds": 10.138290046015754,
+   "compile_seconds": 1.859041718998924,
+   "decisions_per_second": 791569.444609398,
+   "aircraft_seconds_per_second": 79156944.4609398,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 1,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.09854903793893754,
+   "seconds_all": [
+    0.09864435601048172,
+    0.09854903793893754,
+    0.0986200999468565
+   ],
+   "first_call_seconds": 1.1553627611137927,
+   "compile_seconds": 1.0568137231748551,
+   "decisions_per_second": 1014.7232493731851,
+   "aircraft_seconds_per_second": 101472.32493731851,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 64,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.12865602900274098,
+   "seconds_all": [
+    0.12883845204487443,
+    0.12903937906958163,
+    0.12865602900274098
+   ],
+   "first_call_seconds": 1.3005353461485356,
+   "compile_seconds": 1.1718793171457946,
+   "decisions_per_second": 49745.04537104631,
+   "aircraft_seconds_per_second": 4974504.537104631,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 1024,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.2050591551233083,
+   "seconds_all": [
+    0.20675219991244376,
+    0.2050591551233083,
+    0.2064936151728034
+   ],
+   "first_call_seconds": 1.2845546959433705,
+   "compile_seconds": 1.0794955408200622,
+   "decisions_per_second": 499368.096676414,
+   "aircraft_seconds_per_second": 49936809.6676414,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 4096,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.6378235048614442,
+   "seconds_all": [
+    0.6391695700585842,
+    0.6378235048614442,
+    0.6397766780573875
+   ],
+   "first_call_seconds": 1.8429782858584076,
+   "compile_seconds": 1.2051547809969634,
+   "decisions_per_second": 642183.9221635119,
+   "aircraft_seconds_per_second": 64218392.21635118,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 16384,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 2.3195639080367982,
+   "seconds_all": [
+    2.3195639080367982,
+    2.3197401580400765,
+    2.321213151095435
+   ],
+   "first_call_seconds": 3.823157597100362,
+   "compile_seconds": 1.503593689063564,
+   "decisions_per_second": 706339.6676949881,
+   "aircraft_seconds_per_second": 70633966.76949881,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 65536,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 9.03034077398479,
+   "seconds_all": [
+    9.03034077398479,
+    9.0381646938622,
+    9.0426228758879
+   ],
+   "first_call_seconds": 10.402581766946241,
+   "compile_seconds": 1.3722409929614514,
+   "decisions_per_second": 725731.1948714106,
+   "aircraft_seconds_per_second": 72573119.48714106,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 1,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.02342303702607751,
+   "seconds_all": [
+    0.023543342016637325,
+    0.02342303702607751,
+    0.023473411099985242
+   ],
+   "first_call_seconds": 1.187026008963585,
+   "compile_seconds": 1.1636029719375074,
+   "decisions_per_second": 4269.301196453187,
+   "aircraft_seconds_per_second": 426930.11964531866,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 64,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.02690762304700911,
+   "seconds_all": [
+    0.02713979803957045,
+    0.02727618394419551,
+    0.02690762304700911
+   ],
+   "first_call_seconds": 1.4539018890354782,
+   "compile_seconds": 1.4269942659884691,
+   "decisions_per_second": 237850.81234484536,
+   "aircraft_seconds_per_second": 23785081.234484535,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 1024,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.031995927914977074,
+   "seconds_all": [
+    0.032093399902805686,
+    0.032034789910539985,
+    0.031995927914977074
+   ],
+   "first_call_seconds": 1.6321008310187608,
+   "compile_seconds": 1.6001049031037837,
+   "decisions_per_second": 3200407.260327251,
+   "aircraft_seconds_per_second": 320040726.03272516,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 4096,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.06764269317500293,
+   "seconds_all": [
+    0.06794548011384904,
+    0.0679977280087769,
+    0.06764269317500293
+   ],
+   "first_call_seconds": 1.6110735880210996,
+   "compile_seconds": 1.5434308948460966,
+   "decisions_per_second": 6055347.307658145,
+   "aircraft_seconds_per_second": 605534730.7658145,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 16384,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.2868407401256263,
+   "seconds_all": [
+    0.2868407401256263,
+    0.2873797710053623,
+    0.28708727308548987
+   ],
+   "first_call_seconds": 2.084133584983647,
+   "compile_seconds": 1.7972928448580205,
+   "decisions_per_second": 5711880.394962157,
+   "aircraft_seconds_per_second": 571188039.4962157,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 65536,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 1.1329330320004374,
+   "seconds_all": [
+    1.1338419478852302,
+    1.1329330320004374,
+    1.1336206020787358
+   ],
+   "first_call_seconds": 2.9386467030271888,
+   "compile_seconds": 1.8057136710267514,
+   "decisions_per_second": 5784631.407937861,
+   "aircraft_seconds_per_second": 578463140.7937862,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 1,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.06406285683624446,
+   "seconds_all": [
+    0.0642319549806416,
+    0.06409364496357739,
+    0.06406285683624446
+   ],
+   "first_call_seconds": 1.035011722939089,
+   "compile_seconds": 0.9709488661028445,
+   "decisions_per_second": 1560.9669149725398,
+   "aircraft_seconds_per_second": 156096.69149725398,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 64,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.06642322591505945,
+   "seconds_all": [
+    0.06681028194725513,
+    0.06692115007899702,
+    0.06642322591505945
+   ],
+   "first_call_seconds": 1.187731312122196,
+   "compile_seconds": 1.1213080862071365,
+   "decisions_per_second": 96351.83946326513,
+   "aircraft_seconds_per_second": 9635183.946326513,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 1024,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.07904204493388534,
+   "seconds_all": [
+    0.07904204493388534,
+    0.0804559369571507,
+    0.07983060390688479
+   ],
+   "first_call_seconds": 1.0533338321838528,
+   "compile_seconds": 0.9742917872499675,
+   "decisions_per_second": 1295513.0410106725,
+   "aircraft_seconds_per_second": 129551304.10106723,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 4096,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.14024309488013387,
+   "seconds_all": [
+    0.14024309488013387,
+    0.14125405112281442,
+    0.14116258989088237
+   ],
+   "first_call_seconds": 1.1520290318876505,
+   "compile_seconds": 1.0117859370075166,
+   "decisions_per_second": 2920642.9047368513,
+   "aircraft_seconds_per_second": 292064290.47368515,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 16384,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.4791745550464839,
+   "seconds_all": [
+    0.4791745550464839,
+    0.48364885919727385,
+    0.4878671111073345
+   ],
+   "first_call_seconds": 1.7051053009927273,
+   "compile_seconds": 1.2259307459462434,
+   "decisions_per_second": 3419213.275715489,
+   "aircraft_seconds_per_second": 341921327.5715489,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma10",
+   "aircraft": 10,
+   "batch": 65536,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 1.7130440820474178,
+   "seconds_all": [
+    1.7141443258151412,
+    1.7130440820474178,
+    1.7141265168320388
+   ],
+   "first_call_seconds": 2.9485762149561197,
+   "compile_seconds": 1.235532132908702,
+   "decisions_per_second": 3825704.2353324527,
+   "aircraft_seconds_per_second": 382570423.53324527,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 1,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.05964218685403466,
+   "seconds_all": [
+    0.05974059202708304,
+    0.05964218685403466,
+    0.059845389099791646
+   ],
+   "first_call_seconds": 1.543276377953589,
+   "compile_seconds": 1.4836341910995543,
+   "decisions_per_second": 1676.6655495838047,
+   "aircraft_seconds_per_second": 335333.10991676094,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 64,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.09406212694011629,
+   "seconds_all": [
+    0.09414919093251228,
+    0.09406212694011629,
+    0.09408390801399946
+   ],
+   "first_call_seconds": 1.48169248807244,
+   "compile_seconds": 1.3876303611323237,
+   "decisions_per_second": 68040.13696261085,
+   "aircraft_seconds_per_second": 13608027.39252217,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 1024,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.3168922469485551,
+   "seconds_all": [
+    0.3176306118257344,
+    0.3168922469485551,
+    0.3172478540800512
+   ],
+   "first_call_seconds": 1.7915575350634754,
+   "compile_seconds": 1.4746652881149203,
+   "decisions_per_second": 323138.2306952553,
+   "aircraft_seconds_per_second": 64627646.13905105,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 4096,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 1.1905580039601773,
+   "seconds_all": [
+    1.1908380589447916,
+    1.1905580039601773,
+    1.1906821259763092
+   ],
+   "first_call_seconds": 2.9162823578808457,
+   "compile_seconds": 1.7257243539206684,
+   "decisions_per_second": 344040.356402241,
+   "aircraft_seconds_per_second": 68808071.2804482,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 16384,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 4.747425582027063,
+   "seconds_all": [
+    4.747425582027063,
+    4.750077526085079,
+    4.747884914046153
+   ],
+   "first_call_seconds": 6.571123741101474,
+   "compile_seconds": 1.8236981590744108,
+   "decisions_per_second": 345113.36127157015,
+   "aircraft_seconds_per_second": 69022672.25431404,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 65536,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 18.71608206210658,
+   "seconds_all": [
+    18.719963622977957,
+    18.7185194240883,
+    18.71608206210658
+   ],
+   "first_call_seconds": 20.49187775491737,
+   "compile_seconds": 1.7757956928107888,
+   "decisions_per_second": 350158.7553555727,
+   "aircraft_seconds_per_second": 70031751.07111454,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 1,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.09921197383664548,
+   "seconds_all": [
+    0.10031775804236531,
+    0.10009831609204412,
+    0.09921197383664548
+   ],
+   "first_call_seconds": 1.2033011999446899,
+   "compile_seconds": 1.1040892261080444,
+   "decisions_per_second": 1007.9428533964259,
+   "aircraft_seconds_per_second": 201588.57067928519,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 64,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.13703096192330122,
+   "seconds_all": [
+    0.13703096192330122,
+    0.1373243120033294,
+    0.1370328851044178
+   ],
+   "first_call_seconds": 1.316084030084312,
+   "compile_seconds": 1.1790530681610107,
+   "decisions_per_second": 46704.77321455423,
+   "aircraft_seconds_per_second": 9340954.642910847,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 1024,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.3998080650344491,
+   "seconds_all": [
+    0.3998080650344491,
+    0.40497625106945634,
+    0.4079918179195374
+   ],
+   "first_call_seconds": 1.5094342390075326,
+   "compile_seconds": 1.1096261739730835,
+   "decisions_per_second": 256122.89734869855,
+   "aircraft_seconds_per_second": 51224579.46973971,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 4096,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 1.3516911410260946,
+   "seconds_all": [
+    1.3516911410260946,
+    1.3860807670280337,
+    1.3894961141049862
+   ],
+   "first_call_seconds": 2.814382070209831,
+   "compile_seconds": 1.4626909291837364,
+   "decisions_per_second": 303027.80536762625,
+   "aircraft_seconds_per_second": 60605561.07352524,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 16384,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 5.293815060053021,
+   "seconds_all": [
+    5.306870662141591,
+    5.2974170870147645,
+    5.293815060053021
+   ],
+   "first_call_seconds": 6.777926062000915,
+   "compile_seconds": 1.4841110019478947,
+   "decisions_per_second": 309493.24474202364,
+   "aircraft_seconds_per_second": 61898648.94840472,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 65536,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 20.389249478001148,
+   "seconds_all": [
+    20.389249478001148,
+    20.46361597906798,
+    20.46211985195987
+   ],
+   "first_call_seconds": 21.84279027301818,
+   "compile_seconds": 1.4535407950170338,
+   "decisions_per_second": 321424.2881804436,
+   "aircraft_seconds_per_second": 64284857.63608872,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 1,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.025878929067403078,
+   "seconds_all": [
+    0.025996029144153,
+    0.025878929067403078,
+    0.02592673897743225
+   ],
+   "first_call_seconds": 1.3510440599638969,
+   "compile_seconds": 1.3251651308964938,
+   "decisions_per_second": 3864.1475363816085,
+   "aircraft_seconds_per_second": 772829.5072763216,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 64,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.027963479980826378,
+   "seconds_all": [
+    0.027963479980826378,
+    0.028006391134113073,
+    0.02797200600616634
+   ],
+   "first_call_seconds": 1.4526755050756037,
+   "compile_seconds": 1.4247120250947773,
+   "decisions_per_second": 228869.94052200462,
+   "aircraft_seconds_per_second": 45773988.104400925,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 1024,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.04111819597892463,
+   "seconds_all": [
+    0.04112568008713424,
+    0.0411542730871588,
+    0.04111819597892463
+   ],
+   "first_call_seconds": 1.8924056179821491,
+   "compile_seconds": 1.8512874220032245,
+   "decisions_per_second": 2490381.63183243,
+   "aircraft_seconds_per_second": 498076326.3664861,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 4096,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.12454230384901166,
+   "seconds_all": [
+    0.1251234021037817,
+    0.12479654001072049,
+    0.12454230384901166
+   ],
+   "first_call_seconds": 1.9796330539975315,
+   "compile_seconds": 1.8550907501485199,
+   "decisions_per_second": 3288842.323782422,
+   "aircraft_seconds_per_second": 657768464.7564844,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 16384,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.5206333361566067,
+   "seconds_all": [
+    0.5206333361566067,
+    0.5210329650435597,
+    0.5208422178402543
+   ],
+   "first_call_seconds": 2.642483629984781,
+   "compile_seconds": 2.1218502938281745,
+   "decisions_per_second": 3146936.406521554,
+   "aircraft_seconds_per_second": 629387281.3043108,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 65536,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 1.963160399813205,
+   "seconds_all": [
+    1.963905757991597,
+    1.963160399813205,
+    1.9643490579910576
+   ],
+   "first_call_seconds": 3.8675931901670992,
+   "compile_seconds": 1.9044327903538942,
+   "decisions_per_second": 3338290.6463596025,
+   "aircraft_seconds_per_second": 667658129.2719206,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 1,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.0664176729042083,
+   "seconds_all": [
+    0.06830042088404298,
+    0.0664176729042083,
+    0.06663948902860284
+   ],
+   "first_call_seconds": 1.103512465953827,
+   "compile_seconds": 1.0370947930496186,
+   "decisions_per_second": 1505.623362387692,
+   "aircraft_seconds_per_second": 301124.67247753835,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 64,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.07096435502171516,
+   "seconds_all": [
+    0.07103647012263536,
+    0.07096435502171516,
+    0.07173042092472315
+   ],
+   "first_call_seconds": 1.2681219750083983,
+   "compile_seconds": 1.1971576199866831,
+   "decisions_per_second": 90186.12228690859,
+   "aircraft_seconds_per_second": 18037224.457381718,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 1024,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.10105198714882135,
+   "seconds_all": [
+    0.10105198714882135,
+    0.10122865787707269,
+    0.10118853207677603
+   ],
+   "first_call_seconds": 1.1955003449693322,
+   "compile_seconds": 1.0944483578205109,
+   "decisions_per_second": 1013339.7955766411,
+   "aircraft_seconds_per_second": 202667959.11532822,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 4096,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.24416727502830327,
+   "seconds_all": [
+    0.2499936120584607,
+    0.252561008092016,
+    0.24416727502830327
+   ],
+   "first_call_seconds": 1.4688765809405595,
+   "compile_seconds": 1.2247093059122562,
+   "decisions_per_second": 1677538.4823888466,
+   "aircraft_seconds_per_second": 335507696.4777693,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 16384,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.8849284730385989,
+   "seconds_all": [
+    0.89662821800448,
+    0.9080221799667925,
+    0.8849284730385989
+   ],
+   "first_call_seconds": 2.282902254955843,
+   "compile_seconds": 1.3979737819172442,
+   "decisions_per_second": 1851449.0717811226,
+   "aircraft_seconds_per_second": 370289814.3562245,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "ma20",
+   "aircraft": 20,
+   "batch": 65536,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 3.2773654379416257,
+   "seconds_all": [
+    3.2773654379416257,
+    3.290228895144537,
+    3.3015305469743907
+   ],
+   "first_call_seconds": 4.861212684772909,
+   "compile_seconds": 1.583847246831283,
+   "decisions_per_second": 1999654.9436110605,
+   "aircraft_seconds_per_second": 399930988.7222121,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 1,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.08522199606522918,
+   "seconds_all": [
+    0.0857759341597557,
+    0.08542171097360551,
+    0.08522199606522918
+   ],
+   "first_call_seconds": 1.7829327499493957,
+   "compile_seconds": 1.6977107538841665,
+   "decisions_per_second": 1173.4059822238814,
+   "aircraft_seconds_per_second": 129074.65804462695,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 64,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.12608656915836036,
+   "seconds_all": [
+    0.1262233250308782,
+    0.12608656915836036,
+    0.1262699021026492
+   ],
+   "first_call_seconds": 2.074033091077581,
+   "compile_seconds": 1.9479465219192207,
+   "decisions_per_second": 50758.77663037863,
+   "aircraft_seconds_per_second": 5583465.429341649,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 1024,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.29092742688953876,
+   "seconds_all": [
+    0.2916428579483181,
+    0.29092742688953876,
+    0.29210014501586556
+   ],
+   "first_call_seconds": 2.2960076960735023,
+   "compile_seconds": 2.0050802691839635,
+   "decisions_per_second": 351977.81486198585,
+   "aircraft_seconds_per_second": 38717559.63481844,
+   "episodes_ended": 8
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 4096,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.8082753841299564,
+   "seconds_all": [
+    0.8086412190459669,
+    0.8082753841299564,
+    0.8083026341628283
+   ],
+   "first_call_seconds": 3.218483396107331,
+   "compile_seconds": 2.4102080119773746,
+   "decisions_per_second": 506757.9788303235,
+   "aircraft_seconds_per_second": 55743377.671335585,
+   "episodes_ended": 30
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 16384,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 3.1794883590191603,
+   "seconds_all": [
+    3.179681091103703,
+    3.184251912869513,
+    3.1794883590191603
+   ],
+   "first_call_seconds": 6.011496003950015,
+   "compile_seconds": 2.8320076449308544,
+   "decisions_per_second": 515303.03463838744,
+   "aircraft_seconds_per_second": 56683333.81022262,
+   "episodes_ended": 140
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 65536,
+   "dtype": "float64",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 11.370364803820848,
+   "seconds_all": [
+    11.391317907953635,
+    11.370364803820848,
+    11.393679699860513
+   ],
+   "first_call_seconds": 13.973221926949918,
+   "compile_seconds": 2.60285712312907,
+   "decisions_per_second": 576375.5264736762,
+   "aircraft_seconds_per_second": 63401307.91210438,
+   "episodes_ended": 483
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 1,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.1274016429670155,
+   "seconds_all": [
+    0.12777368095703423,
+    0.1274016429670155,
+    0.1280313739553094
+   ],
+   "first_call_seconds": 1.5658146380446851,
+   "compile_seconds": 1.4384129950776696,
+   "decisions_per_second": 784.9192339371178,
+   "aircraft_seconds_per_second": 86341.11573308296,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 64,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.17017606110312045,
+   "seconds_all": [
+    0.17124891304410994,
+    0.17017606110312045,
+    0.17559821996837854
+   ],
+   "first_call_seconds": 1.7964504968840629,
+   "compile_seconds": 1.6262744357809424,
+   "decisions_per_second": 37608.109851137255,
+   "aircraft_seconds_per_second": 4136892.083625098,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 1024,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.373629987007007,
+   "seconds_all": [
+    0.37600689590908587,
+    0.37572502717375755,
+    0.373629987007007
+   ],
+   "first_call_seconds": 1.9173945288639516,
+   "compile_seconds": 1.5437645418569446,
+   "decisions_per_second": 274067.9376949463,
+   "aircraft_seconds_per_second": 30147473.146444097,
+   "episodes_ended": 14
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 4096,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.9239065509755164,
+   "seconds_all": [
+    0.9293379080481827,
+    0.9239065509755164,
+    0.9343255630228668
+   ],
+   "first_call_seconds": 3.1481525390408933,
+   "compile_seconds": 2.224245988065377,
+   "decisions_per_second": 443334.88009963726,
+   "aircraft_seconds_per_second": 48766836.8109601,
+   "episodes_ended": 23
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 16384,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 3.5199637240730226,
+   "seconds_all": [
+    3.5376807851716876,
+    3.522782462183386,
+    3.5199637240730226
+   ],
+   "first_call_seconds": 6.124713550787419,
+   "compile_seconds": 2.6047498267143965,
+   "decisions_per_second": 465459.3423207707,
+   "aircraft_seconds_per_second": 51200527.65528478,
+   "episodes_ended": 138
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 65536,
+   "dtype": "float64",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 12.31539091002196,
+   "seconds_all": [
+    12.387860015965998,
+    12.31539091002196,
+    12.328759433003142
+   ],
+   "first_call_seconds": 15.115116770146415,
+   "compile_seconds": 2.799725860124454,
+   "decisions_per_second": 532147.1358791252,
+   "aircraft_seconds_per_second": 58536184.94670378,
+   "episodes_ended": 467
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 1,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.03498094598762691,
+   "seconds_all": [
+    0.03502049017697573,
+    0.03498094598762691,
+    0.03506805980578065
+   ],
+   "first_call_seconds": 1.7066076369956136,
+   "compile_seconds": 1.6716266910079867,
+   "decisions_per_second": 2858.6991339619844,
+   "aircraft_seconds_per_second": 314456.9047358183,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 64,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.03411425999365747,
+   "seconds_all": [
+    0.03426894103176892,
+    0.034129189094528556,
+    0.03411425999365747
+   ],
+   "first_call_seconds": 1.799466879107058,
+   "compile_seconds": 1.7653526191134006,
+   "decisions_per_second": 187604.8315628095,
+   "aircraft_seconds_per_second": 20636531.471909042,
+   "episodes_ended": 1
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 1024,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.04195551690645516,
+   "seconds_all": [
+    0.04195551690645516,
+    0.04197398107498884,
+    0.042124203173443675
+   ],
+   "first_call_seconds": 2.0451133439783007,
+   "compile_seconds": 2.0031578270718455,
+   "decisions_per_second": 2440680.2144355187,
+   "aircraft_seconds_per_second": 268474823.587907,
+   "episodes_ended": 6
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 4096,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.10134415910579264,
+   "seconds_all": [
+    0.10205479199066758,
+    0.10197728592902422,
+    0.10134415910579264
+   ],
+   "first_call_seconds": 2.778454067884013,
+   "compile_seconds": 2.6771099087782204,
+   "decisions_per_second": 4041673.4779201304,
+   "aircraft_seconds_per_second": 444584082.5712143,
+   "episodes_ended": 26
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 16384,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 0.5407203508075327,
+   "seconds_all": [
+    0.5437133838422596,
+    0.5407203508075327,
+    0.5436517698690295
+   ],
+   "first_call_seconds": 3.7185657410882413,
+   "compile_seconds": 3.1778453902807087,
+   "decisions_per_second": 3030032.0628826898,
+   "aircraft_seconds_per_second": 333303526.9170959,
+   "episodes_ended": 130
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 65536,
+   "dtype": "float32",
+   "loop": "scan",
+   "decisions": 100,
+   "seconds_best": 1.9705645709764212,
+   "seconds_all": [
+    1.9732112551573664,
+    1.9705645709764212,
+    1.9728189101442695
+   ],
+   "first_call_seconds": 4.593523199902847,
+   "compile_seconds": 2.622958628926426,
+   "decisions_per_second": 3325747.4007830503,
+   "aircraft_seconds_per_second": 365832214.08613557,
+   "episodes_ended": 476
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 1,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.0759202390909195,
+   "seconds_all": [
+    0.07816286594606936,
+    0.07784109190106392,
+    0.0759202390909195
+   ],
+   "first_call_seconds": 1.6391923369374126,
+   "compile_seconds": 1.5632720978464931,
+   "decisions_per_second": 1317.171826609284,
+   "aircraft_seconds_per_second": 144888.90092702126,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 64,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.07641963590867817,
+   "seconds_all": [
+    0.07642932399176061,
+    0.07733071502298117,
+    0.07641963590867817
+   ],
+   "first_call_seconds": 1.5650382789317518,
+   "compile_seconds": 1.4886186430230737,
+   "decisions_per_second": 83748.10902852286,
+   "aircraft_seconds_per_second": 9212291.993137514,
+   "episodes_ended": 0
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 1024,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.09443480405025184,
+   "seconds_all": [
+    0.09527729405090213,
+    0.09443480405025184,
+    0.09458768088370562
+   ],
+   "first_call_seconds": 1.484561603050679,
+   "compile_seconds": 1.3901267990004271,
+   "decisions_per_second": 1084345.978475368,
+   "aircraft_seconds_per_second": 119278057.63229051,
+   "episodes_ended": 14
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 4096,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.1803984099533409,
+   "seconds_all": [
+    0.18123905709944665,
+    0.18159749917685986,
+    0.1803984099533409
+   ],
+   "first_call_seconds": 2.1439798339270055,
+   "compile_seconds": 1.9635814239736646,
+   "decisions_per_second": 2270529.9902917156,
+   "aircraft_seconds_per_second": 249758298.9320887,
+   "episodes_ended": 23
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 16384,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 0.7485517230816185,
+   "seconds_all": [
+    0.7485517230816185,
+    0.7569479499943554,
+    0.7609241669997573
+   ],
+   "first_call_seconds": 2.898563470924273,
+   "compile_seconds": 2.1500117478426546,
+   "decisions_per_second": 2188759.90727144,
+   "aircraft_seconds_per_second": 240763589.7998584,
+   "episodes_ended": 138
+  },
+  {
+   "kind": "sa",
+   "aircraft": 11,
+   "batch": 65536,
+   "dtype": "float32",
+   "loop": "host",
+   "decisions": 100,
+   "seconds_best": 2.6450218569952995,
+   "seconds_all": [
+    2.6450218569952995,
+    2.6760001690126956,
+    2.6641207688953727
+   ],
+   "first_call_seconds": 4.713702147826552,
+   "compile_seconds": 2.068680290831253,
+   "decisions_per_second": 2477711.094397072,
+   "aircraft_seconds_per_second": 272548220.38367796,
+   "episodes_ended": 467
+  }
+ ]
+}
