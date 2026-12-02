@@ -32,3 +32,23 @@ SIM_DT = 1.0          # s
 A320_VMIN_CAS = 67.0  # m/s
 A320_VMAX_CAS = 163.0 # m/s
 A320_MMO = 0.8        # maximum Mach number
+
+# A320 performance values of OpenAP 2.5.0 (golden file ``onestep.npz``, keys ``perf_*``)
+A320_MASS = 60300.0        # kg
+A320_SREF = 124.0          # m2, wing area
+A320_ENGNUM = 2.0          # number of engines
+A320_ENGTHRMAX = 117900.0  # N, maximum static thrust of one engine
+A320_CD0_CLEAN = 0.018     # drag polar, clean configuration
+A320_K_CLEAN = 0.039
+A320_FF_COEFF_A = 0.15385586998701775   # fuel flow polynomial, kg/s per engine
+A320_FF_COEFF_B = 0.9896368405316043
+A320_FF_COEFF_C = 0.016677711181086494
+
+# kinematics (``bluesky/traffic/traffic.py``, ``autopilot.py``)
+BANK_DEFAULT_DEG = 25.0    # bank angle of a turn
+TAS_EPS = 0.01             # m/s, lower limit of the speed in the turn rate
+AXMAX_MIN = 0.5            # m/s2, lower limit of the maximum acceleration
+
+# competition action code (``core/actions.py`` of the reference repo)
+D_HEADING = 45.0           # deg, heading change for action 1
+D_SPEED = 20.0 / 3.0       # speed change for action 1
