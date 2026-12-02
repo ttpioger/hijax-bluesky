@@ -1,9 +1,11 @@
 """Draw scenarios of mode "competition" (top) and mode "paper" (bottom), same seeds.
 
-Needs matplotlib, which is not a dependency of this repo. Run it with a Python
-that has matplotlib, numpy and shapely, for example the reference repo's:
+Run it from the repo (matplotlib is a development dependency):
 
-    ~/PycharmProjects/bluesky-gym/.venv/bin/python scripts/plot_scenarios.py
+    uv run python scripts/plot_scenarios.py --kind sa --seeds 0 1 2 3
+    uv run python scripts/plot_scenarios.py --kind ma
+
+The figures go to ``docs/figures/``.
 """
 
 import argparse
