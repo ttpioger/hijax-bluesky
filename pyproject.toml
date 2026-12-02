@@ -29,3 +29,7 @@ dev = [
     "matplotlib>=3.11.2",
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+addopts = "-m 'not slow'"
+markers = ["slow: eager replay of full episodes (about 8 minutes in total)"]
