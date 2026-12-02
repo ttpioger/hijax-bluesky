@@ -5,7 +5,8 @@ The goal is the same flights as the BlueSky Gym competition environments, much f
 
 **Status (2026-12-02): work in progress.** The simulator (multi agent, and single agent with
 intruders on routes), the batched API, a PettingZoo wrapper and a Gymnasium wrapper exist.
-Not done: speed benchmark, GPU test, float32 check.
+Checked against BlueSky on a CPU in float64. Not done: the GPU test, a batched environment
+with observation and reward.
 
 ## Scope
 
@@ -77,6 +78,79 @@ It has no rendering. It is for tests and small experiments, not for speed.
 Gymnasium wrapper (`extras/gymnasium_env.py`, extra `wrappers`): `CompetitionEnv` is the same
 for the single-agent environment (one agent, 10 intruders on routes).
 
+## Differences to BlueSky Gym
+
+| Point | BlueSky Gym competition environments | hijax-bluesky |
+|---|---|---|
+| Simulator | BlueSky (Python, NumPy, text commands) | Pure functions in JAX (`jit`, `vmap`) |
+| Episodes at once | One per process | Any number (`batch.py`), with auto-reset |
+| Interface | Gymnasium (single agent), PettingZoo (multi agent) | Core: `step(state, scenario, action) -> state, events, done`. The two wrappers in `extras` have the interface of the reference environments |
+| Reward | In the environment | Not in the core. The core gives raw events. `extras/base_reward.py` is the reference reward |
+| Observation | In the environment | Not in the core. `extras/observations.py` is the reference observation |
+| Aircraft that reach the goal (multi agent) | Deleted from the traffic | Fixed number of aircraft and an alive mask |
+| Scenario | Made at each reset | Made in NumPy before the flight. A reset inside `jit` draws one scenario of a pool |
+| Performance model | OpenAP in BlueSky | A copy of the OpenAP formulas that act in this task. A320 only, one constant altitude, no wind |
+| Number type | float64 | float64 or float32 (from the scenario arrays). Only float64 gives the flights of BlueSky |
+| Rendering | Yes | No |
+| Other BlueSky Gym environments | Yes | No, only the competition task |
+
+Not ported: text commands, plugins, conflict detection, altitude changes, wind, turbulence,
+other aircraft types.
+
+Known differences in the results:
+
+- An agent that captures its goal in the second of the time limit (single agent): the reference
+  gives `terminated` and `truncated`. `env.end_decision` gives only `terminated`. The Gymnasium
+  wrapper gives both flags, as the reference.
+- The observation sorts the intruders and the areas by distance. For two equal distances the
+  port puts the lower index first. The reference uses NumPy `argsort`, which has no fixed order.
+- `static_np` raises an error when a scenario has more areas than observation slots. The
+  reference drops the farthest areas.
+- With `jit` the state differs from BlueSky by round-off (see "Fidelity to BlueSky").
+
+A fact of BlueSky that the port copies: after `bs.init`, BlueSky uses its compiled (C++)
+distance functions. Their formulas and last bits differ from the Python functions of BlueSky.
+The route autopilot and the reference observation use the compiled functions
+(`geo.qdrdist`, `geo.kwikqdrdist_compiled`). The score metrics use a Python copy (`geo.kwikqdrdist`).
+
+## Speed
+
+Measured on 2026-12-02 on one laptop (Intel i7-8750H, CPU only, one process), jax 0.12.1.
+Unit: decisions per second. One decision is 10 simulated seconds. Random actions.
+
+| Environment | BlueSky `env.step` | BlueSky `bs.sim.step` only | JAX core, float64 | JAX core, float32 |
+|---|---|---|---|---|
+| Multi agent, 10 aircraft | 33.9 | 130.5 | 15,000 | 25,000 |
+| Multi agent, 20 aircraft | 15.3 | 124.7 | 9,000 | 13,000 |
+| Single agent, 10 intruders | 93.0 | 126.1 | 7,000 | 12,000 |
+
+- JAX core: `batch.step` in one compiled loop, batch 16 to 1024 (rounded). No observation, no reward.
+- `bs.sim.step` only: the flight of BlueSky with no metrics, no observation and no reward. This is
+  the like-for-like comparison: the JAX core is 55 to 115 times faster in float64.
+- `env.step`: the reference environment with its metrics, observation and reward. The JAX
+  numbers do not include an observation, so this comparison is not like for like.
+- On this CPU the rate does not grow with the batch size (batch 1: 14,000 for 10 aircraft).
+- One compiled call per decision from Python: 3,500 at batch 1, 15,400 at batch 256 (10 aircraft, float64).
+- The first call compiles: 1 to 6 s.
+- Plain JAX without `jit` is slow (20 to 70 s per episode). Always use `jit`.
+- Not measured: a GPU, and the two wrappers.
+
+Scripts: `scripts/benchmark.py` (JAX), `scripts/benchmark_bluesky.py` (needs BlueSky).
+Results: `results/benchmark_laptop_cpu.json`, `results/benchmark_bluesky_laptop_cpu.json`.
+GPU job for the DAIC cluster: `scripts/daic_gpu.sbatch` (not run yet).
+
+## Number type: float64 or float32
+
+The code takes its number type from the scenario arrays (`scenario_np.to_arrays(..., dtype=np.float32)`).
+For float64, enable it before the first JAX call: `jax.config.update("jax_enable_x64", True)`.
+
+- float64 gives the flights of BlueSky (see "Fidelity to BlueSky"). Use it for each reported result.
+- float32 is faster. It is not a fidelity mode. Measured against the 21 recorded BlueSky
+  episodes (`jit`): position up to about 210 m for an agent and 2.5 km for an intruder on a
+  route, true airspeed 0.05 m/s. The counters differ in 8 of the 12 multi-agent episodes and
+  in 1 of the 9 single-agent episodes. All values stay float32 (`tests/test_float32.py`).
+- Not measured: the score of a policy trained in float32 and tested in float64.
+
 ## Scenario generator
 
 `hijax_bluesky.scenario_gen.make_generator(mode, ...)` gives a generator.
@@ -127,7 +201,13 @@ Figures: `uv run python scripts/plot_scenarios.py --kind sa` (or `ma`) writes
 
 ## Fidelity to BlueSky
 
-Reference: bluesky-gym branch `clean` (commit eea6d71), bluesky-simulator 1.1.1, openap 2.5.0.
+Reference: the competition environments of the official BlueSky Gym repo
+(https://github.com/TUDelft-CNS-ATM/bluesky-gym), branch `AI4REAL-NET-Competition`, commit
+0093001 of 2026-07-24 (checked on 2026-12-02). The work used the team copy
+(`ttpioger/bluesky-transformer`, branch `clean`, commit eea6d71). The folders `bluesky_gym/`,
+`bluesky_zoo/` and `core/` of the two are equal (`git diff`, 0 files). The branch `main` of the
+official repo does not have the competition environments.
+Libraries: bluesky-simulator 1.1.1, openap 2.5.0.
 
 | Test | Result (2026-12-02, CPU, float64) |
 |---|---|
@@ -144,12 +224,16 @@ Reference: bluesky-gym branch `clean` (commit eea6d71), bluesky-simulator 1.1.1,
 | Gymnasium wrapper (single agent) | It passes the Gymnasium API check. Three recorded BlueSky episodes replayed through the wrapper: equal end flags and counters; reward within 1e-13. |
 | Observations of the Gymnasium wrapper, 9 episodes, 309 records | Values agree to round-off: at most 1.7e-11 (relative track of an intruder), 1.6e-11 (relative speed), 4.1e-12 (relative position); the agent's own values below 6e-13. The intruder values differ more than in the multi-agent case, because an intruder on a route differs more from BlueSky. |
 | Observations of the PettingZoo wrapper, 12 episodes | Same agents as BlueSky in each record. Values agree to round-off: at most 4.7e-12 (bearing to a sector point); distances and positions below 2e-13. |
+| Observation in plain JAX on recorded BlueSky states (no simulator round-off), 21 episodes | Multi agent: 838,202 values, 902 with other bits (0.11 %), largest difference 1.1e-15. Single agent: 40,479 values, 48 with other bits (0.12 %), largest 7.8e-16. `airspeed`, `obstacle_radius`, `inside_sector`: same bits. Not bit-identical. |
+| Cross-simulator test, fly straight, 1000 episodes of seed 42 (competition protocol) | Single agent (1000 flights) and multi agent with 10 agents (10,000 flights): the mean and the standard deviation over the flights of the 8 score metrics are equal to the BlueSky result (largest difference 1.1e-16). The BlueSky file has no value per flight. |
+| float32 | All values stay float32. Not equal to BlueSky: see "Number type". |
 
 Limits of the route test: the 9 episodes use 3 scenarios. All routes have 1 or 2 waypoints
 after the spawn point, as the generator makes them. The turn distance of a waypoint is not in
 the record; the test sees it only through the second of each switch.
 
-Not tested yet: float32, GPU. The wrappers were tested with
+Not tested yet: a GPU; the cross-simulator test with a trained policy; a comparison of each
+flight (not only statistics) on 1000 episodes. The wrappers were tested with
 gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 1.26.1.
 
 ## Golden data

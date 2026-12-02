@@ -1,0 +1,122 @@
+{
+ "info": {
+  "name": "laptop_cpu",
+  "date": "2026-12-02 16:03",
+  "bluesky": "?",
+  "numpy": "2.2.6",
+  "platform": "Linux-6.18.66-1-lts-x86_64-with-glibc2.44",
+  "cpu_count": 12,
+  "args": {
+   "name": "laptop_cpu",
+   "ref": "/home/symphony/PycharmProjects/bluesky-gym",
+   "kinds": [
+    "ma10",
+    "ma20",
+    "sa"
+   ],
+   "decisions": 600,
+   "repeats": 3,
+   "seed": 0,
+   "out": "results"
+  },
+  "note": "MA: aircraft leave during an episode, so a later decision has fewer aircraft. 'sim' runs with the traffic of a new episode."
+ },
+ "rows": [
+  {
+   "kind": "ma10",
+   "what": "env",
+   "aircraft_at_reset": 10,
+   "decisions": 600,
+   "seconds_best": 17.68903813988436,
+   "seconds_all": [
+    18.317259886083775,
+    17.68903813988436,
+    18.508052036049776
+   ],
+   "episodes_ended": [
+    2,
+    2,
+    2
+   ],
+   "decisions_per_second": 33.919311793847626
+  },
+  {
+   "kind": "ma10",
+   "what": "sim",
+   "aircraft_at_reset": 10,
+   "sim_seconds": 600,
+   "seconds_best": 0.4598754180042306,
+   "seconds_all": [
+    0.4606749599915929,
+    0.4655286470078863,
+    0.4598754180042306
+   ],
+   "decisions_per_second": 130.470117886249,
+   "aircraft_seconds_per_second": 13047.011788624899
+  },
+  {
+   "kind": "ma20",
+   "what": "env",
+   "aircraft_at_reset": 20,
+   "decisions": 600,
+   "seconds_best": 39.18929732400284,
+   "seconds_all": [
+    39.641346334683476,
+    39.84084477092256,
+    39.18929732400284
+   ],
+   "episodes_ended": [
+    2,
+    2,
+    2
+   ],
+   "decisions_per_second": 15.310302581835508
+  },
+  {
+   "kind": "ma20",
+   "what": "sim",
+   "aircraft_at_reset": 20,
+   "sim_seconds": 600,
+   "seconds_best": 0.481308196001919,
+   "seconds_all": [
+    0.4874109429947566,
+    0.481308196001919,
+    0.4841302730055759
+   ],
+   "decisions_per_second": 124.66024991554639,
+   "aircraft_seconds_per_second": 24932.049983109275
+  },
+  {
+   "kind": "sa",
+   "what": "env",
+   "aircraft_at_reset": 11,
+   "decisions": 600,
+   "seconds_best": 6.453544427931774,
+   "seconds_all": [
+    6.498485116157099,
+    6.467316205307725,
+    6.453544427931774
+   ],
+   "episodes_ended": [
+    2,
+    2,
+    2
+   ],
+   "decisions_per_second": 92.9721654046608
+  },
+  {
+   "kind": "sa",
+   "what": "sim",
+   "aircraft_at_reset": 11,
+   "sim_seconds": 600,
+   "seconds_best": 0.4756783729972085,
+   "seconds_all": [
+    0.4784943260019645,
+    0.4756783729972085,
+    0.4768881680065533
+   ],
+   "decisions_per_second": 126.13564838347634,
+   "aircraft_seconds_per_second": 13874.921322182397
+  }
+ ]
+}

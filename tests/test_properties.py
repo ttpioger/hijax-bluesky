@@ -66,6 +66,20 @@ def run(d, n_decisions=None, **sizes):
     return out, sc, params
 
 
+def test_step_without_jit_takes_numpy_scenario(golden):
+    """``env.step`` in plain JAX with NumPy scenario arrays (an error before 2026-12-02)."""
+    d = load(golden, "ma_n10_seed0_random.npz")
+    sc, params, _ = setup(d)
+    assert isinstance(sc.sector, np.ndarray)
+    state = env.reset(sc, params)
+    action = actions_of(d, 0, sc.ac_mask.shape[0])
+    got = env.step(state, sc, action, params)
+    want = jax.jit(partial(env.step, params=params))(state, sc, action)
+    assert float(got[0].time) == 10.0
+    diff = differences(got, want)
+    assert all(v <= JIT_LIMIT.get(k.split(".")[-1], 1e-9) for k, v in diff.items()), diff
+
+
 def test_jit_is_eager(golden):
     d = load(golden, "ma_n10_seed0_random.npz")
     sc, params, _ = setup(d)

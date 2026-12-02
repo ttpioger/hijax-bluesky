@@ -20,50 +20,71 @@ def kwikqdrdist(lata, lona, latb, lonb):
     return qdr, dist
 
 
-def rwgs84(latd):
-    """Earth radius [m] of the WGS-84 ellipsoid at a latitude [deg].
+# Constants of the compiled BlueSky functions (``_cgeo.cpp:7-9``)
+_DEG2RAD = 0.017453292519943295
+_RAD2DEG = 57.29577951308232
+_M2NM = 0.0005399568034557236
+_WGS_A = 6378137.0          # m, major semi-axis of WGS-84
+_WGS_B = 6356752.314245     # m, minor semi-axis
 
-    Mirror of ``bluesky/tools/geo/_geo.py:17-35``.
+
+def kwikqdrdist_compiled(lata, lona, latb, lonb):
+    """Bearing [deg, -180 to 180] and distance [NM] from point a to point b.
+
+    Mirror of the compiled BlueSky function (``bluesky/tools/geo/src_cpp``,
+    ``_cgeo.cpp:518-570`` and ``geo.hpp:124-148``). The reference observation
+    calls it. It is not :func:`kwikqdrdist`: it converts to radians first and
+    its bearing is not put in 0 to 360, so the last bits differ. It does not
+    wrap the longitude difference: it is wrong across the 180 deg meridian.
     """
-    lat = jnp.radians(latd)
-    a = 6378137.0
-    b = 6356752.314245
-    coslat = jnp.cos(lat)
-    sinlat = jnp.sin(lat)
-    an = a * a * coslat
-    bn = b * b * sinlat
-    ad = a * coslat
-    bd = b * sinlat
-    return jnp.sqrt((an * an + bn * bn) / (ad * ad + bd * bd))
+    lat1, lon1 = _DEG2RAD * lata, _DEG2RAD * lona
+    lat2, lon2 = _DEG2RAD * latb, _DEG2RAD * lonb
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    cavelat = jnp.cos(0.5 * (lat1 + lat2))
+    dangle = jnp.sqrt(dlat * dlat + dlon * dlon * cavelat * cavelat)
+    qdr = _RAD2DEG * jnp.arctan2(dlon * cavelat, dlat)
+    return qdr, _M2NM * (R_EARTH * dangle)
+
+
+def _rwgs84(sinlat, coslat):
+    """Earth radius [m] of the WGS-84 ellipsoid. Mirror of ``geo.hpp:14-23``."""
+    a2 = _WGS_A * _WGS_A
+    b2 = _WGS_B * _WGS_B
+    a4 = a2 * a2
+    b4 = b2 * b2
+    sinlat2 = sinlat * sinlat
+    coslat2 = coslat * coslat
+    return jnp.sqrt((a4 * coslat2 + b4 * sinlat2) / (a2 * coslat2 + b2 * sinlat2))
 
 
 def qdrdist(latd1, lond1, latd2, lond2):
     """Bearing [deg, -180 to 180] and distance [NM] from point 1 to point 2.
 
-    Mirror of ``geo.qdrdist`` of BlueSky (``_geo.py:64-118``), the function of
-    the route autopilot. It is not the scoring function (:func:`kwikqdrdist`).
-    The distance is NaN if round-off puts the cosine above 1 (equal points).
+    Mirror of the compiled ``geo.qdrdist`` of BlueSky (``_cgeo.cpp:46-101``,
+    ``geo.hpp:25-76``), the function of the route autopilot. BlueSky uses the
+    compiled functions after ``bs.init`` (``prefer_compiled = True`` in its
+    default settings). The Python function of BlueSky (``_geo.py:64-118``) has
+    another distance formula (``arccos``) and gives other last bits.
+    It is not the scoring function (:func:`kwikqdrdist`).
     """
-    res1 = rwgs84(0.5 * (latd1 + latd2))
-    a = 6378137.0
-    r1 = rwgs84(latd1)
-    r2 = rwgs84(latd2)
-    res2 = 0.5 * (jnp.abs(latd1) * (r1 + a) + jnp.abs(latd2) * (r2 + a)) / (
-        jnp.maximum(0.000001, jnp.abs(latd1) + jnp.abs(latd2)))
-    sw = latd1 * latd2 >= 0.0
-    r = sw * res1 + (1 - sw) * res2
-    lat1 = jnp.radians(latd1)
-    lon1 = jnp.radians(lond1)
-    lat2 = jnp.radians(latd2)
-    lon2 = jnp.radians(lond2)
-    d = r * jnp.arccos(jnp.cos(lat1) * jnp.cos(lat2) * jnp.cos(lon2 - lon1)
-                       + jnp.sin(lat1) * jnp.sin(lat2))
-    coslat1 = jnp.cos(lat1)
-    coslat2 = jnp.cos(lat2)
-    qdr = jnp.degrees(jnp.arctan2(jnp.sin(lon2 - lon1) * coslat2,
-                                  coslat1 * jnp.sin(lat2)
-                                  - jnp.sin(lat1) * coslat2 * jnp.cos(lon2 - lon1)))
-    return qdr, d / NM
+    lat1, lon1 = _DEG2RAD * latd1, _DEG2RAD * lond1
+    lat2, lon2 = _DEG2RAD * latd2, _DEG2RAD * lond2
+    sinlat1, coslat1 = jnp.sin(lat1), jnp.cos(lat1)
+    sinlat2, coslat2 = jnp.sin(lat2), jnp.cos(lat2)
+    qdr = jnp.arctan2(jnp.sin(lon2 - lon1) * coslat2,
+                      sinlat2 * coslat1 - sinlat1 * coslat2 * jnp.cos(lon2 - lon1))
+    sindlat2 = jnp.sin(0.5 * (lat2 - lat1))
+    sindlon2 = jnp.sin(0.5 * (lon2 - lon1))
+    r_same = _rwgs84(jnp.sin(0.5 * (lat1 + lat2)), jnp.cos(0.5 * (lat1 + lat2)))
+    den = jnp.abs(lat1) + jnp.abs(lat2)
+    r_other = 0.5 * (jnp.abs(lat1) * (_rwgs84(sinlat1, coslat1) + _WGS_A)
+                     + jnp.abs(lat2) * (_rwgs84(sinlat2, coslat2) + _WGS_A)) / jnp.where(
+                         den > 0, den, 1.0)
+    r = jnp.where(lat1 * lat2 >= 0.0, r_same, r_other)
+    root = sindlat2 * sindlat2 + coslat1 * coslat2 * sindlon2 * sindlon2
+    dist = 2.0 * r * jnp.arctan2(jnp.sqrt(root), jnp.sqrt(1.0 - root))
+    return _RAD2DEG * qdr, _M2NM * dist
 
 
 def degto180(angle):

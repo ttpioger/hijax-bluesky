@@ -9,28 +9,26 @@ from hijax_bluesky.scenario_gen import AgentSpec, Route, Scenario
 from replay import scenario_of
 
 
-def _np_rwgs84(latd):
-    lat = np.radians(latd)
+def _np_rwgs84(sinlat, coslat):
     a, b = 6378137.0, 6356752.314245
-    an, bn, ad, bd = a * a * np.cos(lat), b * b * np.sin(lat), a * np.cos(lat), b * np.sin(lat)
-    return np.sqrt((an * an + bn * bn) / (ad * ad + bd * bd))
+    a2, b2 = a * a, b * b
+    return np.sqrt((a2 * a2 * coslat * coslat + b2 * b2 * sinlat * sinlat)
+                   / (a2 * coslat * coslat + b2 * sinlat * sinlat))
 
 
 def _np_qdrdist(latd1, lond1, latd2, lond2):
-    """NumPy copy of ``bluesky/tools/geo/_geo.py:64-118`` (BlueSky is not installed here)."""
-    res1 = _np_rwgs84(0.5 * (latd1 + latd2))
-    a = 6378137.0
-    r1, r2 = _np_rwgs84(latd1), _np_rwgs84(latd2)
-    res2 = 0.5 * (abs(latd1) * (r1 + a) + abs(latd2) * (r2 + a)) / (
-        np.maximum(0.000001, abs(latd1) + abs(latd2)))
-    sw = (latd1 * latd2 >= 0.)
-    r = sw * res1 + (1 - sw) * res2
-    lat1, lon1, lat2, lon2 = (np.radians(v) for v in (latd1, lond1, latd2, lond2))
-    d = r * np.arccos(np.cos(lat1) * np.cos(lat2) * np.cos(lon2 - lon1) + np.sin(lat1) * np.sin(lat2))
-    qdr = np.degrees(np.arctan2(np.sin(lon2 - lon1) * np.cos(lat2),
-                                np.cos(lat1) * np.sin(lat2)
-                                - np.sin(lat1) * np.cos(lat2) * np.cos(lon2 - lon1)))
-    return qdr, d / 1852.0
+    """NumPy copy of the compiled BlueSky function (``geo.hpp:25-76``), same-sign latitudes.
+
+    BlueSky is not installed here.
+    """
+    lat1, lon1, lat2, lon2 = (0.017453292519943295 * v for v in (latd1, lond1, latd2, lond2))
+    r = _np_rwgs84(np.sin(0.5 * (lat1 + lat2)), np.cos(0.5 * (lat1 + lat2)))
+    s1, s2 = np.sin(0.5 * (lat2 - lat1)), np.sin(0.5 * (lon2 - lon1))
+    root = s1 * s1 + np.cos(lat1) * np.cos(lat2) * s2 * s2
+    d = 2.0 * r * np.arctan2(np.sqrt(root), np.sqrt(1.0 - root))
+    qdr = np.arctan2(np.sin(lon2 - lon1) * np.cos(lat2),
+                     np.sin(lat2) * np.cos(lat1) - np.sin(lat1) * np.cos(lat2) * np.cos(lon2 - lon1))
+    return 57.29577951308232 * qdr, 0.0005399568034557236 * d
 
 
 def test_qdrdist_against_numpy_copy(golden):
@@ -40,12 +38,34 @@ def test_qdrdist_against_numpy_copy(golden):
     qdr, dist = geo.qdrdist(*(jnp.asarray(a) for a in args))
     want_qdr, want_dist = _np_qdrdist(*args)
     qdr, dist = np.asarray(qdr), np.asarray(dist)
-    ok = np.isfinite(want_dist) & (want_dist > 1e-3)     # equal points can give NaN (arccos)
-    assert ok.sum() > 100
-    assert np.abs(qdr[ok] - want_qdr[ok]).max() < 1e-9
-    assert np.abs(dist[ok] - want_dist[ok]).max() < 1e-9
+    assert np.isfinite(dist).all() and len(dist) > 100
+    assert np.abs(qdr - want_qdr).max() < 1e-9
+    assert np.abs(dist - want_dist).max() < 1e-9
     # the two distance functions agree to the model difference (sphere against WGS-84)
+    ok = d["geo_dist_nm"] > 1e-3
     assert np.abs(dist[ok] / d["geo_dist_nm"][ok] - 1).max() < 5e-3
+    # equal points give 0, and latitudes of opposite sign give a finite value
+    assert float(geo.qdrdist(52.0, 4.0, 52.0, 4.0)[1]) == 0.0
+    q, dd = geo.qdrdist(jnp.asarray(-1.0), 4.0, 1.0, 4.0)
+    assert abs(float(q)) < 1e-9 and abs(float(dd) - 120.0) < 1.0
+
+
+def test_compiled_kwikqdrdist_is_near_the_scoring_function(golden):
+    """The function of the observation and the scoring function differ only by round-off."""
+    d = golden("primitives.npz")
+    args = [jnp.asarray(d[k]) for k in ("geo_lata", "geo_lona", "geo_latb", "geo_lonb")]
+    qdr, dist = (np.asarray(v) for v in geo.kwikqdrdist(*args))
+    qdr_c, dist_c = (np.asarray(v) for v in geo.kwikqdrdist_compiled(*args))
+    # the compiled function does not wrap the longitude difference (no effect near 4 E)
+    near = np.abs(d["geo_lonb"] - d["geo_lona"]) < 180.0
+    assert near.sum() > 100 and (~near).sum() > 0
+    assert np.abs(dist_c[near] - dist[near]).max() < 1e-9
+    assert np.abs(dist_c[~near] - dist[~near]).min() > 1000.0
+    # bearing: round-off grows for near points (measured: 2.5e-11 deg above 1 NM, 7.2e-9 above 0.001 NM)
+    ok = near & (dist > 1.0)
+    assert ok.sum() > 100
+    assert np.abs((qdr_c[ok] - qdr[ok] + 180.0) % 360.0 - 180.0).max() < 1e-9
+    assert qdr_c.min() < 0.0 and qdr_c.min() >= -180.0 and qdr_c.max() <= 180.0
 
 
 def test_intruder_arrays(golden):

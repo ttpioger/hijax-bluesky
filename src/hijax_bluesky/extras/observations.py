@@ -5,6 +5,10 @@ the five observation classes that it uses (``core/observations.py`` of the
 reference repo): waypoint, own airspeed, intruders (body frame, sorted by
 distance), obstacles (circles, sorted by distance) and sector boundary points.
 
+The reference calls ``bs.tools.geo.kwikqdrdist``. In the environment that is
+the compiled BlueSky function, so this port uses ``geo.kwikqdrdist_compiled``
+(not the scoring function ``geo.kwikqdrdist``; the last bits differ).
+
 ``static_np`` runs in NumPy, outside ``jit`` (it needs shapely). ``observe`` is
 pure JAX and works with ``jit`` and ``vmap``.
 """
@@ -110,11 +114,11 @@ def observe(state, scenario, static, params=ObsParams(), alive=None):
         return jnp.where(filled, jnp.take_along_axis(values, order, axis=1), 0.0)
 
     # waypoint (the goal)
-    qdr, dist = geo.kwikqdrdist(lat, lon, scenario.goal_lat, scenario.goal_lon)
+    qdr, dist = geo.kwikqdrdist_compiled(lat, lon, scenario.goal_lat, scenario.goal_lon)
     drift = jnp.deg2rad(_bound_angle(hdg - qdr))
 
     # intruders, in the body frame: x = ahead, y = right
-    brg, d_nm = geo.kwikqdrdist(lat[:, None], lon[:, None], lat[None, :], lon[None, :])
+    brg, d_nm = geo.kwikqdrdist_compiled(lat[:, None], lon[:, None], lat[None, :], lon[None, :])
     order, filled = _nearest_first(d_nm, act[None, :] & ~jnp.eye(n, dtype=bool), n - 1)
     hdg_rad = jnp.deg2rad(hdg)
     vn = jnp.cos(hdg_rad) * tas
@@ -130,16 +134,17 @@ def observe(state, scenario, static, params=ObsParams(), alive=None):
 
     # obstacles: the circle around each area
     k = static.obstacle_lat.shape[0]
-    o_qdr, o_nm = geo.kwikqdrdist(lat[:, None], lon[:, None],
-                                  static.obstacle_lat[None, :], static.obstacle_lon[None, :])
+    o_qdr, o_nm = geo.kwikqdrdist_compiled(
+        lat[:, None], lon[:, None], static.obstacle_lat[None, :], static.obstacle_lon[None, :])
     o_valid = jnp.broadcast_to(jnp.arange(k) < static.n_obstacles, (n, k))
     o_order, o_filled = _nearest_first(o_nm, o_valid, k)
     o_bearing = jnp.deg2rad(_bound_angle(hdg[:, None] - o_qdr))
     o_radius = jnp.broadcast_to(static.obstacle_radius, (n, k))
 
     # sector boundary points, in the order of the boundary
-    s_qdr, s_nm = geo.kwikqdrdist(lat[:, None], lon[:, None],
-                                  static.sector_points[None, :, 0], static.sector_points[None, :, 1])
+    s_qdr, s_nm = geo.kwikqdrdist_compiled(
+        lat[:, None], lon[:, None],
+        static.sector_points[None, :, 0], static.sector_points[None, :, 1])
     s_bearing = jnp.deg2rad(_bound_angle(hdg[:, None] - s_qdr))
 
     return {

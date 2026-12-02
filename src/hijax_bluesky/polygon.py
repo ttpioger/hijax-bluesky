@@ -19,6 +19,7 @@ def point_in_polygon(px, py, vertices, n_vertices):
 
     Returns a bool array with the shape of ``px``.
     """
+    vertices = jnp.asarray(vertices)    # a NumPy array cannot take a traced index
     v = vertices.shape[0]
     k = jnp.arange(v)
     nxt = jnp.where(k + 1 < n_vertices, k + 1, 0)

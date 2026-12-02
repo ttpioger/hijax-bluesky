@@ -29,6 +29,11 @@ distance flown 4.7e-10 m, reward 3.6e-15, total reward 4.6e-13. Intruders:
 latitude 2.5e-11 deg, longitude 4.8e-11 deg, heading 1.0e-9 deg, TAS 4.6e-13 m/s,
 distance flown 5.8e-11 m.
 
+Measured again on 2026-12-02 after ``geo.qdrdist`` became the mirror of the
+compiled BlueSky function (the one that BlueSky calls): the same numbers. The
+bearing formula of the two functions is the same; only the distance differs,
+and no switch second changed.
+
 The intruder heading differs more than the agent heading. Cause (measured): the
 bearing to a waypoint (``geo.qdrdist``) subtracts two nearly equal numbers when
 the aircraft is near the waypoint, so round-off grows there. At the end of the

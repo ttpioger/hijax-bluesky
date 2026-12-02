@@ -8,7 +8,7 @@ from typing import NamedTuple
 
 import jax.numpy as jnp
 
-from . import perf
+from .perf import A320, PerfParams
 from .constants import ALTITUDE, D_HEADING, D_SPEED
 from .kinematics import Aircraft
 from .route import Lnav
@@ -30,7 +30,7 @@ class EnvParams(NamedTuple):
     d_heading: float = D_HEADING       # deg, heading change for action 1
     d_speed: float = D_SPEED           # speed change for action 1
     altitude: float = ALTITUDE         # m, constant
-    perf: perf.PerfParams = perf.A320
+    perf: PerfParams = A320
 
 
 class ScenarioArrays(NamedTuple):
