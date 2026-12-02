@@ -64,3 +64,18 @@ def to_arrays(scenario, n_aircraft=MAX_AIRCRAFT, n_areas=MAX_AREAS,
         sector=sector,
         sector_nvert=np.asarray(len(scenario.sector), np.int32),
     )
+
+
+def stack(scenarios):
+    """Give a pool: one ``ScenarioArrays`` with a leading axis over the given scenarios.
+
+    All scenarios must have the same padded sizes.
+    """
+    scenarios = list(scenarios)
+    if not scenarios:
+        raise ValueError("The pool has no scenario.")
+    for field in ScenarioArrays._fields:
+        shapes = {np.shape(getattr(sc, field)) for sc in scenarios}
+        if len(shapes) > 1:
+            raise ValueError(f"The scenarios have different sizes of '{field}': {sorted(shapes)}.")
+    return ScenarioArrays(*(np.stack([getattr(sc, f) for sc in scenarios]) for f in ScenarioArrays._fields))

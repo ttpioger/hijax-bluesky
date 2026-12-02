@@ -19,6 +19,11 @@ scenario = [
 gpu = [
     "jax[cuda12]>=0.12.1",
 ]
+wrappers = [
+    "gymnasium>=1.4.0",
+    "pettingzoo>=1.28.0",
+    "shapely>=2.2.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.11.26,<0.12.0"]

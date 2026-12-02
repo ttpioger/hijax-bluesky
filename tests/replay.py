@@ -110,8 +110,8 @@ def replay(d, mode, **sizes):
     reward = base_reward if mode == "eager" else jax.jit(partial(base_reward, weights=weights))
     last_row = np.zeros(n, int)                # last second with a record, per aircraft
     total = np.zeros(n)
-    action = np.zeros((sc.ac_mask.shape[0], 2))
     for t in range(d["actions"].shape[0]):
+        action = np.zeros((sc.ac_mask.shape[0], 2))    # a new array: never change one given to jit
         k0, k1 = int(d["decision_start_second"][t]), int(d["decision_end_second"][t])
         alive0 = np.asarray(state.alive)[:n]
         tally.exact("alive", alive0, d["terminated"][t] >= 0)

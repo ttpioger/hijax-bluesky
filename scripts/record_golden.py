@@ -11,6 +11,12 @@ The script does not import JAX or this package. It writes ``.npz`` files:
 - ``onestep.npz``: aircraft with commands, one state per second (test 2).
 - ``ma_*.npz`` / ``sa_*.npz``: full episodes of the competition environments,
   one state per second (tests 3 and 4).
+- ``obs_ma_*.npz`` (only with ``--kinds ma_obs``): the observations that the MA
+  environment returns, for the same episodes as ``ma_*.npz`` (test 6):
+
+      ~/PycharmProjects/bluesky-gym/.venv/bin/python scripts/record_golden.py --kinds ma_obs
+
+  This run writes only the ``obs_ma_*.npz`` files and ``manifest_obs.json``.
 
 All arrays are float64 unless the name says otherwise. NaN marks "no value"
 (padding, or an aircraft that does not exist at that second).
@@ -224,9 +230,27 @@ def save(path, meta, arrays):
 # --------------------------------------------------------------------------
 # episodes
 # --------------------------------------------------------------------------
-def record_ma(bs, rec, env, seed, policy_name, max_decisions):
+def pack_observations(agents, records):
+    """Give ``obs_<key>[record, agent, slot]`` (NaN = agent absent) from a list of obs dicts."""
+    first = next(iter(records[0].values()))
+    out = {}
+    for key, value in first.items():
+        arr = np.full((len(records), len(agents), len(value)), np.nan)
+        for r, obs in enumerate(records):
+            for a, o in obs.items():
+                arr[r, agents.index(a)] = o[key]
+        out[f"obs_{key}"] = arr
+    out["obs_keys"] = np.array(list(first))
+    return out
+
+
+def record_ma(bs, rec, env, seed, policy_name, max_decisions, obs_every=0):
+    """Record one MA episode. With ``obs_every`` > 0, also keep the observations
+    of the reset, of each ``obs_every``-th decision and of each decision in
+    which an agent ends (``obs_decision`` = decision index, -1 = reset)."""
     from core.tools import kwikqdrdist
-    env.reset(seed=seed)
+    obs, _ = env.reset(seed=seed)
+    obs_records, obs_decision = [obs], [-1]
     agents = list(env.possible_agents)
     rec.begin(agents, agents, lambda: env.metrics)
     rng = np.random.default_rng(10_000 + seed)
@@ -242,8 +266,11 @@ def record_ma(bs, rec, env, seed, policy_name, max_decisions):
             act[agents.index(a)] = policy(bs.traf.hdg[i], qdr)
             act_dict[a] = act[agents.index(a)].copy()
         start_sec.append(rec.second)
-        _, rew, ter, tru, _ = env.step(act_dict)
+        obs, rew, ter, tru, _ = env.step(act_dict)
         end_sec.append(rec.second)
+        if obs_every and (len(actions) % obs_every == 0 or any(ter.values()) or any(tru.values())):
+            obs_records.append(obs)
+            obs_decision.append(len(actions))
         actions.append(act)
         rewards.append([rew.get(a, np.nan) for a in agents])
         term.append([int(ter[a]) if a in ter else -1 for a in agents])
@@ -255,6 +282,9 @@ def record_ma(bs, rec, env, seed, policy_name, max_decisions):
         terminated=np.array(term, dtype=np.int8), truncated=np.array(trunc, dtype=np.int8),
         decision_start_second=np.array(start_sec), decision_end_second=np.array(end_sec),
         metric_keys=np.array(METRIC_KEYS))
+    if obs_every:
+        arrays.update(pack_observations(agents, obs_records))
+        arrays["obs_decision"] = np.array(obs_decision)
     return arrays
 
 
@@ -476,7 +506,9 @@ def main():
     ap.add_argument("--ref", type=Path, default=DEFAULT_REF, help="reference repo (bluesky-gym)")
     ap.add_argument("--out", type=Path, default=REPO / "tests" / "golden")
     ap.add_argument("--kinds", nargs="+", default=["primitives", "onestep", "ma", "sa"],
-                    choices=["primitives", "onestep", "ma", "sa"])
+                    choices=["primitives", "onestep", "ma", "sa", "ma_obs"])
+    ap.add_argument("--obs-every", type=int, default=5,
+                    help="kind ma_obs: keep the observations of each n-th decision")
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--policies", nargs="+", default=["straight", "random", "noisy_goal"],
                     choices=["straight", "random", "noisy_goal"])
@@ -521,7 +553,8 @@ def main():
             rec = SecondRecorder(bs)
         return ma_env
 
-    if "primitives" in args.kinds or "onestep" in args.kinds:
+    # also for ma_obs: its episodes must be the same as those of the full run
+    if "primitives" in args.kinds or "onestep" in args.kinds or "ma_obs" in args.kinds:
         get_ma(2)                      # starts BlueSky
         ma_env.reset(seed=0)
         ma_env.step({a: np.zeros(2) for a in ma_env.agents})   # applies DT 1
@@ -540,7 +573,8 @@ def main():
         path = args.out / "onestep.npz"
         report(path, save(path, {"kind": "onestep", "altitude": ALTITUDE, "versions": ver}, arrays), t0)
 
-    if "ma" in args.kinds:
+    obs_files = []
+    if "ma" in args.kinds or "ma_obs" in args.kinds:
         jobs = [(n, s) for n in args.ma_agents for s in args.seeds]
         jobs += [(n, args.seeds[0]) for n in args.ma_agents_extra if n not in args.ma_agents]
         last_n = None
@@ -550,12 +584,24 @@ def main():
                 last_n = n
             for pol in args.policies:
                 t0 = time.perf_counter()
-                arrays = record_ma(bs, rec, env, seed, pol, args.max_decisions)
+                arrays = record_ma(bs, rec, env, seed, pol, args.max_decisions,
+                                   args.obs_every if "ma_obs" in args.kinds else 0)
                 meta = {"kind": "ma", "seed": seed, "policy": pol, "n_agents": n,
                         "params": env_params(env), "versions": ver}
-                path = args.out / f"ma_n{n}_seed{seed}_{pol}.npz"
                 secs = arrays["lat"].shape[0] - 1
-                report(path, save(path, meta, arrays), t0, f"{secs} sim s")
+                if "ma_obs" in args.kinds:
+                    # the observations and what a test needs to find the same episode
+                    keep = ("ids", "actions", "terminated", "truncated", "sc_center")
+                    obs_arrays = {k: v for k, v in arrays.items() if k.startswith("obs_") or k in keep}
+                    arrays = {k: v for k, v in arrays.items() if not k.startswith("obs_")}
+                    path = args.out / f"obs_ma_n{n}_seed{seed}_{pol}.npz"
+                    n_files = len(files)
+                    report(path, save(path, dict(meta, kind="ma_obs", obs_every=args.obs_every),
+                                      obs_arrays), t0, f"{len(obs_arrays['obs_decision'])} records")
+                    obs_files.append(files.pop(n_files))
+                if "ma" in args.kinds:
+                    path = args.out / f"ma_n{n}_seed{seed}_{pol}.npz"
+                    report(path, save(path, meta, arrays), t0, f"{secs} sim s")
         delete_areas(bs, env)
 
     if "sa" in args.kinds:
@@ -575,9 +621,11 @@ def main():
                 report(path, save(path, meta, arrays), t0, f"{secs} sim s")
 
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "manifest.json").write_text(json.dumps(
-        {"versions": ver, "files": files, "args": {k: str(v) for k, v in vars(args).items()}},
-        indent=2))
+    for name, listed in (("manifest.json", files), ("manifest_obs.json", obs_files)):
+        if listed:                       # a run of one kind keeps the manifest of the other
+            (args.out / name).write_text(json.dumps(
+                {"versions": ver, "files": listed,
+                 "args": {k: str(v) for k, v in vars(args).items()}}, indent=2))
     print(f"total: {total_mb:.1f} MB, {time.perf_counter() - t_all:.1f} s, out: {args.out}")
 
 
