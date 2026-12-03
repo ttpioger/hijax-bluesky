@@ -42,7 +42,11 @@ from replay import scenario_of, setup  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden"
 OBS_FILES = sorted(p.name for p in GOLDEN.glob("obs_*.npz"))
-SAME_BITS = ("airspeed", "obstacle_radius", "inside_sector")
+SAME_BITS = ("airspeed", "inside_sector")
+# ``obstacle_radius`` comes from NumPy ``hypot`` in ``static_np``. It differs by one last bit
+# (2.2e-16) on another CPU (DAIC, AMD EPYC, 2026-12-02). One obstacle repeats in each record,
+# so the key is not in the bit counts. ``MAX_DIFF`` applies to it. User decision, 2026-12-03.
+NO_BIT_COUNT = ("obstacle_radius",)
 MAX_DIFF = 1e-14
 MAX_SHARE = 0.01
 
@@ -112,5 +116,6 @@ def test_plain_observation_on_bluesky_states(golden, name):
         return
     for key in SAME_BITS:
         assert result[key][1] == 0, f"{key}: {result[key][1]} values with other bits"
-    unequal, total = sum(r[1] for r in result.values()), sum(r[2] for r in result.values())
+    counted = [r for k, r in result.items() if k not in NO_BIT_COUNT]
+    unequal, total = sum(r[1] for r in counted), sum(r[2] for r in counted)
     assert unequal <= MAX_SHARE * total, f"{unequal} of {total} values have other bits"
