@@ -213,7 +213,7 @@ def test_padding_and_errors(golden):
 # Measured on 2026-12-03 (jax 0.12.1, CPU, float64, ``jit``, 3 recorded episodes and the short
 # scenario, 538 decisions, 40 captures): state, flags and reward equal; observation: sin_drift
 # 7.7e-15, cos_drift 2.1e-15, sector_point_distance 1.3e-15, the other keys below 1.2e-15.
-# Limit: about 10 times the largest value. Proposed by Claude; the user did not approve it yet.
+# Limit: about 10 times the largest value, approved by the user 2026-12-03.
 FAST_LIMIT = 1e-13
 
 
