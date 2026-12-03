@@ -11,7 +11,8 @@
 #   sbatch scripts/daic_gpu.sbatch
 #
 # Output: logs/slurm_hijax_gpu_<job>.out, results/gpu_tests_<job>.txt, results/fingerprint_*_<job>.json,
-# results/fingerprint_compare_<job>.txt, results/benchmark_daic_gpu_<job>.json.
+# results/fingerprint_compare_<job>.txt, results/benchmark_daic_gpu_<job>.json,
+# results/benchmark_daic_gpu_obs_<job>.json.
 # The tests compare with BlueSky records in float64. Their limits were measured on a CPU. A test that fails
 # on the GPU is a result: report the numbers, do not change a limit.
 #
@@ -64,3 +65,8 @@ done 2>&1 | tee "results/fingerprint_compare_${JOB}.txt"
 "$PY" scripts/benchmark.py --name "daic_gpu_${JOB}" \
     --batch 1 64 1024 4096 16384 65536 --decisions 100 --loops scan host
 echo "benchmark exit code: $?"
+
+# 4. The same with the observation and the reward (extras/batch_env.py), compiled loop only.
+"$PY" scripts/benchmark.py --name "daic_gpu_obs_${JOB}" --env obs \
+    --batch 1 64 1024 4096 16384 65536 --decisions 100 --loops scan
+echo "benchmark with observation exit code: $?"
