@@ -18,15 +18,17 @@ a CPU and on a GPU. No license file yet.
 - **Speed:** the flight is 55 to 115 times faster than BlueSky on one laptop CPU. On a GPU
   (RTX PRO 6000) the full step with observation and reward gives 0.5 to 1.4 million decisions
   per second in float64 (one decision = 10 simulated seconds).
-- **Three ways to use it:**
+- **Four ways to use it:**
   - `env.step` / `batch.step`: the flight only. You write the observation and the reward.
   - `extras/batch_env.py`: the batch with the reference observation and reward, pure JAX,
     for training on a GPU (see "Training on a GPU").
+  - `extras/vector_env.py`: a Gymnasium `VectorEnv` on the batch (single agent), for a policy
+    in PyTorch or a standard RL library. Its speed is not measured yet.
   - `extras/zoo.py`, `extras/gymnasium_env.py`: wrappers with the interface of the reference
     environments, for tests and small experiments.
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 216 pass on a laptop CPU and on a GPU (`uv run pytest`). BlueSky is not necessary.
+- **Tests:** 219 pass on a laptop CPU; 216 of them (all but the 3 of the vector class) also on a GPU (`uv run pytest`). BlueSky is not necessary.
 
 ## Scope
 
@@ -98,6 +100,34 @@ It has no rendering. It is for tests and small experiments, not for speed.
 
 Gymnasium wrapper (`extras/gymnasium_env.py`, extra `wrappers`): `CompetitionEnv` is the same
 for the single-agent environment (one agent, 10 intruders on routes).
+
+Gymnasium vector environment (`extras/vector_env.py`, extra `wrappers`): `CompetitionVectorEnv`
+has the calls of `gymnasium.vector.VectorEnv` for the single-agent task. In the backend it
+flies all episodes as one batch, with one compiled call per step.
+
+```python
+from hijax_bluesky.extras.vector_env import CompetitionVectorEnv
+
+venv = CompetitionVectorEnv(num_envs=1024)             # a pool of 256 generated scenarios
+obs, info = venv.reset(seed=0)                         # obs: {key: [1024, slots]} NumPy arrays
+obs, reward, terminated, truncated, info = venv.step(actions)   # actions: [1024, 2]
+```
+
+- Use it when the policy is not in JAX (PyTorch, a standard RL library). Such a policy cannot
+  run inside the compiled JAX program, so this class is the practical path. When the policy
+  is in JAX, use `batch_env` in one compiled loop (see "Training on a GPU"): it is faster, and
+  the flights are the same.
+- Each episode gives the values of the single wrapper `CompetitionEnv`: observation keys,
+  reward, end flags and info keys. Test (`tests/test_vector_env.py`, 6 episodes, 24 decisions,
+  18 resets): end flags, counters, drawn scenarios, reward and total reward are equal;
+  the observation differs by at most 3.4e-15 (laptop CPU, float64).
+- Auto-reset is in the same step (`AutoresetMode.SAME_STEP`). When an episode ends, `obs` is
+  the first observation of the new episode. `info["final_obs"]` and `info["final_info"]` hold
+  the last values of the old episode.
+- A reset draws a scenario of the pool. It does not make a new scenario.
+- Each `step` returns to Python and copies its results to NumPy. Not measured yet: the speed
+  of this class, on a CPU and on a GPU.
+- Not done: a vector class for the multi-agent task (PettingZoo has no standard for it).
 
 ## Training on a GPU
 
