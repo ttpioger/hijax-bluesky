@@ -24,6 +24,7 @@ about 90 % of the distance and bearing values had other bits (largest 3.9e-13).
 
 Limits: ``MAX_DIFF`` is about 10 times the largest measured difference.
 ``MAX_SHARE`` is about 10 times the measured share of unequal values.
+Approved by the user 2026-12-03.
 """
 
 from pathlib import Path

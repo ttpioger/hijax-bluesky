@@ -3,10 +3,30 @@
 A simulator in JAX for the BlueSky competition task (single agent and multi agent).
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
-**Status (2026-12-02): work in progress.** The simulator (multi agent, and single agent with
-intruders on routes), the batched API, a PettingZoo wrapper and a Gymnasium wrapper exist.
-Checked against BlueSky on a CPU in float64. Not done: the GPU test, a batched environment
-with observation and reward.
+**Status (2026-12-03): the port is complete.** The simulator (multi agent, and single agent
+with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
+batched environment with observation and reward exist. Checked against BlueSky in float64 on
+a CPU and on a GPU. No license file yet.
+
+## TL;DR
+
+- **What:** the BlueSky competition task (single agent and multi agent, A320, one altitude) as
+  pure JAX functions. Thousands of episodes run at once on a GPU, with auto-reset.
+- **Same flights as BlueSky:** in float64, on 21 recorded episodes of up to 3000 s, all
+  counters, end flags and times are equal. The state differs by round-off only (see
+  "Largest measured difference to BlueSky"). float32 is faster but its flights drift.
+- **Speed:** the flight is 55 to 115 times faster than BlueSky on one laptop CPU. On a GPU
+  (RTX PRO 6000) the full step with observation and reward gives 0.5 to 1.4 million decisions
+  per second in float64 (one decision = 10 simulated seconds).
+- **Three ways to use it:**
+  - `env.step` / `batch.step`: the flight only. You write the observation and the reward.
+  - `extras/batch_env.py`: the batch with the reference observation and reward, pure JAX,
+    for training on a GPU (see "Training on a GPU").
+  - `extras/zoo.py`, `extras/gymnasium_env.py`: wrappers with the interface of the reference
+    environments, for tests and small experiments.
+- **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
+  altitude changes, wind.
+- **Tests:** 216 pass on a laptop CPU and on a GPU (`uv run pytest`). BlueSky is not necessary.
 
 ## Scope
 
@@ -14,8 +34,9 @@ with observation and reward.
   episode end.
 - Out: reward, observation, lidar, shield, networks, training code. Each team writes its own.
 - Optional, in `hijax_bluesky.extras`: the default reward and the default observation of the
-  competition environment, a PettingZoo wrapper (multi agent) and a Gymnasium wrapper (single
-  agent). The core does not use them.
+  competition environment, a PettingZoo wrapper (multi agent), a Gymnasium wrapper (single
+  agent) and a batched environment with this observation and reward (`batch_env.py`). The
+  core does not use them.
 
 ## Install
 
@@ -23,7 +44,7 @@ with observation and reward.
 uv sync                    # simulator: jax and numpy
 uv sync --extra scenario   # adds shapely for the scenario generator
 uv sync --extra wrappers   # adds gymnasium, pettingzoo and shapely for the two wrappers
-uv sync --extra gpu        # NVIDIA build of jax (not tested yet)
+uv sync --extra gpu        # NVIDIA build of jax (tested on the DAIC cluster)
 uv run pytest
 ```
 
@@ -151,7 +172,35 @@ short run, 2026-12-03), in decisions per second:
   the observation at each second: 1,700 and 900 decisions per second. It stays as
   `decisions.decision_ma_each_second`. The two versions give the same state, flags and reward;
   the observation differs by round-off (largest 7.7e-15, 538 decisions, 40 captures).
-- Not measured: `batch_env.step` on a GPU. Command: `scripts/benchmark.py --env obs --name <name>`.
+
+On a GPU (DAIC job 233799, 2026-12-03, NVIDIA RTX PRO 6000 Blackwell Server Edition), best rate
+over the batch sizes 1 to 65536, compiled loop, in million decisions per second:
+
+| Environment | Flight only, float64 / float32 | With observation and reward, float64 / float32 |
+|---|---|---|
+| Multi agent, 10 aircraft | 2.44 / 24.0 | 1.40 / 9.38 |
+| Multi agent, 20 aircraft | 1.05 / 13.7 | 0.54 / 4.27 |
+| Single agent, 10 intruders | 1.70 / 18.8 | 1.10 / 8.34 |
+
+- With the observation and the reward the rate is 51 to 65 % of the flight-only rate in float64,
+  and 31 to 44 % in float32.
+- The best batch size was 16384 or 65536.
+- This GPU is not the A40 of the table in "Speed". Do not compare the two tables as one machine.
+- The reference environment (`env.step` of BlueSky with its observation and reward, one process
+  on the laptop) gives 33.9 / 15.3 / 93.0 decisions per second. The float64 rate above is about
+  41,000 / 35,000 / 12,000 times that. This is a batch on a GPU against one episode on a laptop,
+  not a like-for-like test of one flight.
+- The test suite passes on this GPU: 216 passed (float64, limit 1e-6 in place of equal bits).
+- Machine check of this job (`scripts/fingerprint.py`, 21 recorded episodes, float64), laptop
+  CPU against this GPU: counters and end flags equal, 21 of 21; state bits not equal; largest
+  difference 8.0e-10 deg (heading), 2.3e-8 m (distance flown). These are the numbers of the A40.
+  Laptop CPU against the CPU of the node: the same bits, 21 of 21.
+- Job 233798 ran the same tests on an NVIDIA A40: 216 passed. The A40 and the RTX PRO 6000
+  give the same state bits at each decision, 21 of 21 episodes
+  (`fingerprint.py --compare`, the GPU files of the two jobs).
+- Command: `scripts/benchmark.py --env obs --name <name>`. Job file: `scripts/daic_gpu.sbatch`.
+- Results: `results/benchmark_daic_gpu_233799.json`, `results/benchmark_daic_gpu_obs_233799.json`,
+  `results/gpu_tests_233799.txt`, `results/fingerprint_compare_233799.txt`.
 
 ## Differences to BlueSky Gym
 
@@ -276,7 +325,8 @@ Same result on another machine (`scripts/fingerprint.py`, 21 recorded episodes, 
 | DAIC CPU (AMD EPYC) | equal, 21 of 21 | equal, 21 of 21 |
 | DAIC GPU (NVIDIA A40) | equal, 21 of 21 | not equal; largest difference 8.0e-10 deg |
 
-The tests pass on the three machines (212 tests). On a GPU the tests accept a difference below
+The tests pass on the three machines (212 tests at that time; 216 on 2026-12-03 on the laptop
+CPU and on a GPU of job 233799). On a GPU the tests accept a difference below
 1e-6 in place of equal bits (`tests/backend.py`).
 
 Scripts: `scripts/benchmark.py` (JAX), `scripts/benchmark_bluesky.py` (needs BlueSky).
@@ -376,8 +426,9 @@ Limits of the route test: the 9 episodes use 3 scenarios. All routes have 1 or 2
 after the spawn point, as the generator makes them. The turn distance of a waypoint is not in
 the record; the test sees it only through the second of each switch.
 
-Not tested yet: a GPU; the cross-simulator test with a trained policy; a comparison of each
-flight (not only statistics) on 1000 episodes. The wrappers were tested with
+A GPU: see "Speed" (tests and machine check). A trained policy (single agent, seed 42): see
+"Differences to BlueSky Gym". Not tested yet: a comparison of each flight (not only
+statistics) on 1000 episodes on one machine; multi agent with a trained policy. The wrappers were tested with
 gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 1.26.1.
 
 ## Golden data
