@@ -1,0 +1,14 @@
+== laptop_cpu against daic_cpu_231141 ==
+A: laptop_cpu  cpu  ['cpu:0']  jax 0.12.1
+B: daic_cpu_231141  cpu  ['cpu:0']  jax 0.12.1
+episodes: 21
+counters and end flags equal: 21 of 21
+state bits equal at each decision: 21 of 21
+largest difference of the end state: lat 0.00e+00, lon 0.00e+00, hdg 0.00e+00, tas 0.00e+00, distflown 0.00e+00
+== laptop_cpu against daic_gpu_231141 ==
+A: laptop_cpu  cpu  ['cpu:0']  jax 0.12.1
+B: daic_gpu_231141  gpu  ['cuda:0']  jax 0.12.1
+episodes: 21
+counters and end flags equal: 21 of 21
+state bits equal at each decision: 0 of 21
+largest difference of the end state: lat 2.34e-11, lon 3.75e-11, hdg 8.00e-10, tas 8.58e-12, distflown 2.28e-08
