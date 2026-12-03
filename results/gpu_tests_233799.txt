@@ -1,0 +1,15 @@
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+........................................................................ [100%]
+=============================== warnings summary ===============================
+tests/test_gym.py::test_gymnasium_api
+  /home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/gymnasium/utils/env_checker.py:372: UserWarning: [33mWARN: A Box observation space minimum value is -infinity. This is probably too low.[0m
+    logger.warn(
+
+tests/test_gym.py::test_gymnasium_api
+  /home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/gymnasium/utils/env_checker.py:376: UserWarning: [33mWARN: A Box observation space maximum value is infinity. This is probably too high.[0m
+    logger.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+216 passed, 19 deselected, 2 warnings in 325.04s (0:05:25)
+pytest exit code: 0
