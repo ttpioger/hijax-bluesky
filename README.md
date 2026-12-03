@@ -97,6 +97,33 @@ for the single-agent environment (one agent, 10 intruders on routes).
 Not ported: text commands, plugins, conflict detection, altitude changes, wind, turbulence,
 other aircraft types.
 
+### Largest measured difference to BlueSky
+
+float64, `jit`, CPU. Each value is the largest difference found against the BlueSky records
+(21 episodes of up to 3000 s, 12 multi agent and 9 single agent).
+
+| Value | Largest difference | In plain terms |
+|---|---|---|
+| Score counters, end flags, alive mask, time, active waypoint | 0 | Equal at each second, in all 21 episodes |
+| Position of an agent | 3.6e-13 deg | About 0.04 micrometre |
+| Position of an intruder on a route (single agent) | 4.8e-11 deg | About 5 micrometres |
+| Heading of an agent | 1.4e-11 deg | |
+| Heading of an intruder on a route | 1.0e-9 deg | |
+| True airspeed | 9.8e-12 m/s | |
+| Distance flown | 1.0e-8 m | After 3000 s of flight |
+| Reward of one decision / of an episode | 7.5e-15 / 4.6e-13 | |
+| Observation value, multi agent / single agent | 4.7e-12 / 1.7e-11 | Values are normalised (order 1) |
+
+- The largest difference of all is 1.0e-9 deg, in the heading of an intruder that flies a route.
+- With a policy in the loop (single agent, trained policy with its heading mask, seed 42, same
+  machine): 50 of 50 flights have the same 8 score metrics as BlueSky. See `hijax-cross-test`.
+- Fly straight, 1000 episodes of seed 42: mean and standard deviation of the 8 score metrics are
+  equal to BlueSky, for single agent and multi agent (largest difference 1.1e-16).
+- On a GPU (NVIDIA A40) the state differs from the CPU result by at most 8.0e-10 deg (heading)
+  and 2.3e-8 m (distance flown). Counters and flags are equal (21 of 21 episodes).
+- float32 is much larger: positions drift by about 210 m to 2.5 km. See "Number type".
+- Not tested: multi agent with a trained policy, other aircraft types, other altitudes.
+
 Known differences in the results:
 
 - An agent that captures its goal in the second of the time limit (single agent): the reference
@@ -114,6 +141,24 @@ The route autopilot and the reference observation use the compiled functions
 (`geo.qdrdist`, `geo.kwikqdrdist_compiled`). The score metrics use a Python copy (`geo.kwikqdrdist`).
 
 ## Speed
+
+How much faster than BlueSky, in short (flight only, float64, same task):
+
+| Environment | BlueSky `bs.sim.step` | JAX, laptop CPU | JAX, GPU (NVIDIA A40, large batch) |
+|---|---|---|---|
+| Multi agent, 10 aircraft | 130.5 decisions/s | 115 times faster | about 6,100 times faster |
+| Multi agent, 20 aircraft | 124.7 decisions/s | 72 times faster | about 2,800 times faster |
+| Single agent, 10 intruders | 126.1 decisions/s | 55 times faster | about 4,600 times faster |
+
+- The BlueSky rate is that of one episode in one process on the laptop. The GPU rate is the
+  sum over a batch of 65536 episodes on another machine. So the GPU column shows what a
+  training run can get, not a like-for-like test of one flight.
+- These rates are for the flight only. A training loop is as fast as its slowest part. With an
+  observation, a policy or a shield in Python, that part sets the pace. Measured with a trained
+  policy and its heading mask in Python: 1000 episodes took 1662 s with JAX (6 processes, laptop)
+  and 8122 s with BlueSky (1 process, DAIC node).
+
+Details follow.
 
 Measured on 2026-12-02 on one laptop (Intel i7-8750H, CPU only, one process), jax 0.12.1.
 Unit: decisions per second. One decision is 10 simulated seconds. Random actions.
@@ -133,11 +178,35 @@ Unit: decisions per second. One decision is 10 simulated seconds. Random actions
 - One compiled call per decision from Python: 3,500 at batch 1, 15,400 at batch 256 (10 aircraft, float64).
 - The first call compiles: 1 to 6 s.
 - Plain JAX without `jit` is slow (20 to 70 s per episode). Always use `jit`.
-- Not measured: a GPU, and the two wrappers.
+- Not measured: the two wrappers.
+
+On a GPU (DAIC cluster, NVIDIA A40, jobs 230171 and 231141, 2026-12-02 and 2026-12-03),
+best rate over the batch sizes 1 to 65536, in million decisions per second:
+
+| Environment | float64 | float32 | Against the laptop CPU, float64 / float32 |
+|---|---|---|---|
+| Multi agent, 10 aircraft | 0.79 | 6.1 | 51 / 237 times |
+| Multi agent, 20 aircraft | 0.35 | 3.3 | 38 / 248 times |
+| Single agent, 10 intruders | 0.58 | 4.0 | 81 / 325 times |
+
+- The GPU needs a large batch. At batch 1 it is slower than the laptop CPU (1,800 against 14,000).
+  float64 levels off near batch 4096.
+- float32 is about 7 times faster than float64 on this GPU, but it does not give the flights of BlueSky.
+- The two jobs agree within 0.2 %.
+
+Same result on another machine (`scripts/fingerprint.py`, 21 recorded episodes, float64):
+
+| Laptop CPU (Intel) against | Counters and flags | State bits |
+|---|---|---|
+| DAIC CPU (AMD EPYC) | equal, 21 of 21 | equal, 21 of 21 |
+| DAIC GPU (NVIDIA A40) | equal, 21 of 21 | not equal; largest difference 8.0e-10 deg |
+
+The tests pass on the three machines (212 tests). On a GPU the tests accept a difference below
+1e-6 in place of equal bits (`tests/backend.py`).
 
 Scripts: `scripts/benchmark.py` (JAX), `scripts/benchmark_bluesky.py` (needs BlueSky).
 Results: `results/benchmark_laptop_cpu.json`, `results/benchmark_bluesky_laptop_cpu.json`.
-GPU job for the DAIC cluster: `scripts/daic_gpu.sbatch` (not run yet).
+GPU: `results/benchmark_daic_gpu_231141.json`, `results/fingerprint_*.json`, job file `scripts/daic_gpu.sbatch`.
 
 ## Number type: float64 or float32
 
