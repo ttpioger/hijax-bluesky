@@ -106,9 +106,32 @@ def observe(state, scenario, static, params=ObsParams(), alive=None):
     reference gives no fixed order for equal values).
     """
     ac = state.ac
-    lat, lon, hdg, tas = ac.lat, ac.lon, ac.hdg, ac.tas
-    n = lat.shape[0]
     act = state.alive if alive is None else alive
+    return _observe(ac.lat, ac.lon, ac.hdg, ac.tas, state.outside,
+                    ac.lat[None, :], ac.lon[None, :], ac.hdg[None, :], ac.tas[None, :],
+                    act[None, :], scenario, static, params)
+
+
+def observe_rows(lat, lon, hdg, tas, outside, alive, scenario, static, params=ObsParams()):
+    """Give the observation when each aircraft has its own picture of the traffic.
+
+    lat, lon, hdg, tas: ``[N, N]``. Row ``i`` is the traffic that aircraft ``i``
+    sees; ``[i, i]`` is aircraft ``i`` itself. alive: ``[N, N]`` bool, the
+    aircraft that exist in the traffic of row ``i``. outside: ``[N]`` bool,
+    aircraft ``i`` is outside the sector.
+
+    ``extras/decisions.decision_ma`` uses this: an aircraft that reaches its
+    goal sees the traffic of the second of its capture.
+    """
+    own = lambda a: jnp.diagonal(a)
+    return _observe(own(lat), own(lon), own(hdg), own(tas), outside, lat, lon, hdg, tas, alive,
+                    scenario, static, params)
+
+
+def _observe(lat, lon, hdg, tas, outside, t_lat, t_lon, t_hdg, t_tas, t_alive, scenario, static,
+             params):
+    """lat, lon, hdg, tas, outside: ``[N]``, each aircraft. ``t_*``: its traffic, ``[1, N]`` or ``[N, N]``."""
+    n = lat.shape[0]
 
     def pick(values, order, filled):
         return jnp.where(filled, jnp.take_along_axis(values, order, axis=1), 0.0)
@@ -118,13 +141,14 @@ def observe(state, scenario, static, params=ObsParams(), alive=None):
     drift = jnp.deg2rad(_bound_angle(hdg - qdr))
 
     # intruders, in the body frame: x = ahead, y = right
-    brg, d_nm = geo.kwikqdrdist_compiled(lat[:, None], lon[:, None], lat[None, :], lon[None, :])
-    order, filled = _nearest_first(d_nm, act[None, :] & ~jnp.eye(n, dtype=bool), n - 1)
+    brg, d_nm = geo.kwikqdrdist_compiled(lat[:, None], lon[:, None], t_lat, t_lon)
+    order, filled = _nearest_first(d_nm, t_alive & ~jnp.eye(n, dtype=bool), n - 1)
     hdg_rad = jnp.deg2rad(hdg)
+    t_hdg_rad = jnp.deg2rad(t_hdg)
     vn = jnp.cos(hdg_rad) * tas
     ve = jnp.sin(hdg_rad) * tas
-    vn_r = vn[None, :] - vn[:, None]
-    ve_r = ve[None, :] - ve[:, None]
+    vn_r = jnp.cos(t_hdg_rad) * t_tas - vn[:, None]
+    ve_r = jnp.sin(t_hdg_rad) * t_tas - ve[:, None]
     own = hdg_rad[:, None]
     dist_m = d_nm * NM2KM * 1000
     rel_rad = jnp.deg2rad(brg - hdg[:, None])
@@ -166,5 +190,5 @@ def observe(state, scenario, static, params=ObsParams(), alive=None):
         "sector_point_distance": s_nm * NM2KM / params.sector_distance_norm,
         "sector_point_cos_bearing": jnp.cos(s_bearing),
         "sector_point_sin_bearing": jnp.sin(s_bearing),
-        "inside_sector": jnp.where(state.outside, 0.0, 1.0).astype(lat.dtype)[:, None],
+        "inside_sector": jnp.where(outside, 0.0, 1.0).astype(lat.dtype)[:, None],
     }

@@ -25,20 +25,10 @@ from .. import env as core
 from .. import scenario_np
 from ..scenario_gen import make_generator
 from ..types import EnvParams
-from .base_reward import RewardWeights, base_reward
+from .base_reward import RewardWeights
+from .decisions import decision_sa as decision
 from .observations import OBS_KEYS, ObsParams, observe, static_np
 from .zoo import MAX_AREA_VERTICES, METRIC_KEYS, N_SECTOR_POINTS, observation_space
-
-
-def decision(state, scenario, static, action, params, obs_params, weights):
-    """Do one decision. Give ``state, observation, reward, done``.
-
-    The observation is that of the last second that was flown. All real
-    aircraft are in it: the reference does not remove an aircraft.
-    """
-    final, events, done = core.step(state, scenario, action, params)
-    obs = observe(final, scenario, static, obs_params, alive=scenario.ac_mask)
-    return final, obs, base_reward(final, scenario, events, weights), done
 
 
 class CompetitionEnv(gym.Env):

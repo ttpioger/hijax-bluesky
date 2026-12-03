@@ -2,6 +2,8 @@
 
 One measurement = ``decisions`` calls of ``batch.step`` (auto-reset on) on
 ``batch`` episodes, with uniform random actions. No observation, no reward.
+With ``--env obs``: calls of ``extras.batch_env.step`` (the flight, the
+observation and the default reward).
 
 - Loop "scan": all decisions run in one compiled function (``lax.scan``). The
   random actions are made in that function. This is the speed with a policy in JAX.
@@ -36,7 +38,7 @@ KINDS = {  # name -> (agents, intruders)
 }
 
 
-def make_pool(kind, n_scenarios, seed, dtype):
+def make_pool(kind, n_scenarios, seed, dtype, with_obs=False):
     from hijax_bluesky import scenario_np
     from hijax_bluesky.scenario_gen import make_generator
 
@@ -46,12 +48,18 @@ def make_pool(kind, n_scenarios, seed, dtype):
     scs = []
     for _ in range(n_scenarios):
         s = gen.generate(rng)
+        if with_obs:
+            scs.append(s)
+            continue
         scs.append(scenario_np.to_arrays(
             s, n_aircraft=n_agents + n_intruders, n_areas=5, n_area_vertices=16, dtype=dtype))
+    if with_obs:
+        from hijax_bluesky.extras import batch_env
+        return batch_env.make_pool(scs, n_aircraft=n_agents + n_intruders, dtype=dtype)
     return scenario_np.stack(scs)
 
 
-def measure(kind, batch_size, dtype, loop, decisions, repeats, n_scenarios, seed):
+def measure(kind, batch_size, dtype, loop, decisions, repeats, n_scenarios, seed, env="core"):
     import jax
     import jax.numpy as jnp
     from jax import lax
@@ -60,9 +68,21 @@ def measure(kind, batch_size, dtype, loop, decisions, repeats, n_scenarios, seed
     from hijax_bluesky.types import EnvParams
 
     params = EnvParams()
-    pool = jax.tree.map(jnp.asarray, make_pool(kind, n_scenarios, seed, dtype))
-    n = pool.ac_mask.shape[1]
-    reset = jax.jit(partial(batch.reset, params=params))
+    pool = jax.tree.map(jnp.asarray, make_pool(kind, n_scenarios, seed, dtype, env == "obs"))
+    if env == "obs":
+        from hijax_bluesky.extras import batch_env
+        n = pool.scenario.ac_mask.shape[1]
+        reset = jax.jit(lambda keys, pool: batch_env.reset(keys, pool, params)[0])
+
+        def step_fn(b, pool, action, params):
+            # the sum makes the compiler keep the observation and the reward
+            b, tr = batch_env.step(b, pool, action, "sa" if kind == "sa" else "ma", params)
+            used = sum(jnp.sum(x) for x in tr.obs.values()) + jnp.sum(tr.reward)
+            return b, used, None, tr.done
+    else:
+        n = pool.ac_mask.shape[1]
+        reset = jax.jit(partial(batch.reset, params=params))
+        step_fn = batch.step
     b0 = reset(jax.random.split(jax.random.key(seed), batch_size), pool)
     jax.block_until_ready(b0)
 
@@ -71,23 +91,23 @@ def measure(kind, batch_size, dtype, loop, decisions, repeats, n_scenarios, seed
             def body(carry, k):
                 b, ended = carry
                 action = jax.random.uniform(k, (batch_size, n, 2), dtype, -1.0, 1.0)
-                b, _, _, done = batch.step(b, pool, action, params)
-                return (b, ended + jnp.sum(done.episode, dtype=jnp.int32)), None
-            (b, ended), _ = lax.scan(body, (b, jnp.zeros((), jnp.int32)),
-                                     jax.random.split(key, decisions))
-            return b, ended
+                b, used, _, done = step_fn(b, pool, action, params)
+                return (b, ended + jnp.sum(done.episode, dtype=jnp.int32)), used
+            (b, ended), used = lax.scan(body, (b, jnp.zeros((), jnp.int32)),
+                                        jax.random.split(key, decisions))
+            return b, ended, used
         run = jax.jit(rollout)
     else:
-        step = jax.jit(partial(batch.step, params=params))
+        step = jax.jit(partial(step_fn, params=params))
         rng = np.random.default_rng(seed)
 
         def run(b, key):
             ended = 0
             for _ in range(decisions):
                 action = rng.uniform(-1.0, 1.0, (batch_size, n, 2)).astype(dtype)   # a new array
-                b, _, _, done = step(b, pool, action)
+                b, used, _, done = step(b, pool, action)
                 ended += int(np.asarray(done.episode).sum())
-            return b, ended
+            return b, ended, used
 
     t0 = time.perf_counter()
     out = run(b0, jax.random.key(1))
@@ -105,7 +125,7 @@ def measure(kind, batch_size, dtype, loop, decisions, repeats, n_scenarios, seed
     assert state.ac.lat.dtype == np.dtype(dtype), state.ac.lat.dtype
     total = batch_size * decisions
     return {
-        "kind": kind, "aircraft": n, "batch": batch_size, "dtype": np.dtype(dtype).name, "loop": loop,
+        "kind": kind, "env": env, "aircraft": n, "batch": batch_size, "dtype": np.dtype(dtype).name, "loop": loop,
         "decisions": decisions, "seconds_best": best, "seconds_all": times,
         "first_call_seconds": first, "compile_seconds": max(first - best, 0.0),
         "decisions_per_second": total / best,
@@ -123,6 +143,8 @@ def main():
     ap.add_argument("--dtypes", nargs="+", default=["float64", "float32"],
                     choices=["float64", "float32"])
     ap.add_argument("--loops", nargs="+", default=["scan", "host"], choices=["scan", "host"])
+    ap.add_argument("--env", default="core", choices=["core", "obs"],
+                    help="core: batch.step. obs: extras.batch_env.step (observation and reward).")
     ap.add_argument("--decisions", type=int, default=100, help="Decisions per measurement.")
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--scenarios", type=int, default=32, help="Scenarios in the pool.")
@@ -154,7 +176,7 @@ def main():
             for loop in args.loops:
                 for batch_size in args.batch:
                     row = measure(kind, batch_size, np.dtype(dtype).type, loop, args.decisions,
-                                  args.repeats, args.scenarios, args.seed)
+                                  args.repeats, args.scenarios, args.seed, args.env)
                     rows.append(row)
                     print(f"{kind:5s} {dtype:8s} {loop:5s} {batch_size:6d} "
                           f"{row['decisions_per_second']:12.0f} "

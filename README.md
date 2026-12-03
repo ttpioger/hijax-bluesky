@@ -78,6 +78,81 @@ It has no rendering. It is for tests and small experiments, not for speed.
 Gymnasium wrapper (`extras/gymnasium_env.py`, extra `wrappers`): `CompetitionEnv` is the same
 for the single-agent environment (one agent, 10 intruders on routes).
 
+## Training on a GPU
+
+`extras/batch_env.py` is the batched environment with the observation and the default reward
+of the competition environments. `reset` and `step` are pure JAX. With a policy in JAX, the
+full loop (policy, flight, observation, reward, auto-reset) runs in one compiled function on
+the GPU. No data goes to the CPU per step.
+
+```python
+from functools import partial
+import jax
+import numpy as np
+from jax import lax
+from hijax_bluesky.extras import batch_env
+from hijax_bluesky.scenario_gen import make_generator
+
+# Once, on the CPU (NumPy and shapely): a pool of scenarios.
+gen = make_generator("competition", n_obstacles=5, n_intruders=0, n_agents=10)
+rng = np.random.default_rng(0)
+pool = batch_env.make_pool([gen.generate(rng) for _ in range(1024)])
+pool = jax.tree.map(jax.numpy.asarray, pool)      # to the device, once
+
+step = partial(batch_env.step, kind="ma")         # "sa": one agent, intruders on routes
+
+@jax.jit
+def rollout(policy_params, bstate, obs, key):
+    def body(carry, k):
+        bstate, obs = carry
+        action = policy(policy_params, obs, k)    # your policy: [B, N, 2] in [-1, 1]
+        bstate, tr = step(bstate, pool, action)
+        return (bstate, tr.obs), (obs, action, tr.reward, tr.done)
+    return lax.scan(body, (bstate, obs), jax.random.split(key, 128))
+
+bstate, obs = batch_env.reset(jax.random.split(jax.random.key(0), 4096), pool)
+(bstate, obs), trajectory = rollout(policy_params, bstate, obs, jax.random.key(1))
+```
+
+- `obs` is a dict `{key: [B, N, slots]}` with the 19 keys of the reference. Row `n` is the
+  observation of aircraft `n`.
+- `tr.obs` is the observation for the next action. Where `tr.done.episode` is True, it is the
+  first observation of a new episode. `tr.final_obs` and `tr.final` hold the last observation
+  and the last state of the old episode (the total counters are in `tr.final.metrics`).
+- The reward and the end flags of an aircraft are valid only if it was an alive agent at the
+  start of the decision. Mask the loss with `bstate.state.alive` (taken before the step) and
+  the `agent_mask` of the pool. The observation row of another aircraft has no meaning.
+- The episodes of a reset come from the pool. Make the pool large enough for your training, or
+  make a new pool on the CPU from time to time.
+- Values that you do not use (for example `tr.final_obs`) cost nothing inside a `jit` function:
+  the compiler removes them.
+- For the flights of BlueSky use float64 (`jax.config.update("jax_enable_x64", True)`). float32
+  is faster on a GPU, but the flights drift (see "Number type").
+- For a custom observation or reward, copy `batch_env._step_one` and replace `observe` or
+  `base_reward`. The core (`batch.step`) gives the state and the raw events.
+
+Test (`tests/test_batch_env.py`): the batch against a loop of single wrappers, 6 episodes,
+24 decisions, 18 resets, multi agent and single agent. Agents, end flags, counters, drawn
+scenarios and reward: equal. Observation: not the same bits; largest difference 3.4e-15
+(laptop CPU, float64; test limit 5e-14).
+
+Speed with the observation and the reward (laptop CPU, float64, batch 64, 50 decisions, one
+short run, 2026-12-03), in decisions per second:
+
+| Environment | Flight only (`batch.step`) | With observation and reward (`batch_env.step`) |
+|---|---|---|
+| Multi agent, 10 aircraft | 14,800 | 6,200 |
+| Multi agent, 20 aircraft | 8,900 | 4,600 |
+| Single agent, 10 intruders | 6,600 | 4,200 |
+
+- An aircraft that reaches its goal gets the observation of the capture second (as the
+  reference). The multi-agent decision keeps the traffic of each of its 10 seconds and computes
+  one observation at the end, with the right second for each aircraft. A first version computed
+  the observation at each second: 1,700 and 900 decisions per second. It stays as
+  `decisions.decision_ma_each_second`. The two versions give the same state, flags and reward;
+  the observation differs by round-off (largest 7.7e-15, 538 decisions, 40 captures).
+- Not measured: `batch_env.step` on a GPU. Command: `scripts/benchmark.py --env obs --name <name>`.
+
 ## Differences to BlueSky Gym
 
 | Point | BlueSky Gym competition environments | hijax-bluesky |

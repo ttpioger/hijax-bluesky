@@ -17,25 +17,23 @@ converts to Python dicts at each step. For speed use ``batch.py``.
 from functools import partial
 
 import jax
-import jax.numpy as jnp
 import numpy as np
 from gymnasium import spaces
 from gymnasium.utils import seeding
-from jax import lax
 from pettingzoo import ParallelEnv
 
 from .. import env as core
 from .. import scenario_np
 from ..scenario_gen import agent_callsigns, make_generator
 from ..types import EnvParams
-from .base_reward import RewardWeights, base_reward
+from .base_reward import RewardWeights
+from .decisions import MAX_AREA_VERTICES, N_SECTOR_POINTS
+from .decisions import decision_ma as decision
 from .observations import OBS_KEYS, ObsParams, observe, static_np
 
 METRIC_KEYS = ("flight_time", "waypoint_reached", "intrusion_events", "intrusion_time",
                "sector_exit_events", "time_outside_sector", "restricted_area_events",
                "time_in_restricted_area")
-N_SECTOR_POINTS = 12
-MAX_AREA_VERTICES = 16
 
 
 def observation_space(n_agents, n_obstacles):
@@ -65,29 +63,6 @@ def observation_space(n_agents, n_obstacles):
         "sector_point_sin_bearing": box(-1.0, 1.0, N_SECTOR_POINTS),
         "inside_sector": box(0.0, 1.0, 1),
     })
-
-
-def decision(state, scenario, static, action, params, obs_params, weights):
-    """Do one decision. Give ``state, observation, reward, done``.
-
-    The observation of an aircraft that reaches its goal is that of the second
-    of the capture, with the traffic of that second (as the reference).
-    """
-    def second(s, _):
-        in_traffic = s.alive
-        s, _ = core.substep(s, scenario, params)
-        return s, (observe(s, scenario, static, obs_params, alive=in_traffic), in_traffic & ~s.alive)
-
-    start = core.apply_action(state, scenario, action, params)
-    after, (obs_seconds, removed) = lax.scan(second, start, None, length=params.action_frequency)
-    obs_end = observe(after, scenario, static, obs_params)
-    was_removed = jnp.any(removed, axis=0)
-    k = jnp.argmax(removed, axis=0)
-    rows = jnp.arange(k.shape[0])
-    obs = {name: jnp.where(was_removed[:, None], obs_seconds[name][k, rows], obs_end[name])
-           for name in obs_end}
-    final, events, done = core.end_decision(state, after, scenario, params)
-    return final, obs, base_reward(final, scenario, events, weights), done
 
 
 class CompetitionZooEnv(ParallelEnv):
