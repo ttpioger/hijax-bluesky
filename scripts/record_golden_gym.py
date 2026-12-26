@@ -1,0 +1,503 @@
+"""Record episodes of the other BlueSky Gym environments, and measure their size (plan step P2b).
+
+Run this script with the Python of the reference repo (it has BlueSky):
+
+    cd ~/PycharmProjects/hijax-bluesky
+    ~/PycharmProjects/bluesky-gym/.venv/bin/python scripts/record_golden_gym.py --envs sector_cr
+
+The script does not import JAX or this package. Each environment runs in its own
+process, because ``DT`` is a global value of BlueSky and each environment sets it.
+
+Output:
+
+- ``<out>/<env>_seed<s>_<policy>.npz``: one episode. One state per simulator
+  update (not per decision), all aircraft. The default ``<out>`` is not
+  ``tests/golden``: the file format of each environment is fixed in its own
+  plan step, and the size decision comes first.
+- ``results/<name>.json``: per file the updates, the aircraft, the bytes per
+  array group, and the size with a stronger lossless compression (LZMA).
+- ``tests/golden/primitives2.npz`` (only with ``--primitives2``): the compiled
+  ``geo.qdrdist``, ``geo.kwikdist`` and ``geo.kwikpos`` of BlueSky on point
+  pairs, and the A320 values of OpenAP (``perf_*``).
+
+Episode rules:
+
+- The reference environments draw their scenario from the global ``np.random``
+  (merge: ``random``). The script seeds both with the episode seed before ``reset``.
+- The script calls ``bs.traf.reset()`` before each ``reset``. plan_waypoint and
+  descent do not, so without this call an episode can start with the aircraft of
+  the episode before. ``--no-traf-reset`` leaves the call out (to compare).
+- Policies: ``zero`` (all actions 0) and ``random`` (uniform in [-1, 1], own generator).
+
+All arrays are float64 unless the name says otherwise. NaN = no value.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import os
+import random
+import subprocess
+import sys
+import time
+import warnings
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+from record_golden import (DEFAULT_REF, PERF_FIELDS, REPO, STATE_FIELDS, save, snapshot,
+                           stack_snapshots, versions)
+
+ENV_IDS = {
+    "plan_waypoint": "PlanWaypointEnv-v0",
+    "static_obstacle": "StaticObstacleEnv-v0",
+    "sector_cr": "SectorCREnv-v0",
+    "horizontal_cr": "HorizontalCREnv-v0",
+    "merge": "MergeEnv-v0",
+    "descent": "DescentEnv-v0",
+    "vertical_cr": "VerticalCREnv-v0",
+}
+
+# fields of the vertical motion and of the route switches
+VERTICAL_FIELDS = {
+    "vs": lambda bs: bs.traf.vs,
+    "selalt": lambda bs: bs.traf.selalt,
+    "selvs": lambda bs: bs.traf.selvs,
+    "swvnav": lambda bs: bs.traf.swvnav,
+    "ap_alt": lambda bs: bs.traf.ap.alt,
+    "ap_vs": lambda bs: bs.traf.ap.vs,
+    "tgt_alt": lambda bs: bs.traf.aporasas.alt,
+    "tgt_vs": lambda bs: bs.traf.aporasas.vs,
+}
+FIELDS = {**STATE_FIELDS, **PERF_FIELDS, **VERTICAL_FIELDS}
+GROUPS = {
+    "state": {"alive", *STATE_FIELDS},
+    "perf": set(PERF_FIELDS),
+    "vertical": set(VERTICAL_FIELDS),
+}
+
+A320_NAMES = (
+    "mass", "Sref", "engnum", "engthrmax", "engbpr", "ff_coeff_a", "ff_coeff_b", "ff_coeff_c",
+    "vminto", "vmaxto", "vminic", "vmaxic", "vminer", "vmaxer", "vminap", "vmaxap",
+    "vminld", "vmaxld", "mmo", "hmax", "vsmax", "vsmin", "axmax",
+    "cd0_clean", "k_clean", "cd0_to", "k_to", "cd0_ld", "k_ld", "delta_cd_gear", "cd0", "k",
+)
+
+
+# --------------------------------------------------------------------------
+# episodes
+# --------------------------------------------------------------------------
+class UpdateRecorder:
+    """Records one state per simulator update through a patch of ``bs.sim.step``."""
+
+    def __init__(self, bs):
+        self.bs = bs
+        self.active = False
+        self._orig_step = bs.sim.step
+        bs.sim.step = self._step
+
+    def begin(self, ids):
+        self.ids = list(ids)
+        self.snaps = [snapshot(self.bs, self.ids, FIELDS)]
+        self.simt = [float(self.bs.sim.simt)]
+        self.simdt = [np.nan]
+        self.new_ids = set()
+        self.active = True
+
+    @property
+    def update(self):
+        return len(self.snaps) - 1
+
+    def _step(self, *args, **kwargs):
+        out = self._orig_step(*args, **kwargs)
+        if self.active:
+            self.snaps.append(snapshot(self.bs, self.ids, FIELDS))
+            self.simt.append(float(self.bs.sim.simt))
+            self.simdt.append(float(self.bs.sim.simdt))
+            self.new_ids |= set(self.bs.traf.id) - set(self.ids)
+        return out
+
+    def end(self):
+        self.active = False
+        out = stack_snapshots(self.snaps)
+        out["simt"] = np.array(self.simt)
+        out["simdt"] = np.array(self.simdt)
+        return out
+
+
+def padded(value):
+    """Give a NaN-padded array and the lengths for a list of arrays of different length, else None.
+
+    Example: the polygons of static_obstacle, ``[polygon][vertex][lat, lon]``.
+    """
+    if not isinstance(value, (list, tuple)) or not value:
+        return None
+    try:
+        items = [np.asarray(v, dtype=float) for v in value]
+    except Exception:
+        return None
+    if any(i.ndim == 0 for i in items) or len({i.shape[1:] for i in items}) != 1:
+        return None
+    out = np.full((len(items), max(len(i) for i in items)) + items[0].shape[1:], np.nan)
+    for k, item in enumerate(items):
+        out[k, :len(item)] = item
+    return out, np.array([len(i) for i in items])
+
+
+def env_attributes(base):
+    """Give the numeric attributes of the environment as ``env_<name>`` arrays, and the names left out.
+
+    A list of arrays of different length gives ``env_<name>`` (padded with NaN) and ``env_<name>_n``.
+    """
+    out, left_out = {}, []
+    for key, value in vars(base).items():
+        if value is None or isinstance(value, (str, bool)) or callable(value):
+            continue
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")      # a ragged list is not an array
+                arr = np.asarray(value, dtype=float)
+        except Exception:
+            pad = padded(value)
+            if pad is not None and pad[0].size <= 4096:
+                out[f"env_{key.lstrip('_')}"], out[f"env_{key.lstrip('_')}_n"] = pad
+            else:
+                left_out.append(key)
+            continue
+        if arr.size <= 4096:
+            out[f"env_{key.lstrip('_')}"] = arr
+        else:
+            left_out.append(key)
+    return out, left_out
+
+
+def module_constants(base):
+    module = sys.modules[type(base).__module__]
+    out = {}
+    for key, value in vars(module).items():
+        if key.isupper() and isinstance(value, (int, float, str, tuple, list)):
+            out[key] = value
+        elif key.isupper() and isinstance(value, np.ndarray) and value.size <= 16:
+            out[key] = value.tolist()
+    return out
+
+
+def pack(records, prefix):
+    """Give ``<prefix>_<key>[record, ...]`` from a list of dicts of numbers or arrays."""
+    out = {}
+    for key in records[0]:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")     # the mean of no values is NaN
+                out[f"{prefix}_{key}"] = np.array(
+                    [np.asarray(r.get(key, np.nan), dtype=float) for r in records])
+        except (TypeError, ValueError):
+            pass                                    # not a number
+    return out
+
+
+def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True):
+    if traf_reset:
+        bs.traf.reset()
+    np.random.seed(seed)
+    random.seed(seed)
+    obs, info = env.reset(seed=seed)
+    base = env.unwrapped
+    attrs, left_out = env_attributes(base)
+    rec.begin(bs.traf.id)
+    rng = np.random.default_rng(30_000 + seed)
+    shape = env.action_space.shape
+    obs_records, info_records = [obs], [info]
+    actions, rewards, term, trunc, end_update = [], [], [], [], []
+    done = False
+    while not done and len(actions) < max_decisions:
+        act = np.zeros(shape) if policy == "zero" else rng.uniform(-1.0, 1.0, shape)
+        obs, rew, ter, tru, info = env.step(act.copy())
+        end_update.append(rec.update)
+        obs_records.append(obs)
+        info_records.append(info)
+        actions.append(act)
+        rewards.append(float(rew))
+        term.append(bool(ter))
+        trunc.append(bool(tru))
+        done = ter or tru
+    arrays = rec.end()
+    if rec.new_ids:
+        raise RuntimeError(f"aircraft created after the reset: {sorted(rec.new_ids)}")
+    arrays.update(attrs)
+    arrays.update(pack(obs_records, "obs") if isinstance(obs_records[0], dict)
+                  else {"obs": np.array(obs_records, dtype=float)})
+    arrays.update(pack(info_records, "info"))
+    arrays.update(
+        ids=np.array(rec.ids), actions=np.array(actions), rewards=np.array(rewards),
+        terminated=np.array(term), truncated=np.array(trunc),
+        decision_end_update=np.array(end_update))
+    meta = {"attributes_left_out": left_out, "constants": module_constants(base),
+            "action_low": np.asarray(env.action_space.low, dtype=float).tolist(),
+            "action_high": np.asarray(env.action_space.high, dtype=float).tolist()}
+    return arrays, meta
+
+
+# --------------------------------------------------------------------------
+# size
+# --------------------------------------------------------------------------
+def group_of(name):
+    for group, names in GROUPS.items():
+        if name in names:
+            return group
+    return "obs" if name.startswith("obs") else "other"
+
+
+def lzma_bytes(arrays):
+    """Give the size of the arrays in one ``.npz`` with LZMA compression (``np.load`` reads it)."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_LZMA) as z:
+        for key, value in arrays.items():
+            with z.open(key + ".npy", "w", force_zip64=True) as f:
+                np.lib.format.write_array(f, np.asanyarray(value), allow_pickle=False)
+    return buf.tell()
+
+
+def size_row(path):
+    """Give the sizes of one ``.npz`` file: on disk, raw, per array group, and with LZMA."""
+    row = {"file": path.name, "bytes": path.stat().st_size, "raw_bytes": 0,
+           "group_bytes": {}, "group_raw_bytes": {}}
+    with zipfile.ZipFile(path) as z:
+        for item in z.infolist():
+            group = group_of(item.filename.removesuffix(".npy"))
+            row["raw_bytes"] += item.file_size
+            row["group_bytes"][group] = row["group_bytes"].get(group, 0) + item.compress_size
+            row["group_raw_bytes"][group] = row["group_raw_bytes"].get(group, 0) + item.file_size
+    with np.load(path) as d:
+        arrays = {k: d[k] for k in d.files}
+    t0 = time.perf_counter()
+    row["lzma_bytes"] = lzma_bytes(arrays)
+    row["lzma_seconds"] = time.perf_counter() - t0
+    if "lat" in arrays and arrays["lat"].ndim == 2:
+        row["updates"] = int(arrays["lat"].shape[0] - 1)
+        row["aircraft"] = int(arrays["lat"].shape[1])
+    return row
+
+
+# --------------------------------------------------------------------------
+# workers (one process each)
+# --------------------------------------------------------------------------
+def start_bluesky(ref):
+    sys.path.insert(0, str(ref))
+    # pygame (a dependency of the reference repo) gives this warning at import
+    warnings.filterwarnings("ignore", message="pkg_resources is deprecated")
+    import bluesky as bs
+    return bs
+
+
+def work_env(name, args):
+    bs = start_bluesky(args.ref)
+    import gymnasium as gym
+    import bluesky_gym
+    bluesky_gym.register_envs()
+    env = gym.make(ENV_IDS[name], disable_env_checker=True)
+    rec = UpdateRecorder(bs)
+    ver = versions(args.ref)
+    rows = []
+    for seed in args.seeds:
+        for policy in args.policies:
+            t0 = time.perf_counter()
+            arrays, meta = record_episode(bs, rec, env, seed, policy, args.max_decisions,
+                                          not args.no_traf_reset)
+            seconds = time.perf_counter() - t0
+            meta.update(kind="gym", env=name, env_id=ENV_IDS[name], seed=seed, policy=policy,
+                        traf_reset_before_episode=not args.no_traf_reset, versions=ver)
+            path = args.out / f"{name}_seed{seed}_{policy}.npz"
+            save(path, meta, arrays)
+            dt = arrays["simdt"][1:]
+            row = size_row(path)
+            row.update(env=name, seed=seed, policy=policy, decisions=int(len(arrays["actions"])),
+                       record_seconds=seconds,
+                       simdt_min=float(dt.min()), simdt_max=float(dt.max()),
+                       terminated=bool(arrays["terminated"][-1]),
+                       truncated=bool(arrays["truncated"][-1]),
+                       total_reward=float(arrays["rewards"].sum()))
+            rows.append(row)
+            print(f"{path.name:36s} {row['bytes'] / 1e6:6.2f} MB  {row['updates']:5d} updates  "
+                  f"{row['aircraft']:2d} aircraft  dt {row['simdt_min']:g}  {seconds:6.1f} s",
+                  flush=True)
+    (args.out / f"rows_{name}.json").write_text(json.dumps(rows))
+
+
+def bluesky_pairs(fn, *cols):
+    """Call a BlueSky geo function on arrays. Element by element if it takes no arrays."""
+    try:
+        out = fn(*cols)
+        out = [np.asarray(o, dtype=float).reshape(-1) for o in out] if isinstance(out, tuple) \
+            else [np.asarray(out, dtype=float).reshape(-1)]
+        if all(len(o) == len(cols[0]) for o in out):
+            return out, "arrays"
+    except Exception:
+        pass
+    rows = [np.atleast_1d(np.asarray(fn(*(float(c[i]) for c in cols)), dtype=float)).reshape(-1)
+            for i in range(len(cols[0]))]
+    return list(np.array(rows).T), "element by element"
+
+
+def work_primitives2(args):
+    bs = start_bluesky(args.ref)
+    if bs.sim is None:
+        bs.init(mode="sim", detached=True)
+    geo = bs.tools.geo
+    rng = np.random.default_rng(3)
+
+    # point pairs: near the sector at three scales, the whole globe, across the equator
+    n_near, n_globe, n_equator = 2000, 500, 200
+    lata = np.concatenate([52.0 + rng.uniform(-3, 3, n_near), rng.uniform(-80, 80, n_globe),
+                           rng.uniform(-5, 0, n_equator)])
+    lona = np.concatenate([4.0 + rng.uniform(-5, 5, n_near), rng.uniform(-180, 180, n_globe),
+                           rng.uniform(-10, 10, n_equator)])
+    scale = rng.choice([1.0, 1e-3, 1e-6], n_near)
+    latb = np.concatenate([lata[:n_near] + rng.uniform(-3, 3, n_near) * scale,
+                           rng.uniform(-80, 80, n_globe), rng.uniform(0, 5, n_equator)])
+    lonb = np.concatenate([lona[:n_near] + rng.uniform(-5, 5, n_near) * scale,
+                           rng.uniform(-180, 180, n_globe), rng.uniform(-10, 10, n_equator)])
+    kind = np.concatenate([np.zeros(n_near), np.ones(n_globe), np.full(n_equator, 2)]).astype(np.int8)
+    latb[:10], lonb[:10] = lata[:10], lona[:10]                              # zero distance
+    lata[10:15], lona[10:15], latb[10:15], lonb[10:15] = 52.0, 179.9, 52.1, -179.9   # wrap at 180
+    (qdr, dist), how = bluesky_pairs(geo.qdrdist, lata, lona, latb, lonb)
+    (kdist,), how_kd = bluesky_pairs(geo.kwikdist, lata, lona, latb, lonb)
+
+    # position from bearing and distance
+    n = 2000
+    plat = np.concatenate([52.0 + rng.uniform(-3, 3, n), rng.uniform(-80, 80, 500)])
+    plon = np.concatenate([4.0 + rng.uniform(-5, 5, n), rng.uniform(-180, 180, 500)])
+    pqdr = rng.uniform(-360.0, 720.0, n + 500)
+    pdist = rng.uniform(0.0, 300.0, n + 500) * rng.choice([1.0, 1e-3], n + 500)
+    (plat2, plon2), how_kp = bluesky_pairs(geo.kwikpos, plat, plon, pqdr, pdist)
+
+    arrays = dict(
+        geo2_lata=lata, geo2_lona=lona, geo2_latb=latb, geo2_lonb=lonb, geo2_kind=kind,
+        geo2_qdr=qdr, geo2_dist_nm=dist, geo2_kwikdist_nm=kdist,
+        pos_lat=plat, pos_lon=plon, pos_qdr=pqdr, pos_dist_nm=pdist,
+        pos_lat2=plat2, pos_lon2=plon2)
+
+    # A320 values of OpenAP, from one aircraft
+    bs.traf.reset()
+    bs.traf.cre("P000", actype="A320", aclat=52.0, aclon=4.0, achdg=0.0, acspd=150.0, acalt=350.0)
+    perf, missing = bs.traf.perf, []
+    for name in A320_NAMES:
+        if hasattr(perf, name):
+            arrays[f"perf_{name}"] = np.asarray(getattr(perf, name), dtype=float)
+        else:
+            missing.append(name)
+    bs.traf.reset()
+
+    meta = {"kind": "primitives2", "versions": versions(args.ref),
+            "qdrdist_function": f"{type(geo.qdrdist).__name__} of {getattr(geo.qdrdist, '__module__', None)}",
+            "kwikpos_function": f"{type(geo.kwikpos).__name__} of {getattr(geo.kwikpos, '__module__', None)}",
+            "calls": {"qdrdist": how, "kwikdist": how_kd, "kwikpos": how_kp},
+            "perf_names_not_found": missing, "performance_model": type(perf).__name__}
+    path = args.golden / "primitives2.npz"
+    mb = save(path, meta, arrays)
+    print(f"{path.name:36s} {mb:6.2f} MB  qdrdist: {meta['qdrdist_function']}, {how}; "
+          f"perf names not found: {missing}", flush=True)
+
+
+# --------------------------------------------------------------------------
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--ref", type=Path, default=DEFAULT_REF, help="reference repo (bluesky-gym)")
+    ap.add_argument("--out", type=Path, default=REPO / "scratch" / "golden_gym",
+                    help="folder of the episode files")
+    ap.add_argument("--golden", type=Path, default=REPO / "tests" / "golden",
+                    help="folder of primitives2.npz and of the present golden files")
+    ap.add_argument("--envs", nargs="*", default=["sector_cr"], choices=list(ENV_IDS))
+    ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
+    ap.add_argument("--policies", nargs="+", default=["zero", "random"], choices=["zero", "random"])
+    ap.add_argument("--max-decisions", type=int, default=10**9,
+                    help="stop an episode after this number of decisions (for a smoke run)")
+    ap.add_argument("--no-traf-reset", action="store_true",
+                    help="do not call bs.traf.reset() before each reset (the plain reference flow)")
+    ap.add_argument("--primitives2", action="store_true", help="write tests/golden/primitives2.npz")
+    ap.add_argument("--measure-present", action="store_true",
+                    help="also give the LZMA size of the present files in --golden")
+    ap.add_argument("--name", default="golden_size_p2b", help="results/<name>.json")
+    ap.add_argument("--workers", type=int, default=6, help="processes at the same time")
+    ap.add_argument("--worker", default=None, help=argparse.SUPPRESS)
+    args = ap.parse_args()
+
+    if args.worker == "primitives2":
+        return work_primitives2(args)
+    if args.worker:
+        return work_env(args.worker, args)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    t_all = time.perf_counter()
+    jobs = list(args.envs) + (["primitives2"] if args.primitives2 else [])
+    base = [sys.executable, __file__, "--ref", str(args.ref), "--out", str(args.out),
+            "--golden", str(args.golden), "--max-decisions", str(args.max_decisions),
+            "--seeds", *map(str, args.seeds), "--policies", *args.policies]
+    base += ["--no-traf-reset"] if args.no_traf_reset else []
+    one_thread = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    for name in args.envs:
+        (args.out / f"rows_{name}.json").unlink(missing_ok=True)
+
+    def run(job):
+        done = subprocess.run(base + ["--worker", job], env=one_thread, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return job, done.returncode, done.stdout
+
+    failed = {}
+    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        for job, code, text in pool.map(run, jobs):
+            lines = text.strip().splitlines()
+            print("\n".join(lines if code else [ln for ln in lines if ".npz" in ln]), flush=True)
+            if code:
+                failed[job] = lines[-1] if lines else f"exit code {code}"
+
+    rows = []
+    for name in args.envs:
+        path = args.out / f"rows_{name}.json"
+        if path.exists():
+            rows += json.loads(path.read_text())
+            path.unlink()
+    summary = {"args": {k: str(v) for k, v in vars(args).items()}, "failed": failed, "files": rows,
+               "per_env": {}}
+    for name in args.envs:
+        mine = [r for r in rows if r["env"] == name]
+        if mine:
+            summary["per_env"][name] = {
+                "files": len(mine),
+                "bytes": sum(r["bytes"] for r in mine),
+                "lzma_bytes": sum(r["lzma_bytes"] for r in mine),
+                "raw_bytes": sum(r["raw_bytes"] for r in mine),
+                "updates": [r["updates"] for r in mine],
+                "aircraft": [r["aircraft"] for r in mine],
+                "group_bytes": {g: sum(r["group_bytes"].get(g, 0) for r in mine)
+                                for g in ("state", "perf", "vertical", "obs", "other")},
+                "record_seconds": sum(r["record_seconds"] for r in mine),
+            }
+    if args.measure_present:
+        present = [size_row(p) for p in sorted(args.golden.glob("*.npz"))]
+        summary["present_golden"] = {
+            "files": len(present), "bytes": sum(r["bytes"] for r in present),
+            "lzma_bytes": sum(r["lzma_bytes"] for r in present),
+            "raw_bytes": sum(r["raw_bytes"] for r in present),
+            "lzma_seconds": sum(r["lzma_seconds"] for r in present)}
+    summary["seconds"] = time.perf_counter() - t_all
+    out = REPO / "results" / f"{args.name}.json"
+    out.write_text(json.dumps(summary, indent=1))
+    for name, s in summary["per_env"].items():
+        print(f"{name:16s} {s['files']} files  {s['bytes'] / 1e6:6.2f} MB  "
+              f"LZMA {s['lzma_bytes'] / 1e6:6.2f} MB  raw {s['raw_bytes'] / 1e6:6.2f} MB")
+    if "present_golden" in summary:
+        p = summary["present_golden"]
+        print(f"present golden   {p['files']} files  {p['bytes'] / 1e6:6.2f} MB  "
+              f"LZMA {p['lzma_bytes'] / 1e6:6.2f} MB  raw {p['raw_bytes'] / 1e6:6.2f} MB")
+    print(f"failed: {failed}" if failed else "failed: none")
+    print(f"{summary['seconds']:.1f} s, summary: {out}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
