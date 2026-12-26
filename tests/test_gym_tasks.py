@@ -6,16 +6,21 @@ agent, PettingZoo) and horizontal_cr. Records: ``tests/golden/gym_*.npz``
 
 - Scenario: the generator with the seed of the record gives the recorded scenario, same bits.
 - Flight in plain JAX: the state and the performance values of each update have the same bits
-  as BlueSky. In the default run: one episode per task, the first ``EAGER_UPDATES`` updates.
-  All updates of all episodes: marked ``slow``.
+  as BlueSky, in these 36 episodes. In the default run: one episode per task, the first
+  ``EAGER_UPDATES`` updates. All updates of all episodes: marked ``slow``.
+  This is not true for each episode. The sine and the cosine of JAX (CPU) and of NumPy differ by
+  1 ulp (unit in the last place) in about 0.15 % of the arguments (1,451 and 1,374 of 1,000,000
+  values, laptop). The position update rounds most of these differences away. In 2 of 248 new
+  episodes of a check on DAIC (horizontal_cr seed 33) the longitude of one aircraft differs by
+  1 ulp (8.9e-16 deg) from update 265 on (2026-12-26).
 - Flight and decisions with ``jit``: equal end flags, equal integer values, and float values
   inside the limits below.
 - The Gymnasium and PettingZoo wrappers give the recorded episode, with the keys of the reference.
 
 Limits: about 10 times the largest value measured on the laptop CPU, rounded up to one digit
-(``scripts/measure_gym_tasks.py``). The values of the first 35 episodes are in
-``results/gym_tasks_laptop_cpu_2026-12-26_p3.json``; the values of all 36 episodes, with the
-track value below, are in ``results/gym_tasks_laptop_cpu_2026-12-26_p3b.json``.
+(``scripts/measure_gym_tasks.py``). The values of all 36 episodes, with the track value below,
+are in ``results/gym_tasks_laptop_cpu_2026-12-26_p3b.json``. The rule is applied to each key
+again when an episode is added (15 limits of sector_cr were not, and a check on DAIC found it).
 
 The track of an intruder (``cos_track``, ``sin_track``) has no fixed limit. It is the angle of the
 relative velocity, so its round-off grows as 1 / relative speed (1.1e-11 at 0.27 m/s in the
@@ -49,9 +54,9 @@ FLIGHT_LIMIT = {
                         "ap_trk": 3e-11, "distflown": 3e-09, "ap_tas": 4e-11, "tgt_hdg": 3e-11,
                         "tgt_tas": 4e-11, "drag": 2e-08, "max_thrust": 2e-08, "thrust": 3e-08,
                         "fuelflow": 3e-13, "axmax": 4e-13},
-    "sector_cr": {"lat": 8e-14, "lon": 3e-14, "hdg": 7e-12, "tas": 4e-11, "cas": 4e-11, "ax": 4e-13,
-                  "selspd": 4e-11, "ap_trk": 7e-12, "distflown": 2e-09, "ap_tas": 4e-11,
-                  "tgt_hdg": 7e-12, "tgt_tas": 4e-11, "drag": 2e-08, "max_thrust": 2e-08,
+    "sector_cr": {"lat": 8e-14, "lon": 7e-14, "hdg": 4e-11, "tas": 4e-11, "cas": 4e-11, "ax": 4e-13,
+                  "selspd": 4e-11, "ap_trk": 4e-11, "distflown": 3e-09, "ap_tas": 4e-11,
+                  "tgt_hdg": 4e-11, "tgt_tas": 4e-11, "drag": 2e-08, "max_thrust": 2e-08,
                   "thrust": 3e-08, "fuelflow": 3e-13, "axmax": 4e-13},
     "sector_cr_ma": {"lat": 8e-14, "lon": 8e-14, "hdg": 2e-11, "tas": 7e-11, "cas": 7e-11, "ax": 6e-13,
                      "selspd": 6e-11, "ap_trk": 2e-11, "distflown": 8e-09, "ap_tas": 6e-11,
@@ -72,11 +77,11 @@ STEP_LIMIT = {
                         "end_cas": 4e-11, "end_selspd": 4e-11, "end_ap_trk": 3e-11,
                         "end_distflown": 3e-09},
     "sector_cr": {"obs_cos_drift": 4e-12, "obs_sin_drift": 2e-12, "obs_airspeed": 6e-12,
-                  "obs_x_r": 9e-15, "obs_y_r": 8e-15, "obs_vx_r": 4e-13, "obs_vy_r": 2e-13,
-                  "obs_track_times_speed": 7e-11, "obs_intruder_distance": 2e-14,
-                  "info_average_drift": 7e-14, "reward": 4e-13, "total_reward": 5e-13,
-                  "end_lat": 8e-14, "end_lon": 3e-14, "end_hdg": 7e-12, "end_tas": 4e-11,
-                  "end_cas": 4e-11, "end_selspd": 4e-11, "end_ap_trk": 7e-12, "end_distflown": 2e-09},
+                  "obs_x_r": 7e-14, "obs_y_r": 8e-14, "obs_vx_r": 7e-13, "obs_vy_r": 7e-13,
+                  "obs_track_times_speed": 7e-11, "obs_intruder_distance": 4e-14,
+                  "info_average_drift": 7e-14, "reward": 4e-13, "total_reward": 6e-13,
+                  "end_lat": 8e-14, "end_lon": 7e-14, "end_hdg": 4e-11, "end_tas": 4e-11,
+                  "end_cas": 4e-11, "end_selspd": 4e-11, "end_ap_trk": 4e-11, "end_distflown": 3e-09},
     "sector_cr_ma": {"obs": 2e-11, "obs_track_times_speed": 6e-11, "info_total_reward": 2e-12,
                      "info_average_drift": 7e-15,
                      "reward": 3e-14, "end_lat": 8e-14, "end_lon": 8e-14, "end_hdg": 2e-11,
@@ -88,9 +93,29 @@ STEP_LIMIT = {
                       "info_average_drift": 4e-14, "reward": 3e-14, "total_reward": 2e-12,
                       "end_lat": 8e-13, "end_lon": 9e-14, "end_hdg": 3e-12, "end_ap_trk": 3e-12},
 }
+# ``end_<field>`` is the flight state at the end of a decision. Where the 36 episodes give 0 for it
+# (no own limit above), it takes the flight limit of the field: the value is not 0 in each episode
+# (static_obstacle ``end_ax``: 4.7e-14 in 4 of 30 new episodes of a check on DAIC, 2026-12-26).
+for _env, _limits in STEP_LIMIT.items():
+    for _field in gym_replay.STATE:
+        if _field in FLIGHT_LIMIT[_env]:
+            _limits.setdefault(f"end_{_field}", FLIGHT_LIMIT[_env][_field])
 COUNTS = ("updates", "decisions", "ended", "terminated", "truncated")
 # Reported, not limited: ``obs_track_times_speed`` checks these values (see the text at the top).
 NO_LIMIT = ("obs_cos_track", "obs_sin_track", "obs_track")
+
+
+def test_track_times_speed_is_the_difference_times_the_recorded_speed():
+    rec_cos, rec_sin = np.array([1.0, 0.0, np.nan]), np.array([0.0, 1.0, np.nan])
+    vx, vy = np.array([0.5, 0.0, np.nan]), np.array([0.0, 0.25, np.nan])      # 75 m/s and 37.5 m/s
+    measure = gym_replay.track_times_speed
+    assert measure(rec_cos, rec_sin, rec_cos, rec_sin, vx, vy) == 0.0
+    assert measure(rec_cos + np.array([0.5, 0.0, 0.0]), rec_sin, rec_cos, rec_sin, vx, vy) == 37.5
+    assert measure(rec_cos, rec_sin + np.array([0.0, 0.5, 0.0]), rec_cos, rec_sin, vx, vy) == 18.75
+    one_side = np.array([1.0, np.nan, np.nan])                                # a NaN that the record has not
+    assert measure(one_side, rec_sin, rec_cos, rec_sin, vx, vy) == float("inf")
+    with pytest.raises(AssertionError):
+        measure(rec_cos[:2], rec_sin, rec_cos, rec_sin, vx, vy)
 
 
 @pytest.fixture(scope="module")

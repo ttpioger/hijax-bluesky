@@ -37,13 +37,15 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   horizontal_cr. See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 373 pass on a laptop CPU (`uv run pytest`, 2026-12-26, 473 s, log in
-  `results/tests_laptop_cpu_2026-12-26_p3b.txt`). On a GPU, with the code before the track check
-  of 2026-12-26: NVIDIA A40 (DAIC job 328506) 360 passed, 4 skipped, 0 failed; Tesla V100 (job
-  328588, node cor1) 358 passed, 5 failed, 4 skipped. The 5 failures are the scenario test: on
-  that node the NumPy generator gives 3 scenarios that differ by 7.1e-15 deg, on its CPU too
-  (cause not examined). The Stable-Baselines3 tests did not run on DAIC (the package is not in
-  that environment).
+- **Tests:** 374 pass on a laptop CPU (`uv run pytest`, 2026-12-26, 605 s, log in
+  `results/tests_laptop_cpu_2026-12-26_p3c.txt`). On a GPU, with earlier versions of the tests:
+  NVIDIA A40 (DAIC job 328506) 360 passed, 4 skipped, 0 failed; Tesla V100 (jobs 328588 and
+  328650, node cor1) 358 passed, 5 failed, 4 skipped. The 5 failures are the scenario test: on
+  that node the NumPy generator gives 3 scenarios that differ by 7.1e-15 deg (1 ulp, unit in
+  the last place), on its CPU too. Cause: NumPy uses AVX-512 on that CPU, and its `np.arcsin`
+  gives 1 ulp more for one argument than on the laptop, where the records were made. BlueSky
+  on that node gives the bits of the port on that node. The Stable-Baselines3 tests did not
+  run on DAIC (the package is not in that environment).
   55 slow replays are not in the default run (`uv run pytest -m "slow or not slow"`); the 36 new
   ones were not run as tests (the same replay ran in `scripts/measure_gym_tasks.py`).
   BlueSky is not necessary.
@@ -157,9 +159,14 @@ in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop
   `np.random.seed(seed)`, same bits, 36 of 36. (BlueSky takes one random number of the global
   NumPy generator at each aircraft creation; the generators take it too.)
 - Flight in plain JAX (no `jit`): position, heading, speeds, targets and performance values of
-  each update have the same bits as BlueSky, in all updates of the 36 episodes.
+  each update have the same bits as BlueSky, in all updates of the 36 episodes. This is not true
+  for each episode: the sine and the cosine of JAX on a CPU differ from those of NumPy by 1 ulp
+  (unit in the last place) in about 0.15 % of the arguments (measured on 1,000,000 values). The
+  position update rounds most of these differences away. An independent check on DAIC found it in
+  2 of 248 new episodes (horizontal_cr seed 33): the longitude of one aircraft differs by 1 ulp
+  (8.9e-16 deg) from update 265 on.
 - With `jit`: all end flags and all integer values are equal. Largest float differences:
-  position 7.8e-14 deg, heading 2.8e-12 deg, TAS 6.2e-12 m/s, distance flown 7.9e-10 m,
+  position 7.8e-14 deg, heading 3.6e-12 deg, TAS 6.2e-12 m/s, distance flown 7.9e-10 m,
   observation 1.1e-11, reward 3.4e-14. The observation value is the track of an intruder with a
   relative speed of 0.27 m/s. The track is the angle of the relative velocity, so its round-off
   grows as 1 / relative speed; the reference formula has the same property. The tests check
