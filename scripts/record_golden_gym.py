@@ -27,9 +27,11 @@ Episode rules:
 - The script calls ``bs.traf.reset()`` before each ``reset``. plan_waypoint and
   descent do not, so without this call an episode can start with the aircraft of
   the episode before. ``--no-traf-reset`` leaves the call out (to compare).
-- Policies: ``zero`` (all actions 0), ``random`` (uniform in [-1, 1], own generator) and
+- Policies: ``zero`` (all actions 0), ``random`` (uniform in [-1, 1], own generator),
   ``goal`` (single agent, environments with ``wpt_lat``: the first action value turns the
-  aircraft to the nearest waypoint that it did not reach; the other values are random).
+  aircraft to the nearest waypoint that it did not reach; the other values are random) and
+  ``turn`` (single agent: the first action value is 1 and the others are 0, so the aircraft
+  flies circles; in sector_cr it stays in the sector until the step limit).
 - ``sector_cr_ma`` is the PettingZoo environment ``bluesky_zoo/sector_cr``. It has no time
   limit, so its episodes stop after ``--zoo-decisions`` decisions (or when all agents are out).
   Its arrays: ``obs[decision + 1, agent, 24]``, ``rewards[decision, agent]``,
@@ -274,6 +276,9 @@ def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True):
     while not done and len(actions) < max_decisions:
         if policy == "goal":
             act = goal_action(bs, base, rng, shape)
+        elif policy == "turn":
+            act = np.zeros(shape)
+            act[0] = 1.0
         else:
             act = np.zeros(shape) if policy == "zero" else rng.uniform(-1.0, 1.0, shape)
         obs, rew, ter, tru, info = env.step(act.copy())
@@ -371,6 +376,8 @@ def work_env(name, args):
     for seed in args.seeds:
         for policy in args.policies:
             if policy == "goal" and (zoo or not hasattr(env.unwrapped, "wpt_lat")):
+                continue
+            if policy == "turn" and zoo:
                 continue
             t0 = time.perf_counter()
             if zoo:
@@ -491,7 +498,7 @@ def main():
                     help="decisions of one episode of sector_cr_ma (it has no time limit)")
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--policies", nargs="+", default=["zero", "random"],
-                    choices=["zero", "random", "goal"])
+                    choices=["zero", "random", "goal", "turn"])
     ap.add_argument("--max-decisions", type=int, default=10**9,
                     help="stop an episode after this number of decisions (for a smoke run)")
     ap.add_argument("--no-traf-reset", action="store_true",

@@ -1,0 +1,78 @@
+{
+ "args": {
+  "ref": "/home/symphony/PycharmProjects/bluesky-gym",
+  "out": "tests/golden",
+  "golden": "/home/symphony/PycharmProjects/hijax-bluesky/tests/golden",
+  "envs": "['sector_cr']",
+  "prefix": "gym_",
+  "zoo_decisions": "60",
+  "seeds": "[0]",
+  "policies": "['turn']",
+  "max_decisions": "1000000000",
+  "no_traf_reset": "False",
+  "primitives2": "False",
+  "measure_present": "False",
+  "name": "golden_size_p3_turn",
+  "workers": "1",
+  "worker": "None"
+ },
+ "failed": {},
+ "files": [
+  {
+   "file": "gym_sector_cr_seed0_turn.npz",
+   "bytes": 279011,
+   "raw_bytes": 3273855,
+   "group_bytes": {
+    "other": 9603,
+    "state": 205019,
+    "perf": 5791,
+    "vertical": 1768,
+    "obs": 48202
+   },
+   "group_raw_bytes": {
+    "other": 35812,
+    "state": 2040107,
+    "perf": 441080,
+    "vertical": 705728,
+    "obs": 51128
+   },
+   "lzma_bytes": 236988,
+   "lzma_seconds": 0.19561070296913385,
+   "updates": 1000,
+   "aircraft": 11,
+   "env": "sector_cr",
+   "seed": 0,
+   "policy": "turn",
+   "decisions": 200,
+   "record_seconds": 1.1306024000514299,
+   "simdt_min": 1.0,
+   "simdt_max": 1.0,
+   "terminated": false,
+   "truncated": true,
+   "total_reward": -35.33244559028246
+  }
+ ],
+ "per_env": {
+  "sector_cr": {
+   "files": 1,
+   "bytes": 279011,
+   "lzma_bytes": 236988,
+   "raw_bytes": 3273855,
+   "updates": [
+    1000
+   ],
+   "aircraft": [
+    11
+   ],
+   "group_bytes": {
+    "state": 205019,
+    "perf": 5791,
+    "vertical": 1768,
+    "obs": 48202,
+    "other": 9603
+   },
+   "record_seconds": 1.1306024000514299
+  }
+ },
+ "seconds": 11.328030594042502
+}

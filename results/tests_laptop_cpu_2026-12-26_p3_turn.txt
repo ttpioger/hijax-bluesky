@@ -1,0 +1,61 @@
+........................................................................ [ 19%]
+........................................................................ [ 38%]
+...................F.................................................... [ 57%]
+........................................................................ [ 77%]
+........................................................................ [ 96%]
+.............                                                            [100%]
+=================================== FAILURES ===================================
+______ test_decisions_with_jit_are_those_of_bluesky[sector_cr_seed0_turn] ______
+
+case = <function case.<locals>.get at 0x7fa72c4901a0>
+name = 'sector_cr_seed0_turn'
+
+    @pytest.mark.parametrize("name", FILES)
+    def test_decisions_with_jit_are_those_of_bluesky(case, name):
+        c = case(name)
+        out = c.steps()
+        assert out["terminated"] == 0 and out["truncated"] == 0
+        assert out["decisions"] == len(c.d["rewards"])
+>       assert over(out, STEP_LIMIT[c.env]) == {}
+E       AssertionError: assert {'obs_cos_tra...880576667e-12} == {}
+E         
+E         Left contains 2 more items:
+E         {'obs_cos_track': 1.1345757666703093e-11,
+E          'obs_sin_track': 4.200861880576667e-12}
+E         Use -v to get more diff
+
+tests/test_gym_tasks.py:148: AssertionError
+=============================== warnings summary ===============================
+tests/test_gym.py::test_gymnasium_api
+  /home/symphony/PycharmProjects/hijax-bluesky/.venv/lib/python3.14/site-packages/gymnasium/utils/env_checker.py:372: UserWarning: [33mWARN: A Box observation space minimum value is -infinity. This is probably too low.[0m
+    logger.warn(
+
+tests/test_gym.py::test_gymnasium_api
+  /home/symphony/PycharmProjects/hijax-bluesky/.venv/lib/python3.14/site-packages/gymnasium/utils/env_checker.py:376: UserWarning: [33mWARN: A Box observation space maximum value is infinity. This is probably too high.[0m
+    logger.warn(
+
+tests/test_sb3_env.py::test_ppo_runs[sa_dict]
+  /home/symphony/PycharmProjects/hijax-bluesky/.venv/lib/python3.14/site-packages/torch/cuda/__init__.py:497: UserWarning: Found GPU0 NVIDIA GeForce GTX 1060 which is of compute capability (CC) 6.1.
+  The following list shows the CCs this version of PyTorch was built for and the hardware CCs it supports:
+  - 7.5 which supports hardware CC >=7.5,<8.0
+  - 8.0 which supports hardware CC >=8.0,<9.0
+  - 8.6 which supports hardware CC >=8.6,<9.0
+  - 9.0 which supports hardware CC >=9.0,<10.0
+  - 10.0 which supports hardware CC >=10.0,<11.0 except {10.1}
+  - 12.0 which supports hardware CC >=12.0,<13.0
+  Your installed torch==2.15.0+cu132 does not include kernels for this GPU. Reinstall the same version against a CUDA build that does, e.g.:
+    For CUDA 12.6 use pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu126
+    _warn_unsupported_code(d, device_cc, code_ccs)
+
+tests/test_sb3_env.py::test_ppo_runs[sa_dict]
+  /home/symphony/PycharmProjects/hijax-bluesky/.venv/lib/python3.14/site-packages/torch/cuda/__init__.py:627: UserWarning: 
+  NVIDIA GeForce GTX 1060 with CUDA capability sm_61 is not compatible with the current PyTorch installation.
+  The current PyTorch install supports CUDA capabilities sm_75 sm_80 sm_86 sm_90 sm_100 sm_120.
+  If you want to use the NVIDIA GeForce GTX 1060 GPU with PyTorch, please check the instructions at https://pytorch.org/get-started/locally/
+  
+    queued_call()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_gym_tasks.py::test_decisions_with_jit_are_those_of_bluesky[sector_cr_seed0_turn]
+1 failed, 372 passed, 55 deselected, 4 warnings in 545.55s (0:09:05)

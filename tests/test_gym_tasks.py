@@ -2,7 +2,7 @@
 
 Tasks: plan_waypoint, static_obstacle, sector_cr (single agent), sector_cr (multi
 agent, PettingZoo) and horizontal_cr. Records: ``tests/golden/gym_*.npz``
-(``scripts/record_golden_gym.py``), 35 episodes with one state per simulator update.
+(``scripts/record_golden_gym.py``), 36 episodes with one state per simulator update.
 
 - Scenario: the generator with the seed of the record gives the recorded scenario, same bits.
 - Flight in plain JAX: the state and the performance values of each update have the same bits
@@ -12,8 +12,13 @@ agent, PettingZoo) and horizontal_cr. Records: ``tests/golden/gym_*.npz``
   inside the limits below.
 - The Gymnasium and PettingZoo wrappers give the recorded episode, with the keys of the reference.
 
-Limits: about 10 times the largest value measured on the laptop CPU
+Limits: about 10 times the largest value measured on the laptop CPU on the first 35 episodes
 (``scripts/measure_gym_tasks.py``, ``results/gym_tasks_laptop_cpu_2026-12-26_p3.json``).
+The episode ``sector_cr_seed0_turn`` was added after an independent check (it reaches the step
+limit of sector_cr). Its values are in ``results/gym_tasks_laptop_cpu_2026-12-26_p3_turn.json``.
+Two of them are above the limits: ``obs_cos_track`` 1.1e-11 and ``obs_sin_track`` 4.2e-12, at a
+decision where an intruder has a relative speed of 0.27 m/s (the track is the angle of that
+vector). The limits were not changed: the test of that episode fails until the user decides.
 On a GPU a float difference below ``backend.GPU_LIMIT`` passes (``backend.at_least``). End flags,
 counts and the scenario of the generator (NumPy) stay exact. Not run on a GPU yet.
 """
@@ -102,7 +107,7 @@ def over(values, limits, exact=False):
 
 
 def test_the_records_are_complete():
-    assert len(FILES) == 35
+    assert len(FILES) == 36
     assert {gym_cases.env_of(f) for f in FILES} == set(gym_cases.ENVS)
 
 
@@ -153,6 +158,8 @@ def test_the_records_have_each_episode_end():
     assert len(gym_replay.load("static_obstacle_seed5_zero")[0]["rewards"]) == 1       # starts inside an area
     assert last("static_obstacle_seed0_random", "truncated")
     assert last("sector_cr_seed0_zero", "truncated") and len(gym_replay.load("sector_cr_seed0_zero")[0]["rewards"]) < 200
+    turn = gym_replay.load("sector_cr_seed0_turn")[0]                                  # the step limit
+    assert len(turn["rewards"]) == 200 and turn["truncated"][-1] and not np.any(turn["truncated"][:-1])
     assert np.all(last("sector_cr_ma_seed0_zero", "truncated"))
     assert not np.any(last("sector_cr_ma_seed0_random", "truncated"))
     assert last("horizontal_cr_seed0_zero", "terminated") and last("horizontal_cr_seed1_random", "truncated")
