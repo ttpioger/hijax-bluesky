@@ -48,6 +48,16 @@ A320_FF_COEFF_A = 0.15385586998701775   # fuel flow polynomial, kg/s per engine
 A320_FF_COEFF_B = 0.9896368405316043
 A320_FF_COEFF_C = 0.016677711181086494
 
+# A320 on the ground (flight phase GD: altitude of 75 ft or less; golden file
+# ``primitives2.npz``, keys ``perf_*``)
+GROUND_ALTITUDE_MAX = 75.0 * FT       # m, included
+A320_ENGBPR = 5.9                     # bypass ratio of the engine
+A320_VMAXIC = 89.0                    # m/s CAS, maximum speed on the ground (that of the initial climb)
+A320_CD0_TO = 0.018932161954476924    # drag polar, take-off configuration
+A320_K_TO = 0.037164510631143066
+A320_DELTA_CD_GEAR = 0.017            # drag coefficient of the landing gear
+AXMAX_GROUND = 2.0                    # m/s2, maximum acceleration on the ground
+
 # kinematics (``bluesky/traffic/traffic.py``, ``autopilot.py``)
 BANK_DEFAULT_DEG = 25.0    # bank angle of a turn
 TAS_EPS = 0.01             # m/s, lower limit of the speed in the turn rate

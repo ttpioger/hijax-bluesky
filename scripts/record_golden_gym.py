@@ -1,4 +1,4 @@
-"""Record episodes of the other BlueSky Gym environments, and measure their size (plan step P2b).
+"""Record episodes of the other BlueSky Gym environments, and measure their size (plan steps P2b, P3).
 
 Run this script with the Python of the reference repo (it has BlueSky):
 
@@ -27,7 +27,14 @@ Episode rules:
 - The script calls ``bs.traf.reset()`` before each ``reset``. plan_waypoint and
   descent do not, so without this call an episode can start with the aircraft of
   the episode before. ``--no-traf-reset`` leaves the call out (to compare).
-- Policies: ``zero`` (all actions 0) and ``random`` (uniform in [-1, 1], own generator).
+- Policies: ``zero`` (all actions 0), ``random`` (uniform in [-1, 1], own generator) and
+  ``goal`` (single agent, environments with ``wpt_lat``: the first action value turns the
+  aircraft to the nearest waypoint that it did not reach; the other values are random).
+- ``sector_cr_ma`` is the PettingZoo environment ``bluesky_zoo/sector_cr``. It has no time
+  limit, so its episodes stop after ``--zoo-decisions`` decisions (or when all agents are out).
+  Its arrays: ``obs[decision + 1, agent, 24]``, ``rewards[decision, agent]``,
+  ``terminated``, ``truncated`` ``[decision, agent]``, ``info_<key>[decision + 1]`` (the info
+  is the same for each agent).
 
 All arrays are float64 unless the name says otherwise. NaN = no value.
 """
@@ -61,6 +68,7 @@ ENV_IDS = {
     "descent": "DescentEnv-v0",
     "vertical_cr": "VerticalCREnv-v0",
 }
+ZOO_ENVS = ("sector_cr_ma",)
 
 # fields of the vertical motion and of the route switches
 VERTICAL_FIELDS = {
@@ -200,6 +208,55 @@ def pack(records, prefix):
     return out
 
 
+def goal_action(bs, base, rng, shape):
+    """Give the action of the policy ``goal``: turn to the nearest waypoint that is not reached."""
+    act = rng.uniform(-1.0, 1.0, shape)
+    lat, lon, hdg = bs.traf.lat[0], bs.traf.lon[0], bs.traf.hdg[0]
+    todo = [k for k, r in enumerate(base.wpt_reach) if r != 1] or [0]
+    pairs = [bs.tools.geo.kwikqdrdist(lat, lon, base.wpt_lat[k], base.wpt_lon[k]) for k in todo]
+    qdr = min(pairs, key=lambda pair: pair[1])[0]
+    d_heading = sys.modules[type(base).__module__].D_HEADING
+    act[0] = np.clip(((qdr - hdg + 180) % 360 - 180) / d_heading, -1.0, 1.0)
+    return act
+
+
+def record_zoo_episode(bs, rec, env, seed, policy, max_decisions):
+    """Record one episode of the PettingZoo environment sector_cr."""
+    bs.traf.reset()
+    np.random.seed(seed)
+    random.seed(seed)
+    obs, info = env.reset(seed=seed)
+    attrs, left_out = env_attributes(env)
+    names = list(env.possible_agents)
+    rec.begin(bs.traf.id)
+    rng = np.random.default_rng(30_000 + seed)
+    row = lambda d: np.array([np.asarray(d[a], dtype=float) for a in names])
+    obs_records, info_records = [row(obs)], [info[names[0]]]
+    actions, rewards, term, trunc, end_update = [], [], [], [], []
+    while env.agents and len(actions) < max_decisions:
+        act = np.zeros((len(names), 2)) if policy == "zero" else rng.uniform(-1.0, 1.0, (len(names), 2))
+        obs, rew, ter, tru, info = env.step({a: act[i].copy() for i, a in enumerate(names)})
+        end_update.append(rec.update)
+        obs_records.append(row(obs))
+        info_records.append(info[names[0]])
+        actions.append(act)
+        rewards.append(row(rew))
+        term.append(row(ter).astype(bool))
+        trunc.append(row(tru).astype(bool))
+    arrays = rec.end()
+    if rec.new_ids:
+        raise RuntimeError(f"aircraft created after the reset: {sorted(rec.new_ids)}")
+    arrays.update(attrs)
+    arrays.update(pack(info_records, "info"))
+    arrays.update(
+        obs=np.array(obs_records), ids=np.array(rec.ids), actions=np.array(actions),
+        rewards=np.array(rewards), terminated=np.array(term), truncated=np.array(trunc),
+        decision_end_update=np.array(end_update))
+    meta = {"attributes_left_out": left_out, "constants": module_constants(env),
+            "agents": names, "max_decisions": max_decisions}
+    return arrays, meta
+
+
 def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True):
     if traf_reset:
         bs.traf.reset()
@@ -215,7 +272,10 @@ def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True):
     actions, rewards, term, trunc, end_update = [], [], [], [], []
     done = False
     while not done and len(actions) < max_decisions:
-        act = np.zeros(shape) if policy == "zero" else rng.uniform(-1.0, 1.0, shape)
+        if policy == "goal":
+            act = goal_action(bs, base, rng, shape)
+        else:
+            act = np.zeros(shape) if policy == "zero" else rng.uniform(-1.0, 1.0, shape)
         obs, rew, ter, tru, info = env.step(act.copy())
         end_update.append(rec.update)
         obs_records.append(obs)
@@ -296,30 +356,43 @@ def start_bluesky(ref):
 
 def work_env(name, args):
     bs = start_bluesky(args.ref)
-    import gymnasium as gym
-    import bluesky_gym
-    bluesky_gym.register_envs()
-    env = gym.make(ENV_IDS[name], disable_env_checker=True)
+    zoo = name in ZOO_ENVS
+    if zoo:
+        from bluesky_zoo.sector_cr.sector_cr import SectorCR
+        env = SectorCR()
+    else:
+        import gymnasium as gym
+        import bluesky_gym
+        bluesky_gym.register_envs()
+        env = gym.make(ENV_IDS[name], disable_env_checker=True)
     rec = UpdateRecorder(bs)
     ver = versions(args.ref)
     rows = []
     for seed in args.seeds:
         for policy in args.policies:
+            if policy == "goal" and (zoo or not hasattr(env.unwrapped, "wpt_lat")):
+                continue
             t0 = time.perf_counter()
-            arrays, meta = record_episode(bs, rec, env, seed, policy, args.max_decisions,
-                                          not args.no_traf_reset)
+            if zoo:
+                arrays, meta = record_zoo_episode(bs, rec, env, seed, policy,
+                                                  min(args.max_decisions, args.zoo_decisions))
+                meta.update(kind="zoo", env=name, seed=seed, policy=policy,
+                            traf_reset_before_episode=True, versions=ver)
+            else:
+                arrays, meta = record_episode(bs, rec, env, seed, policy, args.max_decisions,
+                                              not args.no_traf_reset)
+                meta.update(kind="gym", env=name, env_id=ENV_IDS[name], seed=seed, policy=policy,
+                            traf_reset_before_episode=not args.no_traf_reset, versions=ver)
             seconds = time.perf_counter() - t0
-            meta.update(kind="gym", env=name, env_id=ENV_IDS[name], seed=seed, policy=policy,
-                        traf_reset_before_episode=not args.no_traf_reset, versions=ver)
-            path = args.out / f"{name}_seed{seed}_{policy}.npz"
+            path = args.out / f"{args.prefix}{name}_seed{seed}_{policy}.npz"
             save(path, meta, arrays)
             dt = arrays["simdt"][1:]
             row = size_row(path)
             row.update(env=name, seed=seed, policy=policy, decisions=int(len(arrays["actions"])),
                        record_seconds=seconds,
                        simdt_min=float(dt.min()), simdt_max=float(dt.max()),
-                       terminated=bool(arrays["terminated"][-1]),
-                       truncated=bool(arrays["truncated"][-1]),
+                       terminated=bool(np.any(arrays["terminated"][-1])),
+                       truncated=bool(np.any(arrays["truncated"][-1])),
                        total_reward=float(arrays["rewards"].sum()))
             rows.append(row)
             print(f"{path.name:36s} {row['bytes'] / 1e6:6.2f} MB  {row['updates']:5d} updates  "
@@ -411,9 +484,14 @@ def main():
                     help="folder of the episode files")
     ap.add_argument("--golden", type=Path, default=REPO / "tests" / "golden",
                     help="folder of primitives2.npz and of the present golden files")
-    ap.add_argument("--envs", nargs="*", default=["sector_cr"], choices=list(ENV_IDS))
+    ap.add_argument("--envs", nargs="*", default=["sector_cr"],
+                    choices=list(ENV_IDS) + list(ZOO_ENVS))
+    ap.add_argument("--prefix", default="", help="start of each episode file name")
+    ap.add_argument("--zoo-decisions", type=int, default=60,
+                    help="decisions of one episode of sector_cr_ma (it has no time limit)")
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
-    ap.add_argument("--policies", nargs="+", default=["zero", "random"], choices=["zero", "random"])
+    ap.add_argument("--policies", nargs="+", default=["zero", "random"],
+                    choices=["zero", "random", "goal"])
     ap.add_argument("--max-decisions", type=int, default=10**9,
                     help="stop an episode after this number of decisions (for a smoke run)")
     ap.add_argument("--no-traf-reset", action="store_true",
@@ -436,7 +514,8 @@ def main():
     jobs = list(args.envs) + (["primitives2"] if args.primitives2 else [])
     base = [sys.executable, __file__, "--ref", str(args.ref), "--out", str(args.out),
             "--golden", str(args.golden), "--max-decisions", str(args.max_decisions),
-            "--seeds", *map(str, args.seeds), "--policies", *args.policies]
+            "--seeds", *map(str, args.seeds), "--policies", *args.policies,
+            "--prefix", args.prefix, "--zoo-decisions", str(args.zoo_decisions)]
     base += ["--no-traf-reset"] if args.no_traf_reset else []
     one_thread = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
     for name in args.envs:

@@ -2,23 +2,35 @@
 
 Only the parts that act at one constant altitude below 10,000 ft are here:
 speed limits, drag, maximum thrust, maximum acceleration and fuel flow.
-BlueSky computes these values one time per second, from the state before
+BlueSky computes these values one time per update, from the state before
 the kinematics step (``PerfOAP.update``, hook ``preupdate``).
+
+Two flight phases of OpenAP are here. The argument ``ground`` (a Python bool)
+selects the phase:
+
+- False: phase "unknown" (NA), level flight above 75 ft: en-route speed
+  limits, clean drag polar, thrust model of the flight.
+- True: phase "ground" (GD), an altitude of 75 ft or less: the speed is between
+  0 and ``vmaxic``, the drag polar is that of the take-off with the landing
+  gear, the thrust is the take-off thrust and the maximum acceleration is
+  2 m/s2. BlueSky Gym has environments that fly at 0 m, thus in this phase.
 
 Origin and license: drag and fuel flow are the formulas of OpenAP 2.5.0
 (GNU LGPL v3). The other parts are a port of BlueSky 1.1.1 (MIT License,
 Copyright (c) 2025 TU Delft, see ``LICENSE.MIT``).
 """
 
+import math
 from typing import NamedTuple
 
 import jax.numpy as jnp
 
 from . import aero
 from .constants import (
-    A320_CD0_CLEAN, A320_ENGNUM, A320_ENGTHRMAX, A320_FF_COEFF_A, A320_FF_COEFF_B,
-    A320_FF_COEFF_C, A320_K_CLEAN, A320_MASS, A320_MMO, A320_SREF, A320_VMAX_CAS,
-    A320_VMIN_CAS, AXMAX_MIN, FT, G0)
+    A320_CD0_CLEAN, A320_CD0_TO, A320_DELTA_CD_GEAR, A320_ENGBPR, A320_ENGNUM, A320_ENGTHRMAX,
+    A320_FF_COEFF_A, A320_FF_COEFF_B, A320_FF_COEFF_C, A320_K_CLEAN, A320_K_TO, A320_MASS,
+    A320_MMO, A320_SREF, A320_VMAX_CAS, A320_VMAXIC, A320_VMIN_CAS, AXMAX_GROUND, AXMAX_MIN, FT,
+    G0, P0)
 
 
 class PerfParams(NamedTuple):
@@ -36,6 +48,11 @@ class PerfParams(NamedTuple):
     vmin_cas: float = A320_VMIN_CAS    # m/s
     vmax_cas: float = A320_VMAX_CAS    # m/s
     mmo: float = A320_MMO
+    engbpr: float = A320_ENGBPR        # bypass ratio of the engine
+    vmaxic: float = A320_VMAXIC        # m/s CAS, maximum speed on the ground
+    cd0_to: float = A320_CD0_TO        # drag polar of the take-off
+    k_to: float = A320_K_TO
+    delta_cd_gear: float = A320_DELTA_CD_GEAR
 
 
 A320 = PerfParams()
@@ -64,12 +81,38 @@ def limit_tas(intent_tas, h, vmin_cas=A320_VMIN_CAS, vmax_cas=A320_VMAX_CAS, mmo
     return jnp.where(aero.vtas2mach(allow_tas, h) > mmo, aero.vmach2tas(mmo, h), allow_tas)
 
 
-def drag(tas, h, params=A320):
-    """Drag [N] in level flight, clean configuration."""
+def cas_limits(params=A320, ground=False):
+    """Give the lowest and the highest calibrated airspeed [m/s] of the flight phase."""
+    return (0.0, params.vmaxic) if ground else (params.vmin_cas, params.vmax_cas)
+
+
+def drag(tas, h, params=A320, ground=False):
+    """Drag [N] in level flight. Clean configuration, or take-off with gear on the ground."""
+    cd0, k = ((params.cd0_to + params.delta_cd_gear, params.k_to) if ground
+              else (params.cd0, params.k))
     _, rho, _ = aero.vatmos(h)
     rhovs = 0.5 * rho * tas ** 2 * params.sref
     cl = params.mass * G0 / rhovs
-    return rhovs * (params.cd0 + params.k * cl ** 2)
+    return rhovs * (cd0 + k * cl ** 2)
+
+
+def takeoff_thrust_ratio(tas, h, bpr):
+    """Maximum thrust on the ground divided by the maximum static thrust.
+
+    Mirror of ``thrust.tr_takeoff`` of BlueSky. bpr: bypass ratio of the engine.
+    """
+    g0 = 0.0606 * bpr + 0.6337
+    sqrt = math.sqrt if isinstance(bpr, (int, float)) else jnp.sqrt   # a Python number stays one
+    mach = aero.vtas2mach(tas, h)
+    p, _, _ = aero.vatmos(h)
+    pp = p / P0
+    # a power with a float exponent: the same function as NumPy uses for ``** 3``
+    a = -0.4327 * pp ** 2 + 1.3855 * pp + 0.0472
+    z = 0.9106 * pp ** 3.0 - 1.7736 * pp ** 2 + 1.8697 * pp
+    x = 0.1377 * pp ** 3.0 - 0.4374 * pp ** 2 + 1.3003 * pp
+    return (a
+            - 0.377 * (1 + bpr) / sqrt((1 + 0.82 * bpr) * g0) * z * mach
+            + (0.23 + 0.19 * sqrt(bpr)) * x * mach ** 2)
 
 
 def max_thrust_ratio(tas, h, thr0):
@@ -96,18 +139,20 @@ def max_thrust_ratio(tas, h, thr0):
     return ratio * f35 / thr0
 
 
-def update(tas, ax, h, params=A320):
-    """Give the performance values of one second.
+def update(tas, ax, h, params=A320, ground=False):
+    """Give the performance values of one update.
 
-    ``tas`` and ``ax`` are the values before the kinematics step of this second.
+    ``tas`` and ``ax`` are the values before the kinematics step of this update.
     Mirror of ``PerfOAP.update`` and ``PerfOAP.calc_axmax``.
     """
     thr0 = params.engnum * params.engthrmax
-    d = drag(tas, h, params)
-    max_thrust = max_thrust_ratio(tas, h, thr0) * params.engnum * params.engthrmax
+    d = drag(tas, h, params, ground)
+    ratio = (takeoff_thrust_ratio(tas, h, params.engbpr) if ground
+             else max_thrust_ratio(tas, h, thr0))
+    max_thrust = ratio * params.engnum * params.engthrmax
     thrust = d + params.mass * ax
     tr = thrust / (params.engnum * params.engthrmax)
     fuelflow = params.engnum * (params.ff_a * tr ** 2 + params.ff_b * tr + params.ff_c)
-    axmax = (max_thrust - d) / params.mass
+    axmax = jnp.full_like(d, AXMAX_GROUND) if ground else (max_thrust - d) / params.mass
     axmax = jnp.where(axmax < AXMAX_MIN, AXMAX_MIN, axmax)
     return Perf(d, max_thrust, thrust, fuelflow, axmax)

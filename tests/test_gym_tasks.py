@@ -1,0 +1,305 @@
+"""The BlueSky Gym tasks of group A against recorded BlueSky episodes (plan step P3).
+
+Tasks: plan_waypoint, static_obstacle, sector_cr (single agent), sector_cr (multi
+agent, PettingZoo) and horizontal_cr. Records: ``tests/golden/gym_*.npz``
+(``scripts/record_golden_gym.py``), 35 episodes with one state per simulator update.
+
+- Scenario: the generator with the seed of the record gives the recorded scenario, same bits.
+- Flight in plain JAX: the state and the performance values of each update have the same bits
+  as BlueSky. In the default run: one episode per task, the first ``EAGER_UPDATES`` updates.
+  All updates of all episodes: marked ``slow``.
+- Flight and decisions with ``jit``: equal end flags, equal integer values, and float values
+  inside the limits below.
+- The Gymnasium and PettingZoo wrappers give the recorded episode, with the keys of the reference.
+
+Limits: about 10 times the largest value measured on the laptop CPU
+(``scripts/measure_gym_tasks.py``, ``results/gym_tasks_laptop_cpu_2026-12-26_p3.json``).
+On a GPU a float difference below ``backend.GPU_LIMIT`` passes (``backend.at_least``). End flags,
+counts and the scenario of the generator (NumPy) stay exact. Not run on a GPU yet.
+"""
+import jax
+import numpy as np
+import pytest
+
+import gym_cases
+import gym_replay
+from backend import at_least
+from hijax_bluesky.tasks import gen, sector_cr
+
+FILES = gym_cases.FILES
+FAST = [f"{env}_seed0_random" for env in gym_cases.ENVS]      # plain JAX flight in the default run
+EAGER_UPDATES = 300
+
+# Largest permitted difference to BlueSky with ``jit``, per value. A key that is not here must be 0.
+# These limits wait for the approval of the user (2026-12-26).
+FLIGHT_LIMIT = {
+    "plan_waypoint": {"lat": 8e-13, "lon": 2e-13, "hdg": 5e-12, "ap_trk": 5e-12, "tgt_hdg": 5e-12,
+                      "drag": 8e-11, "max_thrust": 3e-10, "thrust": 2e-10, "fuelflow": 2e-15},
+    "static_obstacle": {"reset_hdg": 2e-13, "reset_ap_trk": 2e-13, "lat": 8e-14, "lon": 3e-13,
+                        "hdg": 3e-11, "tas": 4e-11, "cas": 4e-11, "ax": 4e-13, "selspd": 4e-11,
+                        "ap_trk": 3e-11, "distflown": 3e-09, "ap_tas": 4e-11, "tgt_hdg": 3e-11,
+                        "tgt_tas": 4e-11, "drag": 2e-08, "max_thrust": 2e-08, "thrust": 3e-08,
+                        "fuelflow": 3e-13, "axmax": 4e-13},
+    "sector_cr": {"lat": 8e-14, "lon": 3e-14, "hdg": 7e-12, "tas": 4e-11, "cas": 4e-11, "ax": 4e-13,
+                  "selspd": 4e-11, "ap_trk": 7e-12, "distflown": 2e-09, "ap_tas": 4e-11,
+                  "tgt_hdg": 7e-12, "tgt_tas": 4e-11, "drag": 2e-08, "max_thrust": 2e-08,
+                  "thrust": 3e-08, "fuelflow": 3e-13, "axmax": 4e-13},
+    "sector_cr_ma": {"lat": 8e-14, "lon": 8e-14, "hdg": 2e-11, "tas": 7e-11, "cas": 7e-11, "ax": 6e-13,
+                     "selspd": 6e-11, "ap_trk": 2e-11, "distflown": 8e-09, "ap_tas": 6e-11,
+                     "tgt_hdg": 2e-11, "tgt_tas": 7e-11, "drag": 2e-08, "max_thrust": 3e-08,
+                     "thrust": 5e-08, "fuelflow": 5e-13, "axmax": 6e-13},
+    "horizontal_cr": {"lat": 8e-13, "lon": 9e-14, "hdg": 3e-12, "ap_trk": 3e-12, "distflown": 3e-12,
+                      "tgt_hdg": 3e-12, "drag": 8e-11, "max_thrust": 3e-10, "thrust": 2e-10,
+                      "fuelflow": 3e-15},
+}
+STEP_LIMIT = {
+    "plan_waypoint": {"obs_cos_drift": 4e-12, "obs_sin_drift": 3e-12, "obs_waypoint_distance": 2e-12,
+                      "end_lat": 8e-13, "end_lon": 2e-13, "end_hdg": 5e-12, "end_ap_trk": 5e-12},
+    "static_obstacle": {"obs_cos_drift": 4e-13, "obs_sin_drift": 3e-13, "obs_waypoint_distance": 7e-14,
+                        "obs_obstacle_distance": 1e-13, "obs_obstacle_cos_bearing": 5e-13,
+                        "obs_obstacle_sin_bearing": 5e-13, "obs_obstacle_radius": 2e-15,
+                        "info_average_drift": 2e-13, "reward": 4e-15, "total_reward": 1e-13,
+                        "end_lat": 8e-14, "end_lon": 3e-13, "end_hdg": 3e-11, "end_tas": 4e-11,
+                        "end_cas": 4e-11, "end_selspd": 4e-11, "end_ap_trk": 3e-11,
+                        "end_distflown": 3e-09},
+    "sector_cr": {"obs_cos_drift": 4e-12, "obs_sin_drift": 2e-12, "obs_airspeed": 6e-12,
+                  "obs_x_r": 9e-15, "obs_y_r": 8e-15, "obs_vx_r": 4e-13, "obs_vy_r": 2e-13,
+                  "obs_cos_track": 4e-12, "obs_sin_track": 4e-12, "obs_intruder_distance": 2e-14,
+                  "info_average_drift": 7e-14, "reward": 4e-13, "total_reward": 5e-13,
+                  "end_lat": 8e-14, "end_lon": 3e-14, "end_hdg": 7e-12, "end_tas": 4e-11,
+                  "end_cas": 4e-11, "end_selspd": 4e-11, "end_ap_trk": 7e-12, "end_distflown": 2e-09},
+    "sector_cr_ma": {"obs": 2e-11, "info_total_reward": 2e-12, "info_average_drift": 7e-15,
+                     "reward": 3e-14, "end_lat": 8e-14, "end_lon": 8e-14, "end_hdg": 2e-11,
+                     "end_tas": 7e-11, "end_cas": 6e-11, "end_ax": 6e-13, "end_selspd": 6e-11,
+                     "end_ap_trk": 2e-11, "end_distflown": 8e-09},
+    "horizontal_cr": {"obs_x_r": 2e-13, "obs_y_r": 2e-13, "obs_vx_r": 4e-14, "obs_vy_r": 4e-14,
+                      "obs_cos_track": 4e-12, "obs_sin_track": 3e-14, "obs_intruder_distance": 2e-13,
+                      "obs_cos_drift": 3e-13, "obs_sin_drift": 3e-13, "obs_waypoint_distance": 5e-13,
+                      "info_average_drift": 4e-14, "reward": 3e-14, "total_reward": 2e-12,
+                      "end_lat": 8e-13, "end_lon": 9e-14, "end_hdg": 3e-12, "end_ap_trk": 3e-12},
+}
+COUNTS = ("updates", "decisions", "ended", "terminated", "truncated")
+
+
+@pytest.fixture(scope="module")
+def case():
+    cache = {}
+
+    def get(name):
+        if name not in cache:
+            cache[name] = gym_cases.Case(name)
+        return cache[name]
+    return get
+
+
+def over(values, limits, exact=False):
+    """Give the values that are above their limit (no limit: 0).
+
+    exact: False uses the GPU rule of ``backend.at_least``. True demands the limit on each backend.
+    """
+    limit = (lambda k: limits.get(k, 0.0)) if exact else (lambda k: at_least(limits.get(k, 0.0)))
+    return {k: v for k, v in values.items() if k not in COUNTS and v > limit(k)}
+
+
+def test_the_records_are_complete():
+    assert len(FILES) == 35
+    assert {gym_cases.env_of(f) for f in FILES} == set(gym_cases.ENVS)
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_generator_gives_the_scenario_of_bluesky(case, name):
+    assert over(case(name).scenario_differences(), {}, exact=True) == {}      # NumPy only
+
+
+@pytest.mark.parametrize("name", FAST)
+def test_flight_in_plain_jax_has_the_bits_of_bluesky(case, name):
+    out = case(name).flight(False, EAGER_UPDATES)
+    assert out["updates"] >= min(EAGER_UPDATES, len(case(name).d["simt"]) - 1)
+    assert over(out, {}) == {}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", FILES)
+def test_flight_in_plain_jax_has_the_bits_of_bluesky_all_updates(case, name):
+    out = case(name).flight(False)
+    assert out["updates"] == len(case(name).d["simt"]) - 1
+    assert over(out, {}) == {}
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_flight_with_jit_is_inside_the_limits(case, name):
+    c = case(name)
+    out = c.flight(True)
+    assert out["updates"] == len(c.d["simt"]) - 1
+    assert over(out, FLIGHT_LIMIT[c.env]) == {}
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_decisions_with_jit_are_those_of_bluesky(case, name):
+    c = case(name)
+    out = c.steps()
+    assert out["terminated"] == 0 and out["truncated"] == 0
+    assert out["decisions"] == len(c.d["rewards"])
+    assert over(out, STEP_LIMIT[c.env]) == {}
+
+
+def test_the_records_have_each_episode_end():
+    """The records hold each way in which an episode of these tasks ends."""
+    last = lambda name, key: gym_replay.load(name)[0][key][-1]
+    assert last("plan_waypoint_seed0_goal", "terminated") and last("plan_waypoint_seed0_goal", "info_waypoints_completed") == 5
+    assert last("plan_waypoint_seed0_zero", "truncated")
+    assert last("static_obstacle_seed7_zero", "info_waypoint_reached") == 1
+    assert last("static_obstacle_seed0_zero", "info_crashed") == 1
+    assert len(gym_replay.load("static_obstacle_seed5_zero")[0]["rewards"]) == 1       # starts inside an area
+    assert last("static_obstacle_seed0_random", "truncated")
+    assert last("sector_cr_seed0_zero", "truncated") and len(gym_replay.load("sector_cr_seed0_zero")[0]["rewards"]) < 200
+    assert np.all(last("sector_cr_ma_seed0_zero", "truncated"))
+    assert not np.any(last("sector_cr_ma_seed0_random", "truncated"))
+    assert last("horizontal_cr_seed0_zero", "terminated") and last("horizontal_cr_seed1_random", "truncated")
+
+
+def test_ground_phase_of_the_records():
+    """At 0 m BlueSky flies in the phase "ground": speed limit 89 m/s CAS, acceleration 2 m/s2."""
+    for name in ("plan_waypoint_seed0_zero", "horizontal_cr_seed0_zero"):
+        d, _ = gym_replay.load(name)
+        assert np.all(d["alt"] == 0.0) and np.all(d["phase"][1:] == 1)       # 1 = GD
+        assert np.all(d["vmax"][1:] == 89.0) and np.all(d["vmin"][1:] == 0.0) and np.all(d["axmax"][1:] == 2.0)
+        assert d["cas"][0, 0] == 150.0 and d["cas"][-1, 0] == pytest.approx(89.0, abs=1e-9)
+    d, _ = gym_replay.load("horizontal_cr_seed0_zero")
+    assert np.all(d["simdt"][1:] == 5.0)
+
+
+def test_kwikpos_has_the_bits_of_bluesky(golden):
+    prim = golden("primitives2.npz")
+    lat, lon = gen.kwikpos(prim["pos_lat"], prim["pos_lon"], prim["pos_qdr"], prim["pos_dist_nm"])
+    assert np.array_equal(lat, prim["pos_lat2"]) and np.array_equal(lon, prim["pos_lon2"])
+
+
+def test_generators_take_a_seed_and_a_generator(case):
+    for env in gym_cases.ENVS:
+        task = case(f"{env}_seed0_zero").task
+        a, b = task.generate(3), task.generate(np.random.RandomState(3))
+        assert all(np.array_equal(x, y) for x, y in zip(a, b))
+        c, d = task.generate(np.random.default_rng(3)), task.generate(np.random.default_rng(3))
+        assert all(np.array_equal(x, y) for x, y in zip(c, d))
+        assert not all(np.array_equal(x, y) for x, y in zip(a, c))
+        pool = task.make_pool(3, np.random.default_rng(0))
+        assert all(leaf.shape[0] == 3 for leaf in jax.tree.leaves(pool))
+
+
+def test_sector_cr_raises_above_the_aircraft_maximum():
+    assert int(sector_cr.SectorCRTask().generate(0).n_ac) == 11
+    with pytest.raises(ValueError, match="11 aircraft"):
+        sector_cr.SectorCRTask(max_aircraft=10).generate(0)
+    with pytest.raises(ValueError, match="vertices"):
+        sector_cr.SectorCRTask(max_vertices=4).generate(0)
+
+
+# --------------------------------------------------------------------------
+# wrappers
+# --------------------------------------------------------------------------
+gymnasium = pytest.importorskip("gymnasium")
+pytest.importorskip("pettingzoo")
+
+from pettingzoo.test import parallel_api_test  # noqa: E402
+
+from hijax_bluesky.extras.gymnasium_env import TaskEnv  # noqa: E402
+from hijax_bluesky.extras.vector_env import TaskVectorEnv  # noqa: E402
+from hijax_bluesky.extras.zoo import TaskParallelEnv  # noqa: E402
+
+# The largest observation limit of STEP_LIMIT; the checks per value are above.
+WRAPPER_LIMIT = at_least(2e-11)
+
+
+def record_keys(d, prefix):
+    return [k[len(prefix):] for k in d if k.startswith(prefix)]
+
+
+@pytest.mark.parametrize("env", [e for e in gym_cases.ENVS if e != "sector_cr_ma"])
+def test_gymnasium_wrapper_gives_the_recorded_episode(case, env):
+    c = case(f"{env}_seed0_random")
+    d = c.d
+    wrapped = TaskEnv(c.task)
+    wrapped._new_scenario = lambda: c.scenario
+    assert wrapped.action_space.shape == d["actions"].shape[1:]
+    assert np.array_equal(wrapped.action_space.low, c.meta["action_low"])
+    obs, info = wrapped.reset(seed=0)
+    assert list(obs) == record_keys(d, "obs_") and list(info) == record_keys(d, "info_")
+    assert wrapped.observation_space.contains(obs)
+    for k, action in enumerate(d["actions"]):
+        for key in obs:
+            assert obs[key].shape == d[f"obs_{key}"][k].shape
+            assert np.allclose(obs[key], d[f"obs_{key}"][k], rtol=0, atol=WRAPPER_LIMIT), (k, key)
+        obs, reward, terminated, truncated, info = wrapped.step(action)
+        assert type(reward) is float and type(terminated) is bool and type(truncated) is bool
+        assert abs(reward - d["rewards"][k]) <= WRAPPER_LIMIT
+        assert terminated == d["terminated"][k] and truncated == d["truncated"][k], k
+        for key in info:
+            assert np.allclose(info[key], d[f"info_{key}"][k + 1], rtol=0, atol=WRAPPER_LIMIT, equal_nan=True), (k, key)
+    assert terminated or truncated
+
+
+def test_pettingzoo_wrapper_gives_the_recorded_episode(case):
+    c = case("sector_cr_ma_seed0_zero")
+    d = c.d
+    env = TaskParallelEnv(c.task)
+    env._new_scenario = lambda: c.scenario
+    assert env.possible_agents == c.meta["agents"]
+    assert env.observation_space("KL001").shape == (24,) and env.action_space("KL001").shape == (2,)
+    obs, info = env.reset(seed=0)
+    for k, action in enumerate(d["actions"]):
+        for i, a in enumerate(env.possible_agents):
+            assert obs[a].shape == (24,) and np.allclose(obs[a], d["obs"][k, i], rtol=0, atol=WRAPPER_LIMIT)
+        assert env.agents == env.possible_agents
+        obs, rewards, terminations, truncations, info = env.step(
+            {a: action[i] for i, a in enumerate(env.possible_agents)})
+        for i, a in enumerate(env.possible_agents):
+            assert abs(rewards[a] - d["rewards"][k, i]) <= WRAPPER_LIMIT
+            assert terminations[a] == d["terminated"][k, i] and truncations[a] == d["truncated"][k, i]
+            assert list(info[a]) == record_keys(d, "info_")
+            for key in info[a]:        # the info of the reference is the same for each agent
+                assert abs(info[a][key] - d[f"info_{key}"][k + 1]) <= WRAPPER_LIMIT
+    assert env.agents == [] and all(truncations.values())
+
+
+def test_pettingzoo_api_of_sector_cr():
+    parallel_api_test(TaskParallelEnv(sector_cr.SectorCRZooTask(n_agents=4, max_steps=40)), num_cycles=120)
+
+
+@pytest.mark.parametrize("env", [e for e in gym_cases.ENVS if e != "sector_cr_ma"])
+def test_vector_env_runs_the_task_with_resets(case, env):
+    """The batch with auto-reset gives valid observations, and each episode ends inside the step limit."""
+    task = case(f"{env}_seed0_zero").task
+    venv = TaskVectorEnv(task, 3, n_scenarios=4, pool_seed=1)
+    obs, info = venv.reset(seed=2)
+    assert venv.observation_space.contains(obs)
+    shape = tuple(task.action_spec[2])
+    ended = np.zeros(3, int)
+    for _ in range(task.max_steps + 1):
+        obs, reward, terminated, truncated, info = venv.step(np.zeros((3,) + shape))
+        assert venv.observation_space.contains(obs) and np.all(np.isfinite(reward))
+        ended += terminated | truncated
+    assert np.all(ended >= 1)
+
+
+def test_sb3_wrappers_run_the_tasks(case):
+    pytest.importorskip("stable_baselines3")
+    from hijax_bluesky.extras.sb3_env import TaskSB3VecEnv, TaskZooSB3VecEnv
+
+    task = sector_cr.SectorCRZooTask(n_agents=4, max_steps=6)
+    venv = TaskZooSB3VecEnv(task, 2, n_scenarios=3, flatten=False)
+    assert venv.observation_space.shape == (24,) and venv.num_envs == 8
+    obs = venv.reset()
+    done_seen = 0
+    for _ in range(13):
+        obs, reward, done, infos = venv.step(np.zeros((8, 2)))
+        assert obs.shape == (8, 24) and np.all(np.isfinite(obs)) and reward.shape == (8,)
+        done_seen += int(done.sum())
+    assert done_seen == 16                                   # 2 ends of 2 episodes of 4 agents
+
+    single = case("plan_waypoint_seed0_zero").task
+    venv = TaskSB3VecEnv(TaskVectorEnv(single, 2, n_scenarios=3), flatten=True)
+    obs = venv.reset()
+    assert obs.shape == (2, 20)
+    obs, reward, done, infos = venv.step(np.zeros((2, 1)))
+    assert obs.shape == (2, 20) and np.all(np.isfinite(obs))

@@ -4,8 +4,10 @@ A simulator in JAX for the BlueSky competition task (single agent and multi agen
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
 **Status (2026-12-26): the port of the competition task is complete (2026-12-03). The port of the
-other BlueSky Gym environments started: the task interface and the wrappers for each task exist
-(see "Tasks"); no other environment is ported.** The simulator (multi agent, and single agent
+other BlueSky Gym environments is in progress: plan_waypoint, static_obstacle, sector_cr (single
+agent and multi agent) and horizontal_cr are ported as tasks (see "Tasks"). merge, descent and
+vertical_cr are not ported. The names `register_envs()` and the ids of BlueSky Gym do not exist
+here yet.** The simulator (multi agent, and single agent
 with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
 batched environment with observation and reward exist. Checked against BlueSky in float64 on
 a CPU and on a GPU. License: GNU LGPL v3 (see "License").
@@ -30,15 +32,17 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   - `extras/zoo.py`, `extras/gymnasium_env.py`: wrappers with the interface of the reference
     environments, for tests and small experiments.
 - **Tasks:** a task (`tasks/base.py`) is one environment as a scenario generator in NumPy and
-  pure JAX functions with fixed array sizes. The wrappers work with each task. Today there is
-  one task, the competition (`tasks/competition.py`). See "Tasks".
+  pure JAX functions with fixed array sizes. The wrappers work with each task. Tasks today: the
+  competition, plan_waypoint, static_obstacle, sector_cr (single agent, multi agent) and
+  horizontal_cr. See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 240 pass on a laptop CPU (`uv run pytest`, 2026-12-26, log in
-  `results/tests_laptop_cpu_2026-12-26_p2.txt`). 216 of them passed on a GPU on 2026-12-03, with
+- **Tests:** 370 pass on a laptop CPU (`uv run pytest`, 2026-12-26, 494 s, log in
+  `results/tests_laptop_cpu_2026-12-26_p3.txt`). 216 of them passed on a GPU on 2026-12-03, with
   the code of that date. Not run on a GPU: the 10 tests of the vector and SB3 classes and the
-  14 tests added on 2026-12-26 (12 of them for the tasks and the parameters).
-  19 slow replays are not in the default run (`uv run pytest -m "slow or not slow"`).
+  144 tests added on 2026-12-26 (127 of them for the five BlueSky Gym tasks).
+  54 slow replays are not in the default run (`uv run pytest -m "slow or not slow"`); the 35 new
+  ones were not run as tests (the same replay ran in `scripts/measure_gym_tasks.py`).
   BlueSky is not necessary.
 
 ## Scope
@@ -132,19 +136,56 @@ scenarios). Five wrappers work with each task:
 | `TaskParallelEnv` (`extras/zoo.py`) | `pettingzoo.ParallelEnv` | multi agent |
 | `TaskZooSB3VecEnv` (`extras/sb3_env.py`) | Stable-Baselines3 `VecEnv`, one row per agent | multi agent |
 
+The BlueSky Gym tasks (2026-12-26). Each one is a frozen dataclass; give it to a wrapper, for
+example `TaskEnv(PlanWaypointTask())` or `TaskParallelEnv(SectorCRZooTask(n_agents=10))`:
+
+| Task (module in `tasks/`) | Reference environment | Aircraft rows | One decision | Altitude |
+|---|---|---|---|---|
+| `PlanWaypointTask` (`plan_waypoint.py`) | `PlanWaypointEnv-v0` | 1 | 10 updates of 1 s | 0 m, phase "ground" |
+| `StaticObstacleTask` (`static_obstacle.py`) | `StaticObstacleEnv-v0` | 1 | up to 10 updates of 1 s | 350 m |
+| `SectorCRTask` (`sector_cr.py`) | `SectorCREnv-v0` | 32 (5 to 32 real aircraft) | 5 updates of 1 s | 350 m |
+| `SectorCRZooTask` (`sector_cr.py`) | `bluesky_zoo/sector_cr` (PettingZoo) | `n_agents` (default 10) | 5 updates of 1 s | 350 m |
+| `HorizontalCRTask` (`horizontal_cr.py`) | `HorizontalCREnv-v0` | 6 | 10 updates of 5 s | 0 m, phase "ground" |
+
+Checked against 35 recorded BlueSky episodes (`tests/golden/gym_*.npz`, 40,707 simulator updates
+in all, 2,340 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop_cpu_2026-12-26_p3.json`):
+
+- Scenario: `task.generate(seed)` gives the scenario of the reference environment after
+  `np.random.seed(seed)`, same bits, 35 of 35. (BlueSky takes one random number of the global
+  NumPy generator at each aircraft creation; the generators take it too.)
+- Flight in plain JAX (no `jit`): position, heading, speeds, targets and performance values of
+  each update have the same bits as BlueSky, in all updates of the 35 episodes.
+- With `jit`: all end flags and all integer values are equal. Largest float differences:
+  position 7.8e-14 deg, heading 2.8e-12 deg, TAS 6.2e-12 m/s, distance flown 7.9e-10 m,
+  observation 1.0e-12, reward 3.4e-14.
+- The observation in plain JAX is not bit-identical (largest difference 3.5e-15): BlueSky
+  computes its bearings with a compiled function. The reward in plain JAX has the same bits in
+  the four single-agent tasks; in the multi-agent sector_cr it differs by 4.4e-16 at most.
+
+The tasks copy the reference, also where it is unusual (text at the top of each module):
+plan_waypoint and horizontal_cr fly at 0 m, where BlueSky limits the speed to 89 m/s;
+static_obstacle gives the reward of the last update of a decision only; the multi-agent
+sector_cr has no time limit. They have the step limit of the registered environment (Gymnasium
+`TimeLimit`) as `max_steps`. Different to the reference: `average_drift` is a sum divided by a
+count; plan_waypoint starts each episode with a new aircraft; the single-agent sector_cr has
+at most `max_aircraft` (32) aircraft and raises an error for a scenario with more.
+
 The competition classes (`CompetitionEnv`, `CompetitionZooEnv`, `CompetitionVectorEnv`,
 `CompetitionSB3VecEnv`, `CompetitionZooSB3VecEnv`) are these wrappers with the competition task
 (`tasks/competition.py`) and the argument names of the reference environments. Wrappers with
 equal tasks use the same compiled functions. Limits of this version:
 
-- The competition is the only task. `tests/toy_task.py` is a second, small task for the tests
-  of the wrappers; it is not an environment of BlueSky Gym.
-- An observation is a dict of arrays. An observation as one flat array is not in the wrappers.
-- The flight model is level flight between 75 ft and 10,000 ft (limits not included). Another
-  `altitude` is an error. The aircraft state holds the altitude, the vertical speed and their
+- `tests/toy_task.py` is a small task for the tests of the wrappers; it is not an environment of
+  BlueSky Gym.
+- An observation is a dict of arrays. A task with `flat_obs = True` (sector_cr multi agent) gives
+  one flat array per agent.
+- The flight model is level flight. The competition task flies between 75 ft and 10,000 ft
+  (limits not included); another `altitude` is an error there. `kinematics.substep(ground=True)`
+  is the flight phase "ground" of OpenAP (an altitude of 75 ft or less; plan_waypoint and
+  horizontal_cr fly at 0 m). The aircraft state holds the altitude, the vertical speed and their
   selected values, but an update does not change them.
-- `EnvParams.dt` is the simulated time of one simulator update (default 1 s). The golden data
-  check 1 s only.
+- The simulated time of one simulator update is a parameter (`EnvParams.dt`, `dt` of a task). The
+  golden data check 1 s, and 5 s for horizontal_cr.
 - Array sizes of the competition task: 16 sector vertices, 16 vertices per area, 4 route
   waypoints. A scenario that needs more gets larger arrays and JAX compiles one more time. In
   2000 generated scenarios per mode, 0.75 % (mode "competition") and 0.85 % (mode "paper")

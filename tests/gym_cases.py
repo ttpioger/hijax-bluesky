@@ -1,0 +1,84 @@
+"""The recorded BlueSky Gym episodes and the task of each one.
+
+``case(name)`` gives the task, the record, the scenario of the generator (with
+the seed of the record) and the scenario that the record holds.
+"""
+
+import numpy as np
+
+import gym_replay as replay
+from hijax_bluesky.tasks import sector_cr
+from hijax_bluesky.tasks.horizontal_cr import HorizontalCRTask
+from hijax_bluesky.tasks.plan_waypoint import PlanWaypointTask
+from hijax_bluesky.tasks.static_obstacle import StaticObstacleTask
+
+ENVS = ("plan_waypoint", "static_obstacle", "sector_cr_ma", "sector_cr", "horizontal_cr")
+FILES = sorted(p.stem[4:] for p in replay.GOLDEN.glob("gym_*.npz"))
+
+
+def env_of(name):
+    return next(env for env in ENVS if name.startswith(env + "_seed"))
+
+
+class Case:
+    def __init__(self, name):
+        self.name, self.env = name, env_of(name)
+        self.d, self.meta = replay.load(name)
+        d = self.d
+        self.n = d["lat"].shape[1]                       # aircraft of the record
+        start = [(d["lat"][0, i], d["lon"][0, i]) for i in range(self.n)]
+        if self.env == "plan_waypoint":
+            self.task = PlanWaypointTask()
+            self.recorded = self.task.scenario(d["env_wpt_lat"], d["env_wpt_lon"])
+        elif self.env == "static_obstacle":
+            self.task = StaticObstacleTask()
+            k = d["env_obstacle_vertices_n"].astype(int)
+            self.recorded = self.task.scenario(
+                d["env_wpt_lat"], d["env_wpt_lon"], d["env_obstacle_centre_lat"],
+                d["env_obstacle_centre_lon"], d["env_obstacle_radius"],
+                [d["env_obstacle_vertices"][i, :k[i]] for i in range(len(k))])
+        elif self.env == "horizontal_cr":
+            self.task = HorizontalCRTask()
+            # the record has no scenario arrays of the intruders: their start state is row 0
+            self.recorded = {"lat": d["lat"][0], "lon": d["lon"][0], "hdg": d["hdg"][0],
+                             "cas": d["cas"][0], "wpt_lat": d["env_wpt_lat"], "wpt_lon": d["env_wpt_lon"]}
+        elif self.env == "sector_cr":
+            self.task = sector_cr.SectorCRTask()
+            self.recorded = sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
+                                                      self.task.max_aircraft, self.task.max_vertices)
+        else:
+            self.task = sector_cr.SectorCRZooTask(n_agents=self.n)
+            self.recorded = sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
+                                                      self.n, self.task.max_vertices)
+        self.scenario = self.task.generate(self.meta["seed"])
+        self.multi = self.env == "sector_cr_ma"
+
+    def action_rows(self):
+        if self.multi:
+            return lambda k: np.asarray(self.d["actions"][k], dtype=float)
+        return replay.agent_actions(self.d, self.task.n_slots)
+
+    def scenario_differences(self):
+        """Give the largest difference per scenario array: the generator against the record."""
+        rec = self.recorded if isinstance(self.recorded, dict) else self.recorded._asdict()
+        return {f: replay.worst(getattr(self.scenario, f), rec[f]) for f in rec}
+
+    def flight(self, compiled, max_updates=None):
+        return replay.flight(self.task, self.scenario, self.d, self.n, self.action_rows(),
+                             compiled=compiled, max_updates=max_updates)
+
+    def steps(self, compiled=True):
+        if self.multi:
+            return replay.decisions_zoo(self.task, self.scenario, self.d, compiled=compiled)
+        return replay.decisions(self.task, self.scenario, self.d, self.action_rows(), compiled=compiled,
+                                state_rows=self.n)
+
+
+def measure(name, eager_updates=None, eager_steps=False):
+    c = Case(name)
+    out = {"env": c.env, "scenario": c.scenario_differences(),
+           "flight_eager": c.flight(False, eager_updates), "flight_jit": c.flight(True),
+           "steps_jit": c.steps()}
+    if eager_steps:
+        out["steps_eager"] = c.steps(compiled=False)
+    return out

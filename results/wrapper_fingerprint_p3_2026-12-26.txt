@@ -1,0 +1,17 @@
+A: source /tmp/claude-1000/s/769537870960/scratchpad/old/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+B: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+batch_ma reset   arrays in both files:     52   not the same bits: 0
+batch_ma step    arrays in both files:   3270   not the same bits: 0
+batch_sa reset   arrays in both files:     52   not the same bits: 0
+batch_sa step    arrays in both files:   3270   not the same bits: 0
+gym reset        arrays in both files:     56   not the same bits: 0
+gym step         arrays in both files:   1240   not the same bits: 0
+sb3_ma reset     arrays in both files:      2   not the same bits: 0
+sb3_ma step      arrays in both files:    310   not the same bits: 0
+sb3_sa reset     arrays in both files:     19   not the same bits: 0
+sb3_sa step      arrays in both files:    746   not the same bits: 0
+vector reset     arrays in both files:     56   not the same bits: 0
+vector step      arrays in both files:   1027   not the same bits: 0
+zoo reset        arrays in both files:    560   not the same bits: 0
+zoo step         arrays in both files:  12400   not the same bits: 0
+total: 23060 arrays in both files, 0 not the same bits, largest absolute difference 0.000e+00

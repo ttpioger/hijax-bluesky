@@ -117,9 +117,8 @@ class TaskParallelEnv(ParallelEnv):
         return self.task.generate(self._np_random)
 
     def _obs_dict(self, obs, rows):
-        obs = {name: np.asarray(obs[name], np.float64) for name in self.task.obs_spec}   # reference order
-        return {self.possible_agents[i]: {name: value[i].copy() for name, value in obs.items()}
-                for i in rows}
+        obs = {name: np.asarray(obs[name]) for name in self.task.obs_spec}   # reference order
+        return {self.possible_agents[i]: task_spaces.agent_obs(self.task, obs, i) for i in rows}
 
     def _store_metrics(self, info):
         m = {name: np.asarray(info[name]) for name in self.task.info_keys}

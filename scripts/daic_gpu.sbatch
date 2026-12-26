@@ -1,6 +1,6 @@
 #!/bin/bash
 # GPU test of hijax-bluesky on the DAIC cluster: the test suite on the GPU, the machine check
-# (same flights as the laptop?), then the speed benchmark.
+# (same flights as the laptop?), the speed benchmark, then the BlueSky Gym tasks against their records.
 #
 # One time, on the login node, in the repo root (installs the NVIDIA build of jax):
 #   uv sync --extra scenario --extra wrappers --extra gpu
@@ -12,7 +12,9 @@
 #
 # Output: logs/slurm_hijax_gpu_<job>.out, results/gpu_tests_<job>.txt, results/fingerprint_*_<job>.json,
 # results/fingerprint_compare_<job>.txt, results/benchmark_daic_gpu_<job>.json,
-# results/benchmark_daic_gpu_obs_<job>.json.
+# results/benchmark_daic_gpu_obs_<job>.json, results/gym_tasks_daic_gpu_<job>.json,
+# results/gym_tasks_daic_cpu_<job>.json, results/gym_tasks_daic_<job>.txt.
+# Without the two benchmarks (parts 3 and 4): add SKIP_BENCHMARK=1 to --export.
 # The tests compare with BlueSky records in float64. Their limits were measured on a CPU. A test that fails
 # on the GPU is a result: report the numbers, do not change a limit.
 #
@@ -61,6 +63,7 @@ for OTHER in "daic_cpu_${JOB}" "daic_gpu_${JOB}"; do
     "$PY" scripts/fingerprint.py --compare results/fingerprint_laptop_cpu.json "results/fingerprint_${OTHER}.json"
 done 2>&1 | tee "results/fingerprint_compare_${JOB}.txt"
 
+if [ "${SKIP_BENCHMARK:-0}" != "1" ]; then
 # 3. The speed benchmark. Loop "scan" only for the large batches (the host loop is limited by Python).
 "$PY" scripts/benchmark.py --name "daic_gpu_${JOB}" \
     --batch 1 64 1024 4096 16384 65536 --decisions 100 --loops scan host
@@ -70,3 +73,20 @@ echo "benchmark exit code: $?"
 "$PY" scripts/benchmark.py --name "daic_gpu_obs_${JOB}" --env obs \
     --batch 1 64 1024 4096 16384 65536 --decisions 100 --loops scan
 echo "benchmark with observation exit code: $?"
+fi
+
+# 5. The BlueSky Gym tasks against the 35 recorded BlueSky episodes (tests/golden/gym_*.npz).
+#    On the GPU: one process; the plain JAX flight for the first 300 updates of each episode only
+#    (plain JAX is slow on a GPU); the flight and the decisions with jit for all updates.
+#    On the CPU of this node: all updates, and the decisions in plain JAX too. Compare both files
+#    with results/gym_tasks_laptop_cpu_2026-12-26_p3.json (in the repo). The time of this part on a
+#    GPU was not measured before the first job.
+{
+    echo "== gym tasks on the GPU =="
+    "$PY" scripts/measure_gym_tasks.py --name "gym_tasks_daic_gpu_${JOB}" --workers 1 --eager-updates 300
+    echo "gym tasks on the GPU exit code: $?"
+    echo "== gym tasks on the CPU of this node =="
+    JAX_PLATFORMS=cpu "$PY" scripts/measure_gym_tasks.py --name "gym_tasks_daic_cpu_${JOB}" \
+        --workers "${SLURM_CPUS_PER_TASK:-4}" --eager-steps
+    echo "gym tasks on the CPU exit code: $?"
+} 2>&1 | tee "results/gym_tasks_daic_${JOB}.txt"

@@ -26,7 +26,7 @@ import numpy as np
 
 from ..tasks.base import compiled
 from ..tasks.competition import make_task
-from .spaces import action_space, observation_space
+from .spaces import action_space, agent_obs, observation_space
 
 
 class TaskEnv(gym.Env):
@@ -83,7 +83,7 @@ class TaskEnv(gym.Env):
         return self.task.generate(self.np_random)
 
     def _obs_dict(self, obs):
-        return {name: np.asarray(obs[name], np.float64)[0].copy() for name in self.task.obs_spec}
+        return agent_obs(self.task, {name: np.asarray(obs[name]) for name in self.task.obs_spec}, 0)
 
     def _store_info(self, info):
         self._info = {"total_reward": float(self._total_reward)}

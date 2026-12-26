@@ -61,6 +61,8 @@ class Task:
     obs_spec = {}                     # {key: (low, high, size)}, in the key order of the reference
     action_spec = (-1.0, 1.0, (2,))   # (low, high, shape) of the action of one agent
     info_keys = ()                    # keys of the info, in the order of the reference
+    flat_obs = False                  # True: ``obs_spec`` has one key, and the wrappers give the
+                                      # observation of an agent as one array, not as a dict
 
     def jit_key(self):
         """Give the key of the compiled functions. Tasks with equal keys share them.

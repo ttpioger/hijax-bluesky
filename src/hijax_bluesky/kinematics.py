@@ -77,22 +77,25 @@ def speed_command(cas, action, d_speed=D_SPEED):
     return text_kts * KTS
 
 
-def substep(ac, dt=SIM_DT, h=ALTITUDE, params=perf.A320):
+def substep(ac, dt=SIM_DT, h=ALTITUDE, params=perf.A320, ground=False):
     """Fly one update of ``dt`` seconds. Give the new state and the values of this update.
 
     h: the altitude [m] of the atmosphere and performance values. A Python
     number is one altitude for all aircraft (the values are then computed one
     time, when JAX compiles). None: the altitude of each aircraft (``ac.alt``).
+    ground: a Python bool. True: the aircraft are in the flight phase "ground"
+    of OpenAP (an altitude of 75 ft or less), see ``perf``.
     """
     if h is None:
         h = ac.alt
     # performance, from the state before the step
-    pf = perf.update(ac.tas, ac.ax, h, params)
+    pf = perf.update(ac.tas, ac.ax, h, params, ground)
 
     # autopilot and pilot: targets
     ap_tas = aero.vcasormach2tas(ac.selspd, h)
     tgt_hdg = ac.ap_trk % 360
-    tgt_tas = perf.limit_tas(ap_tas, h, params.vmin_cas, params.vmax_cas, params.mmo)
+    vmin_cas, vmax_cas = perf.cas_limits(params, ground)
+    tgt_tas = perf.limit_tas(ap_tas, h, vmin_cas, vmax_cas, params.mmo)
 
     # airspeed
     delta_spd = tgt_tas - ac.tas

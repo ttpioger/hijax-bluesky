@@ -164,7 +164,7 @@ class TaskZooSB3VecEnv(_BatchVecEnv):
         self.task = task
         self.n_episodes = int(n_episodes)
         self.n_agents = len(task.agents)
-        self.flatten = bool(flatten)
+        self.flatten = bool(flatten) or task.flat_obs       # a flat observation is one vector
         space = observation_space(task)
         if self.flatten:
             space = spaces.flatten_space(space)
