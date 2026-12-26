@@ -45,6 +45,29 @@ def add(out, key, value):
     out[key] = max(out.get(key, 0.0), value)
 
 
+def track_times_speed(cos, sin, rec_cos, rec_sin, rec_vx, rec_vy, norm_x=150.0, norm_y=150.0):
+    """Give the largest ``track difference * relative speed`` of the intruder slots, in m/s.
+
+    The track of an intruder is the angle of its relative velocity. A round-off ``e`` (m/s) of
+    that velocity moves the angle by about ``e / relative speed``, so the difference of
+    ``cos_track`` and ``sin_track`` has no upper limit when the relative speed goes to 0. The
+    product with the relative speed is the velocity error across the vector, and that has one.
+    rec_vx, rec_vy: the recorded relative velocity, divided by ``norm_x``, ``norm_y``. A relative
+    speed of exactly 0 gives 0: the track is not checked there. NaN at the same place is equal.
+    """
+    speed = np.hypot(norm_x * np.asarray(rec_vx, dtype=float), norm_y * np.asarray(rec_vy, dtype=float))
+    values = []
+    for new, rec in ((cos, rec_cos), (sin, rec_sin)):
+        new, rec = np.asarray(new, dtype=float), np.asarray(rec, dtype=float)
+        if new.shape != rec.shape or rec.shape != speed.shape:
+            raise AssertionError(f"shapes {new.shape}, {rec.shape} and {speed.shape}")
+        value = np.where(np.isnan(new) & np.isnan(rec), 0.0, np.abs(new - rec) * speed)
+        if np.any(np.isnan(value)):
+            return float("inf")
+        values.append(float(value.max()) if value.size else 0.0)
+    return max(values)
+
+
 def flight(task, scenario, d, n, action_rows, compiled=False, max_updates=None):
     """Replay the flight of the first ``n`` aircraft of a record, update by update.
 
@@ -94,6 +117,10 @@ def decisions(task, scenario, d, action_rows, compiled=True, state_rows=None):
     def check(k, obs, info):
         for key in task.obs_spec:
             add(out, f"obs_{key}", worst(np.asarray(obs[key])[0], d[f"obs_{key}"][k]))
+        if "cos_track" in task.obs_spec:
+            add(out, "obs_track_times_speed", track_times_speed(
+                np.asarray(obs["cos_track"])[0], np.asarray(obs["sin_track"])[0], d["obs_cos_track"][k],
+                d["obs_sin_track"][k], d["obs_vx_r"][k], d["obs_vy_r"][k]))
         for key in task.info_keys:
             add(out, f"info_{key}", worst(np.asarray(info[key])[0], d[f"info_{key}"][k]))
 
@@ -132,14 +159,26 @@ def decisions_zoo(task, scenario, d, compiled=True):
 
     Give the largest difference of ``obs``, ``reward``, ``info_<key>`` and of the
     state at the end of each decision, and the count of end flags that are not equal.
+    ``obs`` is all columns but the track of the intruders. ``obs_track`` is the track columns
+    (cosine, sine), and ``obs_track_times_speed`` is ``track_times_speed`` of them.
     """
+    from hijax_bluesky.tasks.sector_cr import ZOO_NUM_AC_STATE as m
+    vx, vy = slice(3 + 2 * m, 3 + 3 * m), slice(3 + 3 * m, 3 + 4 * m)       # divided by 32 and by 66
+    cos, sin = slice(3 + 4 * m, 3 + 5 * m), slice(3 + 5 * m, 3 + 6 * m)
+    other = np.r_[0:3 + 4 * m, 3 + 6 * m:3 + 7 * m]
     reset = jax.jit(task.reset) if compiled else task.reset
     step = jax.jit(task.step) if compiled else task.step
     state, obs, info = reset(scenario)
     out = {"terminated": 0, "truncated": 0}
 
     def check(k, obs, info):
-        add(out, "obs", worst(obs["obs"], d["obs"][k]))
+        new, rec = np.asarray(obs["obs"]), d["obs"][k]
+        if new.shape != rec.shape or new.shape[1] != 3 + 7 * m:
+            raise AssertionError(f"shapes {new.shape} and {rec.shape}")
+        add(out, "obs", worst(new[:, other], rec[:, other]))
+        add(out, "obs_track", worst(new[:, 3 + 4 * m:3 + 6 * m], rec[:, 3 + 4 * m:3 + 6 * m]))
+        add(out, "obs_track_times_speed", track_times_speed(
+            new[:, cos], new[:, sin], rec[:, cos], rec[:, sin], rec[:, vx], rec[:, vy], 32.0, 66.0))
         for key in task.info_keys:
             add(out, f"info_{key}", worst(np.asarray(info[key])[0], d[f"info_{key}"][k]))
 

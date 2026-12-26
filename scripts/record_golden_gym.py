@@ -71,6 +71,9 @@ ENV_IDS = {
     "vertical_cr": "VerticalCREnv-v0",
 }
 ZOO_ENVS = ("sector_cr_ma",)
+# Environments whose ``reset`` makes ``wpt_lat`` (the policy ``goal`` needs it). The attribute does
+# not exist before the first ``reset``, so the name decides, not ``hasattr``.
+GOAL_ENVS = ("plan_waypoint", "static_obstacle", "horizontal_cr", "merge")
 
 # fields of the vertical motion and of the route switches
 VERTICAL_FIELDS = {
@@ -375,7 +378,7 @@ def work_env(name, args):
     rows = []
     for seed in args.seeds:
         for policy in args.policies:
-            if policy == "goal" and (zoo or not hasattr(env.unwrapped, "wpt_lat")):
+            if policy == "goal" and name not in GOAL_ENVS:
                 continue
             if policy == "turn" and zoo:
                 continue

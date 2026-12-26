@@ -37,12 +37,13 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   horizontal_cr. See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 372 pass and 1 fails on a laptop CPU (`uv run pytest`, 2026-12-26, 546 s, log in
-  `results/tests_laptop_cpu_2026-12-26_p3_turn.txt`). The failing test is the `jit` replay of the
-  episode `sector_cr_seed0_turn`: two observation values are above their limit (see "Tasks");
-  the limit decision is open. On an NVIDIA A40 (DAIC job 328506, without that episode): 360
-  passed, 4 skipped, 0 failed; the Stable-Baselines3 tests did not run there (the package is
-  not in that environment).
+- **Tests:** 373 pass on a laptop CPU (`uv run pytest`, 2026-12-26, 473 s, log in
+  `results/tests_laptop_cpu_2026-12-26_p3b.txt`). On a GPU, with the code before the track check
+  of 2026-12-26: NVIDIA A40 (DAIC job 328506) 360 passed, 4 skipped, 0 failed; Tesla V100 (job
+  328588, node cor1) 358 passed, 5 failed, 4 skipped. The 5 failures are the scenario test: on
+  that node the NumPy generator gives 3 scenarios that differ by 7.1e-15 deg, on its CPU too
+  (cause not examined). The Stable-Baselines3 tests did not run on DAIC (the package is not in
+  that environment).
   55 slow replays are not in the default run (`uv run pytest -m "slow or not slow"`); the 36 new
   ones were not run as tests (the same replay ran in `scripts/measure_gym_tasks.py`).
   BlueSky is not necessary.
@@ -150,8 +151,7 @@ example `TaskEnv(PlanWaypointTask())` or `TaskParallelEnv(SectorCRZooTask(n_agen
 | `HorizontalCRTask` (`horizontal_cr.py`) | `HorizontalCREnv-v0` | 6 | 10 updates of 5 s | 0 m, phase "ground" |
 
 Checked against 36 recorded BlueSky episodes (`tests/golden/gym_*.npz`, 41,707 simulator updates
-in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop_cpu_2026-12-26_p3.json` for 35 episodes and
-`..._p3_turn.json` for the last one):
+in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop_cpu_2026-12-26_p3b.json`):
 
 - Scenario: `task.generate(seed)` gives the scenario of the reference environment after
   `np.random.seed(seed)`, same bits, 36 of 36. (BlueSky takes one random number of the global
@@ -161,9 +161,10 @@ in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop
 - With `jit`: all end flags and all integer values are equal. Largest float differences:
   position 7.8e-14 deg, heading 2.8e-12 deg, TAS 6.2e-12 m/s, distance flown 7.9e-10 m,
   observation 1.1e-11, reward 3.4e-14. The observation value is the track of an intruder with a
-  relative speed of 0.27 m/s (the angle of a vector that is almost zero); for a relative speed
-  above 20 m/s the largest track difference in that episode is 8.8e-14. Without that episode
-  the largest observation difference is 1.0e-12.
+  relative speed of 0.27 m/s. The track is the angle of the relative velocity, so its round-off
+  grows as 1 / relative speed; the reference formula has the same property. The tests check
+  the track difference times the relative speed (largest 7.0e-12 m/s). Without the track
+  values the largest observation difference is 1.0e-12.
 - The observation in plain JAX is not bit-identical (largest difference 3.5e-15): BlueSky
   computes its bearings with a compiled function. The reward in plain JAX has the same bits in
   the four single-agent tasks; in the multi-agent sector_cr it differs by 4.4e-16 at most.
