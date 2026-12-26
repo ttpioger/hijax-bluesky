@@ -129,6 +129,8 @@ def test_fixed_scenario_and_errors(golden):
     d = load(golden, "ma_n10_seed0_straight.npz")
     env = CompetitionZooEnv(scenario=scenario_of(d))
     assert env.possible_agents == [str(i) for i in d["ids"]]
+    with pytest.raises(RuntimeError, match="reset"):
+        env.step({})
     obs, _ = env.reset()
     assert env.observation_space(env.agents[0]).contains(obs[env.agents[0]])
     with pytest.raises(ValueError, match="2 or more"):
@@ -196,5 +198,4 @@ def test_observation_values_against_bluesky(golden, name):
 
 
 def test_twelve_observation_files():
-    if OBS_FILES:
-        assert len(OBS_FILES) == 12
+    assert len(OBS_FILES) == 12, "tests/golden/obs_ma_*.npz are part of the repo"

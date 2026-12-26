@@ -117,6 +117,8 @@ class CompetitionVectorEnv(VectorEnv):
     @property
     def scenario_id(self):
         """Index in ``scenarios`` of the scenario of each episode. [num_envs] int."""
+        if self._bstate is None:
+            raise RuntimeError("Call reset() before scenario_id.")
         return np.asarray(self._bstate.scenario_id)
 
     def reset(self, *, seed=None, options=None):
@@ -129,14 +131,15 @@ class CompetitionVectorEnv(VectorEnv):
             self._key = jax.random.key(int(seed))
         elif self._key is None:
             self._key = jax.random.key(int(np.random.SeedSequence().generate_state(1)[0]))
-        keys = jax.random.split(self._key, self.num_envs)
-        self._key = jax.random.split(self._key, 1)[0]
+        keys, self._key = batch_env.reset_keys(self._key, self.num_envs)
         self._bstate, (obs, metrics) = self._reset_fn(keys, self._pool)
         self._total_reward = np.zeros(self.num_envs)
         return self._obs(obs), self._info(metrics, self._total_reward)
 
     def step(self, actions):
         """Do one decision in each episode. actions: [num_envs, 2] in [-1, 1]."""
+        if self._bstate is None:
+            raise RuntimeError("Call reset() before step().")
         action = np.zeros((self.num_envs, 1 + self.n_intruders, 2))      # a new array at each call
         action[:, 0] = np.asarray(actions, np.float64).reshape(self.num_envs, 2)
         self._bstate, (obs, reward, final_obs, final_metrics, metrics, ended) = self._step_fn(

@@ -1,0 +1,8 @@
+== daic_gpu_233798 (A40) against daic_gpu_233799 (RTX PRO 6000) ==
+A: daic_gpu_233798  gpu  ['cuda:0']  jax 0.12.1
+B: daic_gpu_233799  gpu  ['cuda:0']  jax 0.12.1
+episodes: 21
+counters and end flags equal: 21 of 21
+state bits equal at each decision: 21 of 21
+largest difference of the end state: lat 0.00e+00, lon 0.00e+00, hdg 0.00e+00, tas 0.00e+00, distflown 0.00e+00
+Run on the laptop, 2026-12-26 02:18, from the two saved fingerprint files.

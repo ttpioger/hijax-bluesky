@@ -96,6 +96,8 @@ class CompetitionEnv(gym.Env):
         return self._obs_dict(obs), dict(self.metrics[self.agent])
 
     def step(self, action):
+        if self.state is None:
+            raise RuntimeError("Call reset() before step().")
         row = np.zeros((1 + self.n_intruders, 2))        # a new array at each call
         row[0] = action
         self.state, obs, reward, done = self._decision(self.state, self._arrays, self._static, row)

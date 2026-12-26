@@ -254,3 +254,18 @@ def test_decision_ma_is_each_second_version(golden):
     assert captures >= 12 and decisions_done >= 100, (captures, decisions_done)
     over = {k: v for k, v in worst.items() if v > at_least(FAST_LIMIT)}
     assert not over, over
+
+
+def test_reset_keys_do_not_repeat():
+    """Five resets in a row: the keys are ``split(key, n)``, and no key comes back."""
+    data = lambda k: np.asarray(jax.random.key_data(k)).reshape(-1, 2)
+    key = jax.random.key(7)
+    seen = [data(key)]
+    for _ in range(5):
+        keys, after = batch_env.reset_keys(key, N_ENV)
+        assert np.array_equal(data(keys), data(jax.random.split(key, N_ENV)))
+        seen += [data(keys), data(after)]
+        key = after
+    seen = np.concatenate(seen)
+    assert len(seen) == 1 + 5 * (N_ENV + 1)
+    assert len(np.unique(seen, axis=0)) == len(seen), "a key is used two times"

@@ -107,6 +107,17 @@ def reset(keys, pool, params=EnvParams(), obs_params=ObsParams()):
     return jax.vmap(lambda key: _reset_one(key, pool, params, obs_params))(keys)
 
 
+def reset_keys(key, n):
+    """Give the ``n`` keys of one reset and the key for the next reset.
+
+    The keys are ``jax.random.split(key, n)``. The next key is element ``n`` of
+    ``jax.random.split(key, n + 1)``, so it is not one of the ``n`` keys.
+    Do not use ``jax.random.split(key, 1)[0]`` as the next key: in jax 0.12.1
+    it is equal to ``jax.random.split(key, n)[0]``, the key of episode 0.
+    """
+    return jax.random.split(key, n), jax.random.split(key, n + 1)[n]
+
+
 def step(bstate, pool, action, kind="ma", params=EnvParams(), obs_params=ObsParams(),
          weights=RewardWeights()):
     """Do one decision in each episode. action: [B, N, 2]. Give ``bstate, Transition``.

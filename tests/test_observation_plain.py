@@ -103,6 +103,10 @@ def plain_differences(o, d):
     return result
 
 
+def test_twenty_one_observation_files():
+    assert len(OBS_FILES) == 21, "tests/golden/obs_*.npz are part of the repo (12 MA, 9 SA)"
+
+
 @pytest.mark.skipif(not OBS_FILES, reason="no tests/golden/obs_*.npz")
 @pytest.mark.parametrize("name", OBS_FILES or ["none"])
 def test_plain_observation_on_bluesky_states(golden, name):

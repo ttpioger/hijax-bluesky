@@ -144,6 +144,8 @@ class CompetitionZooEnv(ParallelEnv):
         return self._obs_dict(obs, rows), {self.possible_agents[i]: self._info(i) for i in rows}
 
     def step(self, actions):
+        if self.state is None:
+            raise RuntimeError("Call reset() before step().")
         index = {a: i for i, a in enumerate(self.possible_agents)}
         step_rows = [index[a] for a in self.agents]
         action = np.zeros((self.n_agents, 2))            # a new array at each call

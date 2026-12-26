@@ -96,6 +96,8 @@ def test_wrapper_replays_bluesky_episode(golden, name):
 def test_fixed_scenario_and_errors(golden):
     d = load(golden, "sa_seed0_straight.npz")
     env = CompetitionEnv(scenario=scenario_of(d))
+    with pytest.raises(RuntimeError, match="reset"):
+        env.step(np.zeros(2))
     obs, _ = env.reset()
     assert env.observation_space.contains(obs)
     with pytest.raises(ValueError, match="no rendering"):
@@ -156,5 +158,4 @@ def test_observation_values_against_bluesky(golden, name):
 
 
 def test_nine_observation_files():
-    if OBS_FILES:
-        assert len(OBS_FILES) == 9
+    assert len(OBS_FILES) == 9, "tests/golden/obs_sa_*.npz are part of the repo"

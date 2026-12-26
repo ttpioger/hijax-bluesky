@@ -6,7 +6,7 @@ The goal is the same flights as the BlueSky Gym competition environments, much f
 **Status (2026-12-03): the port is complete.** The simulator (multi agent, and single agent
 with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
 batched environment with observation and reward exist. Checked against BlueSky in float64 on
-a CPU and on a GPU. No license file yet.
+a CPU and on a GPU. License: GNU LGPL v3 (see "License").
 
 ## TL;DR
 
@@ -22,13 +22,18 @@ a CPU and on a GPU. No license file yet.
   - `env.step` / `batch.step`: the flight only. You write the observation and the reward.
   - `extras/batch_env.py`: the batch with the reference observation and reward, pure JAX,
     for training on a GPU (see "Training on a GPU").
-  - `extras/vector_env.py`: a Gymnasium `VectorEnv` on the batch (single agent), for a policy
-    in PyTorch or a standard RL library. Its speed is not measured yet.
+  - `extras/vector_env.py` (Gymnasium `VectorEnv`, single agent) and `extras/sb3_env.py`
+    (Stable-Baselines3 `VecEnv`, single agent and multi agent) on the batch, for a policy in
+    PyTorch or a standard RL library. Their speed is not measured yet.
   - `extras/zoo.py`, `extras/gymnasium_env.py`: wrappers with the interface of the reference
     environments, for tests and small experiments.
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 219 pass on a laptop CPU; 216 of them (all but the 3 of the vector class) also on a GPU (`uv run pytest`). BlueSky is not necessary.
+- **Tests:** 228 pass on a laptop CPU (`uv run pytest`, 2026-12-26, log in
+  `results/tests_laptop_cpu_2026-12-26.txt`). 216 of them passed on a GPU on 2026-12-03. Not run
+  on a GPU: the 10 tests of the vector and SB3 classes and the 2 tests added on 2026-12-26.
+  19 slow replays are not in the default run (`uv run pytest -m "slow or not slow"`).
+  BlueSky is not necessary.
 
 ## Scope
 
@@ -46,9 +51,14 @@ a CPU and on a GPU. No license file yet.
 uv sync                    # simulator: jax and numpy
 uv sync --extra scenario   # adds shapely for the scenario generator
 uv sync --extra wrappers   # adds gymnasium, pettingzoo and shapely for the two wrappers
+uv sync --extra sb3        # adds stable-baselines3 and torch for extras/sb3_env.py (several GB)
 uv sync --extra gpu        # NVIDIA build of jax (tested on the DAIC cluster)
+uv sync --extra gpu --extra scenario   # for "Training on a GPU": the pool needs the generator
 uv run pytest
 ```
+
+Each `uv sync` installs only the extras that it names and removes the others. Name all the
+extras that you need in one command.
 
 Python 3.13 or newer. BlueSky is not necessary: the tests read recorded BlueSky
 data in `tests/golden/`.
@@ -127,7 +137,44 @@ obs, reward, terminated, truncated, info = venv.step(actions)   # actions: [1024
 - A reset draws a scenario of the pool. It does not make a new scenario.
 - Each `step` returns to Python and copies its results to NumPy. Not measured yet: the speed
   of this class, on a CPU and on a GPU.
-- Not done: a vector class for the multi-agent task (PettingZoo has no standard for it).
+- Not done: a Gymnasium vector class for the multi-agent task (PettingZoo has no standard for
+  it). For Stable-Baselines3 see below.
+
+Stable-Baselines3 (`extras/sb3_env.py`, extra `sb3`). BlueSky Gym trains with Stable-Baselines3
+(SB3), and SB3 has its own vector type (`VecEnv`). Two classes have that type and fly the
+batch in the backend:
+
+```python
+from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import VecMonitor
+from hijax_bluesky.extras.sb3_env import CompetitionSB3VecEnv, CompetitionZooSB3VecEnv
+
+# Single agent: one SB3 environment = one episode. Dict observation.
+venv = VecMonitor(CompetitionSB3VecEnv(num_envs=256))
+model = PPO("MultiInputPolicy", venv).learn(1_000_000)
+
+# Multi agent, one shared policy: one SB3 environment = one agent of one episode.
+venv = VecMonitor(CompetitionZooSB3VecEnv(n_episodes=64, n_agents=10))   # 640 rows, flat observation
+model = PPO("MlpPolicy", venv).learn(1_000_000)
+```
+
+- `CompetitionZooSB3VecEnv` gives the view of `train_zoo.py` of the reference repo (one shared
+  policy; SuperSuit `black_death_v3` and `pettingzoo_env_to_vec_env_v1`), for many episodes at
+  once. An agent that ends gets `done` and `info["terminal_observation"]`. Then its row is
+  zeros (observation 0, reward 0) until the last agent of its episode ends. Then each row of
+  the episode gets the first observation of a new episode.
+- `flatten=True` gives one vector per agent with the keys in sorted order, as
+  `gymnasium.spaces.flatten` and as `FlattenObs` of `train_zoo.py`. It is the default for the
+  multi-agent class. `flatten=False` gives a dict (default for the single-agent class).
+- Tests (`tests/test_sb3_env.py`, laptop CPU, float64). Single agent: the same values as
+  `CompetitionVectorEnv`. Multi agent against a loop of single `CompetitionZooEnv` wrappers
+  (6 episodes, 24 decisions, 18 resets, 40 goal captures): end flags, counters, drawn
+  scenarios, reward and total reward are equal; the observation differs by at most 3.3e-16.
+  A short `PPO` run works on each class.
+- Not checked: a comparison with SuperSuit itself (it is not a dependency). The zero-row rule
+  was written from the description in the reference repo.
+- Not measured: the speed, and the result of a training.
+- The `info` of a step is empty, except in the step in which the agent ends.
 
 ## Training on a GPU
 
@@ -142,7 +189,13 @@ import jax
 import numpy as np
 from jax import lax
 from hijax_bluesky.extras import batch_env
-from hijax_bluesky.scenario_gen import make_generator
+from hijax_bluesky.scenario_gen import make_generator    # needs the extra `scenario`
+
+jax.config.update("jax_enable_x64", True)   # the flights of BlueSky; before the first JAX call
+
+# `policy` and `policy_params` are yours. An example with no parameters:
+#   policy = lambda params, obs, k: jax.random.uniform(k, (4096, 10, 2), minval=-1.0, maxval=1.0)
+#   policy_params = None
 
 # Once, on the CPU (NumPy and shapely): a pool of scenarios.
 gen = make_generator("competition", n_obstacles=5, n_intruders=0, n_agents=10)
@@ -227,7 +280,8 @@ over the batch sizes 1 to 65536, compiled loop, in million decisions per second:
   Laptop CPU against the CPU of the node: the same bits, 21 of 21.
 - Job 233798 ran the same tests on an NVIDIA A40: 216 passed. The A40 and the RTX PRO 6000
   give the same state bits at each decision, 21 of 21 episodes
-  (`fingerprint.py --compare`, the GPU files of the two jobs).
+  (`fingerprint.py --compare`, the GPU files of the two jobs; output in
+  `results/fingerprint_compare_gpu_233798_233799.txt`).
 - Command: `scripts/benchmark.py --env obs --name <name>`. Job file: `scripts/daic_gpu.sbatch`.
 - Results: `results/benchmark_daic_gpu_233799.json`, `results/benchmark_daic_gpu_obs_233799.json`,
   `results/gpu_tests_233799.txt`, `results/fingerprint_compare_233799.txt`.
@@ -465,3 +519,31 @@ gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 
 
 `scripts/record_golden.py` records the data in `tests/golden/` from BlueSky. It needs
 the reference repo and its environment. See the text at the top of the script.
+
+## License
+
+Copyright (c) 2026 The hijax-bluesky authors.
+
+This project is free software under the GNU Lesser General Public License, version 3 only
+(`LGPL-3.0-only`). The file `LICENSE` has the text of this license. The file `COPYING` has the
+text of the GNU General Public License, version 3, to which the first license refers.
+The project comes with no warranty.
+
+You can import this project in code that has another license. If you change this project and
+give it to other persons, the changed project stays under the GNU LGPL v3.
+
+Parts of this project come from other projects:
+
+- **BlueSky Gym** (MIT License, Copyright (c) 2025 TU Delft). Part 1 of
+  `src/hijax_bluesky/scenario_gen.py` is a copy of `core/scenario.py`. The default
+  observation, the default reward and the wrappers follow its competition environments.
+- **BlueSky** 1.1.1 (MIT License, Copyright (c) 2025 TU Delft). The simulator is a port of its
+  kinematics, autopilot, route and performance code. The data in `tests/golden/` were recorded
+  from it.
+- **OpenAP** 2.5.0 (GNU LGPL v3). BlueSky uses it for drag and fuel flow.
+  `src/hijax_bluesky/perf.py` has these formulas in JAX, and `constants.py` has the A320 values
+  that OpenAP gives. OpenAP is not a dependency of this project. This is the reason for the
+  GNU LGPL v3.
+
+The file `LICENSE.MIT` keeps the MIT License text and the copyright notice of TU Delft for the
+parts from BlueSky Gym and BlueSky.

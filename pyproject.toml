@@ -1,8 +1,10 @@
 [project]
 name = "hijax-bluesky"
 version = "0.1.0"
-description = "Add your description here"
+description = "A simulator in JAX for the BlueSky Gym air traffic tasks"
 readme = "README.md"
+license = "LGPL-3.0-only"
+license-files = ["LICENSE", "COPYING", "LICENSE.MIT"]
 authors = [
     { name = "Thomas", email = "t.p.pioger@tudelft.nl" }
 ]
@@ -23,6 +25,10 @@ wrappers = [
     "gymnasium>=1.4.0",
     "pettingzoo>=1.28.0",
     "shapely>=2.2.0",
+]
+sb3 = [
+    "stable-baselines3>=2.9.2",
+    "torch>=2.15.0",
 ]
 
 [build-system]

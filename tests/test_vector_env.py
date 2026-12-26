@@ -109,7 +109,14 @@ def test_spaces_seed_and_errors(golden):
     assert venv.single_action_space == single.action_space
     assert venv.single_observation_space == single.observation_space
     assert venv.action_space.shape == (4, 2)
+    with pytest.raises(RuntimeError, match="reset"):
+        venv.step(np.zeros((4, 2)))
+    with pytest.raises(RuntimeError, match="reset"):
+        venv.scenario_id
     obs, _ = venv.reset(seed=3)
+    first = np.asarray(jax.random.key_data(jax.random.split(jax.random.key(3), 4)))
+    assert not (first == np.asarray(jax.random.key_data(venv._key))).all(axis=-1).any(), \
+        "the key for the next reset is a key of this reset"
     assert all(obs[k].shape == (4,) + single.observation_space[k].shape for k in OBS_KEYS)
     ids = venv.scenario_id
     again, _ = venv.reset(seed=3)
