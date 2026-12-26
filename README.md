@@ -37,14 +37,19 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   horizontal_cr. See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 374 pass on a laptop CPU (`uv run pytest`, 2026-12-26, 605 s, log in
-  `results/tests_laptop_cpu_2026-12-26_p3c.txt`). On a GPU, with earlier versions of the tests:
-  NVIDIA A40 (DAIC job 328506) 360 passed, 4 skipped, 0 failed; Tesla V100 (jobs 328588 and
-  328650, node cor1) 358 passed, 5 failed, 4 skipped. The 5 failures are the scenario test: on
+- **Tests:** 378 pass on a laptop CPU (`uv run pytest`, 2026-12-27, 485 s, log in
+  `results/tests_laptop_cpu_2026-12-27_p3d.txt`). On DAIC with the tests of commit c9bc1d4
+  (before the drift check and the AVX-512 rule of 2026-12-27):
+  CPU of the login node 364 passed, 4 skipped, 0 failed; Tesla V100 (job 328937, node cor1)
+  359 passed, 5 failed, 4 skipped. With earlier versions of the tests: NVIDIA A40 (job 328506)
+  360 passed, 4 skipped, 0 failed; Tesla V100 (jobs 328588 and 328650, node cor1) 358 passed,
+  5 failed, 4 skipped. The 5 failures are the same in each run on cor1, the scenario test: on
   that node the NumPy generator gives 3 scenarios that differ by 7.1e-15 deg (1 ulp, unit in
   the last place), on its CPU too. Cause: NumPy uses AVX-512 on that CPU, and its `np.arcsin`
   gives 1 ulp more for one argument than on the laptop, where the records were made. BlueSky
-  on that node gives the bits of the port on that node. The Stable-Baselines3 tests did not
+  on that node gives the bits of the port on that node. Since 2026-12-27 the scenario test has
+  a limit of 8e-14 where NumPy uses AVX-512 (`tests/backend.py`), and is exact elsewhere; this
+  rule has not run on that node yet. The Stable-Baselines3 tests did not
   run on DAIC (the package is not in that environment).
   55 slow replays are not in the default run (`uv run pytest -m "slow or not slow"`); the 36 new
   ones were not run as tests (the same replay ran in `scripts/measure_gym_tasks.py`).
@@ -153,10 +158,10 @@ example `TaskEnv(PlanWaypointTask())` or `TaskParallelEnv(SectorCRZooTask(n_agen
 | `HorizontalCRTask` (`horizontal_cr.py`) | `HorizontalCREnv-v0` | 6 | 10 updates of 5 s | 0 m, phase "ground" |
 
 Checked against 36 recorded BlueSky episodes (`tests/golden/gym_*.npz`, 41,707 simulator updates
-in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop_cpu_2026-12-26_p3b.json`):
+in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop_cpu_2026-12-27_p3d.json`):
 
 - Scenario: `task.generate(seed)` gives the scenario of the reference environment after
-  `np.random.seed(seed)`, same bits, 36 of 36. (BlueSky takes one random number of the global
+  `np.random.seed(seed)`, same bits, 36 of 36 (on a CPU without AVX-512, see "Tests" above). (BlueSky takes one random number of the global
   NumPy generator at each aircraft creation; the generators take it too.)
 - Flight in plain JAX (no `jit`): position, heading, speeds, targets and performance values of
   each update have the same bits as BlueSky, in all updates of the 36 episodes. This is not true
@@ -172,6 +177,11 @@ in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop
   grows as 1 / relative speed; the reference formula has the same property. The tests check
   the track difference times the relative speed (largest 7.0e-12 m/s). Without the track
   values the largest observation difference is 1.0e-12.
+  The drift to a waypoint (heading minus bearing) has the same property near the waypoint: the
+  round-off of the bearing grows as 1 / distance. The tests check the difference of the drift
+  values, and of the reward values that take the drift, times the distance to the waypoint
+  (largest 1.1e-8 m for the observation). The decisions, the rules for the limits and the
+  results of the independent checks are in `docs/DECISIONS.md`.
 - The observation in plain JAX is not bit-identical (largest difference 3.5e-15): BlueSky
   computes its bearings with a compiled function. The reward in plain JAX has the same bits in
   the four single-agent tasks; in the multi-agent sector_cr it differs by 4.4e-16 at most.

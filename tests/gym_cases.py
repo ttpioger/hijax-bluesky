@@ -7,7 +7,7 @@ the seed of the record) and the scenario that the record holds.
 import numpy as np
 
 import gym_replay as replay
-from hijax_bluesky.tasks import sector_cr
+from hijax_bluesky.tasks import horizontal_cr, plan_waypoint, sector_cr, static_obstacle
 from hijax_bluesky.tasks.horizontal_cr import HorizontalCRTask
 from hijax_bluesky.tasks.plan_waypoint import PlanWaypointTask
 from hijax_bluesky.tasks.static_obstacle import StaticObstacleTask
@@ -63,15 +63,28 @@ class Case:
         rec = self.recorded if isinstance(self.recorded, dict) else self.recorded._asdict()
         return {f: replay.worst(getattr(self.scenario, f), rec[f]) for f in rec}
 
+    def drift(self):
+        """Give the ``DriftSums`` of the episode: the recorded distance to the waypoint per observation."""
+        d = self.d
+        if self.env.startswith("sector_cr"):                 # no distance in the observation: from the state
+            rows = np.r_[0, np.asarray(d["decision_end_update"], dtype=int)]
+            agents = self.n if self.multi else 1
+            wpt_lat, wpt_lon = (np.asarray(v)[:agents] for v in (self.scenario.wpt_lat, self.scenario.wpt_lon))
+            return replay.DriftSums(replay.distance_m(d["lat"][rows, :agents], d["lon"][rows, :agents],
+                                                      wpt_lat, wpt_lon), 1)
+        module, reward_at = {"plan_waypoint": (plan_waypoint, None), "static_obstacle": (static_obstacle, 0),
+                             "horizontal_cr": (horizontal_cr, 1)}[self.env]
+        return replay.DriftSums(d["obs_waypoint_distance"] * (module.WAYPOINT_DISTANCE_MAX * 1000.0), reward_at)
+
     def flight(self, compiled, max_updates=None):
         return replay.flight(self.task, self.scenario, self.d, self.n, self.action_rows(),
                              compiled=compiled, max_updates=max_updates)
 
     def steps(self, compiled=True):
         if self.multi:
-            return replay.decisions_zoo(self.task, self.scenario, self.d, compiled=compiled)
+            return replay.decisions_zoo(self.task, self.scenario, self.d, compiled=compiled, drift=self.drift())
         return replay.decisions(self.task, self.scenario, self.d, self.action_rows(), compiled=compiled,
-                                state_rows=self.n)
+                                state_rows=self.n, drift=self.drift())
 
 
 def measure(name, eager_updates=None, eager_steps=False):

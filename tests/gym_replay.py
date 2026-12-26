@@ -68,6 +68,70 @@ def track_times_speed(cos, sin, rec_cos, rec_sin, rec_vx, rec_vy, norm_x=150.0, 
     return max(values)
 
 
+def distance_m(lat, lon, wpt_lat, wpt_lon):
+    """Give the flat-earth distance to a waypoint in m. It is a weight of the drift checks, not a checked value."""
+    lat, wpt_lat = np.asarray(lat, dtype=float), np.asarray(wpt_lat, dtype=float)
+    north = np.radians(wpt_lat - lat)
+    east = np.radians(np.asarray(wpt_lon, dtype=float) - np.asarray(lon, dtype=float)) * np.cos(np.radians((lat + wpt_lat) / 2))
+    return 6371000.0 * np.hypot(north, east)
+
+
+def times(new, rec, weight):
+    """Give the largest ``|new - rec| * weight``. NaN at the same place is equal; NaN on one side gives inf."""
+    new, rec = np.asarray(new, dtype=float), np.asarray(rec, dtype=float)
+    weight = np.asarray(weight, dtype=float)
+    if new.shape != rec.shape or rec.shape != weight.shape:
+        raise AssertionError(f"shapes {new.shape}, {rec.shape} and {weight.shape}")
+    value = np.where(np.isnan(new) & np.isnan(rec), 0.0, np.abs(new - rec) * weight)
+    if np.any(np.isnan(value)):
+        return float("inf")
+    return float(value.max()) if value.size else 0.0
+
+
+class DriftSums:
+    """The weighted checks of the values that take the drift to a waypoint.
+
+    The drift is ``heading - bearing to the waypoint``. A position round-off ``e`` (m) moves the
+    bearing by about ``e / distance``, so the difference of a drift value has no upper limit when
+    the aircraft comes near the waypoint. The product with the distance has one.
+
+    - ``obs_drift_times_distance``: difference of ``cos_drift`` or ``sin_drift`` times the recorded
+      distance to the waypoint, in m.
+    - ``reward_times_distance``: difference of the reward of a decision times the distance at the
+      state that gives its drift.
+    - ``total_reward_times_distance`` and ``average_drift_times_distance``: these values are sums
+      over the decisions, so the difference is divided by the sum of ``1 / distance`` (for the
+      average: by the mean of ``1 / distance``, with the same count of drift values per decision).
+
+    distance: ``[observations, slots]`` in m, the recorded distance at each observation.
+    reward_at: 1 if the reward of decision ``k`` takes the drift of observation ``k + 1`` (the end of
+    the decision), 0 if it takes that of observation ``k``, None if the reward takes no drift.
+    A distance of exactly 0 gives 0: the value is not checked there.
+    """
+
+    def __init__(self, distance, reward_at):
+        self.distance, self.reward_at = np.asarray(distance, dtype=float), reward_at
+        self.inverse_sum, self.count = 0.0, 0
+
+    def obs(self, out, k, cos, sin, rec_cos, rec_sin):
+        weight = np.broadcast_to(self.distance[k], np.shape(rec_cos))
+        add(out, "obs_drift_times_distance", max(times(cos, rec_cos, weight), times(sin, rec_sin, weight)))
+
+    def reward(self, out, k, reward, rec_reward, total, rec_total, average, rec_average):
+        """reward: ``[agents]``. total, average: the sums after decision ``k`` (None: no such value)."""
+        if self.reward_at is None:
+            return
+        weight = np.broadcast_to(self.distance[k + self.reward_at], np.shape(rec_reward))
+        add(out, "reward_times_distance", times(reward, rec_reward, weight))
+        with np.errstate(divide="ignore"):
+            self.inverse_sum += float(np.sum(1.0 / weight))
+        self.count += weight.size
+        scale = 1.0 / self.inverse_sum          # 0 after a distance of exactly 0
+        if total is not None:
+            add(out, "total_reward_times_distance", times(total, rec_total, scale))
+        add(out, "average_drift_times_distance", times(average, rec_average, scale * self.count))
+
+
 def flight(task, scenario, d, n, action_rows, compiled=False, max_updates=None):
     """Replay the flight of the first ``n`` aircraft of a record, update by update.
 
@@ -100,13 +164,14 @@ def flight(task, scenario, d, n, action_rows, compiled=False, max_updates=None):
     return out
 
 
-def decisions(task, scenario, d, action_rows, compiled=True, state_rows=None):
+def decisions(task, scenario, d, action_rows, compiled=True, state_rows=None, drift=None):
     """Replay a single-agent record through ``task.reset`` and ``task.step``.
 
     Give the largest difference per output: ``obs_<key>``, ``info_<key>``,
     ``reward``, the state at the end of each decision (``end_<field>``), and the
     count of end flags that are not equal (``terminated``, ``truncated``).
     state_rows: the number of aircraft rows to compare (default: all of the record).
+    drift: a ``DriftSums`` (it adds the weighted drift values), or None.
     """
     reset = jax.jit(task.reset) if compiled else task.reset
     step = jax.jit(task.step) if compiled else task.step
@@ -121,6 +186,9 @@ def decisions(task, scenario, d, action_rows, compiled=True, state_rows=None):
             add(out, "obs_track_times_speed", track_times_speed(
                 np.asarray(obs["cos_track"])[0], np.asarray(obs["sin_track"])[0], d["obs_cos_track"][k],
                 d["obs_sin_track"][k], d["obs_vx_r"][k], d["obs_vy_r"][k]))
+        if drift is not None:
+            drift.obs(out, k, np.asarray(obs["cos_drift"])[0], np.asarray(obs["sin_drift"])[0],
+                      d["obs_cos_drift"][k], d["obs_sin_drift"][k])
         for key in task.info_keys:
             add(out, f"info_{key}", worst(np.asarray(info[key])[0], d[f"info_{key}"][k]))
 
@@ -133,6 +201,9 @@ def decisions(task, scenario, d, action_rows, compiled=True, state_rows=None):
         total += reward
         add(out, "reward", abs(reward - float(d["rewards"][k])))
         add(out, "total_reward", abs(total - float(d["info_total_reward"][k + 1])))
+        if drift is not None and drift.reward_at is not None:
+            drift.reward(out, k, [reward], [float(d["rewards"][k])], total, float(d["info_total_reward"][k + 1]),
+                         float(np.asarray(s.info["average_drift"])[0]), float(d["info_average_drift"][k + 1]))
         out["terminated"] += int(bool(np.asarray(s.terminated)[0]) != bool(d["terminated"][k]))
         out["truncated"] += int(bool(np.asarray(s.truncated)[0]) != bool(d["truncated"][k]))
         for f in STATE:
@@ -154,18 +225,20 @@ def agent_actions(d, n_slots):
     return rows
 
 
-def decisions_zoo(task, scenario, d, compiled=True):
+def decisions_zoo(task, scenario, d, compiled=True, drift=None):
     """Replay a multi-agent record (flat observation) through ``task.reset`` and ``task.step``.
 
     Give the largest difference of ``obs``, ``reward``, ``info_<key>`` and of the
     state at the end of each decision, and the count of end flags that are not equal.
-    ``obs`` is all columns but the track of the intruders. ``obs_track`` is the track columns
-    (cosine, sine), and ``obs_track_times_speed`` is ``track_times_speed`` of them.
+    ``obs`` is all columns but the drift and the track of the intruders. ``obs_track`` is the track
+    columns (cosine, sine), and ``obs_track_times_speed`` is ``track_times_speed`` of them.
+    ``obs_drift`` is the drift columns (0 and 1). drift: a ``DriftSums`` (it adds the weighted
+    drift values), or None.
     """
     from hijax_bluesky.tasks.sector_cr import ZOO_NUM_AC_STATE as m
     vx, vy = slice(3 + 2 * m, 3 + 3 * m), slice(3 + 3 * m, 3 + 4 * m)       # divided by 32 and by 66
     cos, sin = slice(3 + 4 * m, 3 + 5 * m), slice(3 + 5 * m, 3 + 6 * m)
-    other = np.r_[0:3 + 4 * m, 3 + 6 * m:3 + 7 * m]
+    other = np.r_[2:3 + 4 * m, 3 + 6 * m:3 + 7 * m]
     reset = jax.jit(task.reset) if compiled else task.reset
     step = jax.jit(task.step) if compiled else task.step
     state, obs, info = reset(scenario)
@@ -176,6 +249,9 @@ def decisions_zoo(task, scenario, d, compiled=True):
         if new.shape != rec.shape or new.shape[1] != 3 + 7 * m:
             raise AssertionError(f"shapes {new.shape} and {rec.shape}")
         add(out, "obs", worst(new[:, other], rec[:, other]))
+        add(out, "obs_drift", worst(new[:, 0:2], rec[:, 0:2]))
+        if drift is not None:
+            drift.obs(out, k, new[:, 0], new[:, 1], rec[:, 0], rec[:, 1])
         add(out, "obs_track", worst(new[:, 3 + 4 * m:3 + 6 * m], rec[:, 3 + 4 * m:3 + 6 * m]))
         add(out, "obs_track_times_speed", track_times_speed(
             new[:, cos], new[:, sin], rec[:, cos], rec[:, sin], rec[:, vx], rec[:, vy], 32.0, 66.0))
@@ -187,6 +263,10 @@ def decisions_zoo(task, scenario, d, compiled=True):
         state, s = step(state, scenario, np.asarray(d["actions"][k], dtype=float))
         check(k + 1, s.obs, s.info)
         add(out, "reward", worst(s.reward, d["rewards"][k]))
+        if drift is not None:
+            drift.reward(out, k, np.asarray(s.reward), d["rewards"][k],
+                         float(np.asarray(s.info["total_reward"])[0]), float(d["info_total_reward"][k + 1]),
+                         float(np.asarray(s.info["average_drift"])[0]), float(d["info_average_drift"][k + 1]))
         out["terminated"] += int(np.sum(np.asarray(s.terminated) != d["terminated"][k]))
         out["truncated"] += int(np.sum(np.asarray(s.truncated) != d["truncated"][k]))
         for f in STATE:
