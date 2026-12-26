@@ -236,9 +236,9 @@ class CompetitionZooSB3VecEnv(_BatchVecEnv):
         return self._obs(obs)
 
     def step_wait(self):
-        if self._bstate is None:
-            raise RuntimeError("Call reset() before step().")
         action = self._take_actions().reshape(self.n_episodes, self.n_agents, 2)
+        if self._bstate is None:              # after the line above: no old actions stay
+            raise RuntimeError("Call reset() before step().")
         self._bstate, out, ended = self._step_fn(self._bstate, self._pool, action)
         obs, reward, terminated, truncated, final_obs, final_metrics = out
         reward = np.asarray(reward, np.float64)

@@ -15,6 +15,9 @@ This file has two parts.
 
 Use ``make_generator(mode, ...)`` to get a generator.
 
+Origin and license: part 1 is adapted from BlueSky Gym (MIT License,
+Copyright (c) 2025 TU Delft, see ``LICENSE.MIT``).
+
 Units: a ``Scenario`` holds latitude / longitude in degrees, speed in m/s and
 heading in degrees true. The generation geometry is in a flat local frame in
 nautical miles around ``center`` (x = north, y = east).

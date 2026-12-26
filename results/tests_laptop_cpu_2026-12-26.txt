@@ -1,4 +1,5 @@
-Laptop CPU (i7-8750H), JAX_PLATFORMS=cpu, uv run pytest -q, 2026-12-26, working tree after commit f88744b with the step 0 fixes (not committed).
+Laptop CPU (i7-8750H), JAX_PLATFORMS=cpu, uv run pytest -q, 2026-12-26. Files: commit 107735e plus the change of src/hijax_bluesky/extras/sb3_env.py that is not in that commit (2 lines: step_wait takes the actions before the reset check).
+After this run, only docstrings changed: the origin and license notes in scenario_gen.py, perf.py and constants.py (94 tests of these files passed again).
 ........................................................................ [ 31%]
 ........................................................................ [ 63%]
 ........................................................................ [ 94%]
@@ -34,5 +35,5 @@ tests/test_sb3_env.py::test_ppo_runs[sa_dict]
     queued_call()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-228 passed, 19 deselected, 4 warnings in 378.87s (0:06:18)
+228 passed, 19 deselected, 4 warnings in 416.00s (0:06:55)
 exit 0

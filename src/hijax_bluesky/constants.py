@@ -2,6 +2,10 @@
 
 The A320 values are those that BlueSky 1.1.1 with OpenAP 2.5.0 gives at 350 m.
 The golden file ``tests/golden/primitives.npz`` holds the same values.
+
+Origin and license: the A320 performance values are those of OpenAP 2.5.0
+(GNU LGPL v3). The other values come from BlueSky 1.1.1 (MIT License,
+Copyright (c) 2025 TU Delft, see ``LICENSE.MIT``).
 """
 
 # units

@@ -4,6 +4,10 @@ Only the parts that act at one constant altitude below 10,000 ft are here:
 speed limits, drag, maximum thrust, maximum acceleration and fuel flow.
 BlueSky computes these values one time per second, from the state before
 the kinematics step (``PerfOAP.update``, hook ``preupdate``).
+
+Origin and license: drag and fuel flow are the formulas of OpenAP 2.5.0
+(GNU LGPL v3). The other parts are a port of BlueSky 1.1.1 (MIT License,
+Copyright (c) 2025 TU Delft, see ``LICENSE.MIT``).
 """
 
 from typing import NamedTuple
