@@ -31,6 +31,17 @@ def scenario_of(pool, scenario_id):
     return jax.tree.map(lambda a: jnp.asarray(a)[scenario_id], pool)
 
 
+def reset_keys(key, n):
+    """Give the ``n`` keys of one reset and the key for the next reset.
+
+    The keys are ``jax.random.split(key, n)``. The next key is element ``n`` of
+    ``jax.random.split(key, n + 1)``, so it is not one of the ``n`` keys.
+    Do not use ``jax.random.split(key, 1)[0]`` as the next key: in jax 0.12.1
+    it is equal to ``jax.random.split(key, n)[0]``, the key of episode 0.
+    """
+    return jax.random.split(key, n), jax.random.split(key, n + 1)[n]
+
+
 def _reset_one(key, pool, params):
     key, sub = jax.random.split(key)
     scenario_id = jax.random.randint(sub, (), 0, pool.ac_mask.shape[0])

@@ -9,11 +9,12 @@ from typing import NamedTuple
 import jax.numpy as jnp
 
 from .perf import A320, PerfParams
-from .constants import ALTITUDE, D_HEADING, D_SPEED
+from .constants import ALTITUDE, D_HEADING, D_SPEED, FT, SIM_DT
 from .kinematics import Aircraft
 from .route import Lnav
 
-__all__ = ["Aircraft", "Done", "EnvParams", "Events", "Lnav", "Metrics", "ScenarioArrays", "State"]
+__all__ = ["Aircraft", "Done", "EnvParams", "Events", "Lnav", "Metrics", "ScenarioArrays", "State",
+           "check_params"]
 
 
 class EnvParams(NamedTuple):
@@ -23,14 +24,34 @@ class EnvParams(NamedTuple):
     ``jit`` function; bind them with ``functools.partial`` or a closure.
     """
 
-    action_frequency: int = 10         # simulated seconds per decision
+    action_frequency: int = 10         # simulator updates per decision (seconds when ``dt`` is 1)
     time_limit: float = 3000.0         # s, the episode stops at this simulated time
     intrusion_nm: float = 5.0          # NM, two aircraft nearer than this are in intrusion
     goal_km: float = 5.0               # km, capture radius of the goal
     d_heading: float = D_HEADING       # deg, heading change for action 1
     d_speed: float = D_SPEED           # speed change for action 1
-    altitude: float = ALTITUDE         # m, constant
+    altitude: float = ALTITUDE         # m, constant, the same for all aircraft
     perf: PerfParams = A320
+    dt: float = SIM_DT                 # s, simulated time of one simulator update
+
+
+# The performance model of this version is that of level flight in the BlueSky
+# flight phase "unknown" (NA): above 75 ft (below is the ground phase) and below
+# 10,000 ft (from there level flight is the cruise phase, with another thrust segment).
+LEVEL_ALTITUDE_MIN = 75.0 * FT         # m, not included
+LEVEL_ALTITUDE_MAX = 10000.0 * FT      # m, not included
+
+
+def check_params(params):
+    """Raise ``ValueError`` if this version cannot fly with ``params``. Runs outside ``jit``."""
+    if not params.dt > 0:
+        raise ValueError(f"dt is {params.dt}. It must be more than 0.")
+    if params.action_frequency < 1:
+        raise ValueError("action_frequency must be 1 or more.")
+    if not LEVEL_ALTITUDE_MIN < params.altitude < LEVEL_ALTITUDE_MAX:
+        raise ValueError(
+            f"altitude is {params.altitude} m. This version flies level between "
+            f"{LEVEL_ALTITUDE_MIN} m (75 ft) and {LEVEL_ALTITUDE_MAX} m (10,000 ft), limits not included.")
 
 
 class ScenarioArrays(NamedTuple):

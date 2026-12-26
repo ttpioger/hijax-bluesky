@@ -1,4 +1,4 @@
-"""Scored metrics of one second. Mirror of ``_update_metrics`` of the reference environments.
+"""Scored metrics of one simulator update. Mirror of ``_update_metrics`` of the reference environments.
 
 Reference: ``bluesky_zoo/competition/competition.py:385-435`` (MA) and
 ``bluesky_gym/envs/competition_env.py:321-367`` (SA). Only an agent has counters.
@@ -27,7 +27,7 @@ def update(state, scenario, dt, params=EnvParams()):
     """Add one sample of ``dt`` seconds to the counters of the alive agents.
 
     The function does not remove an aircraft that reaches its goal. Thus that
-    aircraft still counts as an intruder for the others in this second, as in
+    aircraft still counts as an intruder for the others in this update, as in
     the reference. ``dt = 0`` is the sample at the reset; it can count events.
     """
     ac, m, flying = state.ac, state.metrics, state.alive

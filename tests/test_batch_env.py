@@ -69,13 +69,16 @@ class Loop:
 
 
 def share_jit(make):
-    """Give wrappers that use the compiled functions of the first one (no new compilation)."""
+    """Give the wrappers of ``make``. Check that each one uses the compiled functions of the first one.
+
+    Wrappers with equal tasks share the compiled functions (``tasks.base.compiled``).
+    """
     first = []
 
     def make_shared(scenario):
         env = make(scenario)
         if first:
-            env._decision, env._observe = first[0]._decision, first[0]._observe
+            assert env._step_fn is first[0]._step_fn and env._reset_fn is first[0]._reset_fn
         else:
             first.append(env)
         return env

@@ -61,7 +61,9 @@ def mode(request):
 
 
 def state_at(d, k):
-    return kinematics.Aircraft(*[jnp.asarray(d[name][k]) for name in STATE])
+    alt = jnp.asarray(d["alt"][k])           # level flight: the vertical speeds are 0
+    return kinematics.Aircraft(*[jnp.asarray(d[name][k]) for name in STATE],
+                               alt=alt, vs=jnp.zeros_like(alt), selalt=alt, selvs=jnp.zeros_like(alt))
 
 
 def give_commands(ac, d, k):

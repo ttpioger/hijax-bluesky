@@ -84,10 +84,10 @@ def init(ac, scenario):
 
 
 def update(lnav, ac, scenario):
-    """Route logic of one second. Give the new route state and the selected track.
+    """Route logic of one simulator update. Give the new route state and the selected track.
 
-    Uses the aircraft state before the flight update of this second.
-    An aircraft switches at most one waypoint per second (as BlueSky).
+    Uses the aircraft state before the flight of this update.
+    An aircraft switches at most one waypoint per update (as BlueSky).
     """
     if scenario.route_lat.shape[-1] == 0:
         return lnav, ac.ap_trk

@@ -6,6 +6,8 @@ with ``jit`` and ``vmap``. The wrappers (``extras/zoo.py``,
 (``extras/batch_env.py``) use them. This module needs only JAX.
 
 Bind ``params``, ``obs_params`` and ``weights`` before ``jit``.
+
+"Second" in this module means one simulator update (``params.dt`` seconds, default 1).
 """
 
 import jax.numpy as jnp

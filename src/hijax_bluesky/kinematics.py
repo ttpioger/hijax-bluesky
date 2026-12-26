@@ -1,7 +1,9 @@
-"""One second of flight. Mirror of ``Traffic.update`` of BlueSky.
+"""One update of the flight. Mirror of ``Traffic.update`` of BlueSky.
 
-The model is for the competition environments: constant altitude, no wind,
-no route (the autopilot keeps the selected track and the selected speed).
+The model is for level flight: constant altitude, no wind, no route (the
+autopilot keeps the selected track and the selected speed). The state holds
+the vertical values (altitude, vertical speed and their selected values), but
+this version has no vertical motion: an update does not change them.
 Angles are in degrees, speeds in m/s. All functions are pure and work with
 ``jit`` and ``vmap``.
 """
@@ -23,14 +25,18 @@ class Aircraft(NamedTuple):
     hdg: jnp.ndarray        # deg, 0 to 360. Track and heading are equal (no wind).
     tas: jnp.ndarray        # m/s, true airspeed. The ground speed is equal (no wind).
     cas: jnp.ndarray        # m/s, calibrated airspeed
-    ax: jnp.ndarray         # m/s2, acceleration of the last second
+    ax: jnp.ndarray         # m/s2, acceleration of the last update
     selspd: jnp.ndarray     # m/s CAS, selected speed
     ap_trk: jnp.ndarray     # deg, selected track. Not wrapped: -20 is permitted.
     distflown: jnp.ndarray  # m, since the creation
+    alt: jnp.ndarray        # m, altitude
+    vs: jnp.ndarray         # m/s, vertical speed, positive up
+    selalt: jnp.ndarray     # m, selected altitude
+    selvs: jnp.ndarray      # m/s, selected vertical speed
 
 
 class Aux(NamedTuple):
-    """Values of one second that are not in the state."""
+    """Values of one update that are not in the state."""
 
     perf: perf.Perf
     ap_tas: jnp.ndarray     # m/s, speed target of the autopilot
@@ -39,11 +45,16 @@ class Aux(NamedTuple):
 
 
 def create(lat, lon, hdg, cas, h=ALTITUDE):
-    """Give the state of new aircraft. Mirror of ``Traffic.cre``: the speed is a CAS."""
+    """Give the state of new aircraft. Mirror of ``Traffic.cre``: the speed is a CAS.
+
+    h: altitude [m], one value or one value per aircraft. The aircraft are in
+    level flight: the selected altitude is ``h`` and the vertical speeds are 0.
+    """
     lat, lon, hdg, cas = jnp.broadcast_arrays(*(jnp.asarray(v) for v in (lat, lon, hdg, cas)))
     zero = jnp.zeros_like(lat)
+    alt = jnp.broadcast_to(jnp.asarray(h, lat.dtype), lat.shape)
     return Aircraft(lat=lat, lon=lon, hdg=hdg, tas=aero.vcas2tas(cas, h), cas=cas, ax=zero,
-                    selspd=cas, ap_trk=hdg, distflown=zero)
+                    selspd=cas, ap_trk=hdg, distflown=zero, alt=alt, vs=zero, selalt=alt, selvs=zero)
 
 
 def heading_command(hdg, action, d_heading=D_HEADING):
@@ -67,7 +78,14 @@ def speed_command(cas, action, d_speed=D_SPEED):
 
 
 def substep(ac, dt=SIM_DT, h=ALTITUDE, params=perf.A320):
-    """Fly one second. Give the new state and the values of this second."""
+    """Fly one update of ``dt`` seconds. Give the new state and the values of this update.
+
+    h: the altitude [m] of the atmosphere and performance values. A Python
+    number is one altitude for all aircraft (the values are then computed one
+    time, when JAX compiles). None: the altitude of each aircraft (``ac.alt``).
+    """
+    if h is None:
+        h = ac.alt
     # performance, from the state before the step
     pf = perf.update(ac.tas, ac.ax, h, params)
 
@@ -98,6 +116,5 @@ def substep(ac, dt=SIM_DT, h=ALTITUDE, params=perf.A320):
     lon = ac.lon + jnp.degrees(dt * gseast / coslat / R_EARTH)
     distflown = ac.distflown + tas * dt
 
-    new = Aircraft(lat=lat, lon=lon, hdg=hdg, tas=tas, cas=cas, ax=ax, selspd=ac.selspd,
-                   ap_trk=ac.ap_trk, distflown=distflown)
+    new = ac._replace(lat=lat, lon=lon, hdg=hdg, tas=tas, cas=cas, ax=ax, distflown=distflown)
     return new, Aux(perf=pf, ap_tas=ap_tas, tgt_hdg=tgt_hdg, tgt_tas=tgt_tas)

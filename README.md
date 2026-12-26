@@ -3,7 +3,9 @@
 A simulator in JAX for the BlueSky competition task (single agent and multi agent).
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
-**Status (2026-12-03): the port is complete.** The simulator (multi agent, and single agent
+**Status (2026-12-26): the port of the competition task is complete (2026-12-03). The port of the
+other BlueSky Gym environments started: the task interface and the wrappers for each task exist
+(see "Tasks"); no other environment is ported.** The simulator (multi agent, and single agent
 with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
 batched environment with observation and reward exist. Checked against BlueSky in float64 on
 a CPU and on a GPU. License: GNU LGPL v3 (see "License").
@@ -27,11 +29,15 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
     PyTorch or a standard RL library. Their speed is not measured yet.
   - `extras/zoo.py`, `extras/gymnasium_env.py`: wrappers with the interface of the reference
     environments, for tests and small experiments.
+- **Tasks:** a task (`tasks/base.py`) is one environment as a scenario generator in NumPy and
+  pure JAX functions with fixed array sizes. The wrappers work with each task. Today there is
+  one task, the competition (`tasks/competition.py`). See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 228 pass on a laptop CPU (`uv run pytest`, 2026-12-26, log in
-  `results/tests_laptop_cpu_2026-12-26.txt`). 216 of them passed on a GPU on 2026-12-03. Not run
-  on a GPU: the 10 tests of the vector and SB3 classes and the 2 tests added on 2026-12-26.
+- **Tests:** 240 pass on a laptop CPU (`uv run pytest`, 2026-12-26, log in
+  `results/tests_laptop_cpu_2026-12-26_p2.txt`). 216 of them passed on a GPU on 2026-12-03, with
+  the code of that date. Not run on a GPU: the 10 tests of the vector and SB3 classes and the
+  14 tests added on 2026-12-26 (12 of them for the tasks and the parameters).
   19 slow replays are not in the default run (`uv run pytest -m "slow or not slow"`).
   BlueSky is not necessary.
 
@@ -50,7 +56,7 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
 ```
 uv sync                    # simulator: jax and numpy
 uv sync --extra scenario   # adds shapely for the scenario generator
-uv sync --extra wrappers   # adds gymnasium, pettingzoo and shapely for the two wrappers
+uv sync --extra wrappers   # adds gymnasium, pettingzoo and shapely for the wrappers
 uv sync --extra sb3        # adds stable-baselines3 and torch for extras/sb3_env.py (several GB)
 uv sync --extra gpu        # NVIDIA build of jax (tested on the DAIC cluster)
 uv sync --extra gpu --extra scenario   # for "Training on a GPU": the pool needs the generator
@@ -110,6 +116,39 @@ It has no rendering. It is for tests and small experiments, not for speed.
 
 Gymnasium wrapper (`extras/gymnasium_env.py`, extra `wrappers`): `CompetitionEnv` is the same
 for the single-agent environment (one agent, 10 intruders on routes).
+
+### Tasks
+
+A task is one environment: a scenario generator in NumPy (`generate`), pure JAX functions
+(`reset`, `step`, `active`) and array sizes that are fixed for the task. `tasks/base.py` has the
+interface and the batch functions (`batch_reset`, `batch_step`, with auto-reset from a pool of
+scenarios). Five wrappers work with each task:
+
+| Wrapper | Type | Task |
+|---|---|---|
+| `TaskEnv` (`extras/gymnasium_env.py`) | `gymnasium.Env` | single agent |
+| `TaskVectorEnv` (`extras/vector_env.py`) | `gymnasium.vector.VectorEnv` | single agent |
+| `TaskSB3VecEnv` (`extras/sb3_env.py`) | Stable-Baselines3 `VecEnv` | single agent |
+| `TaskParallelEnv` (`extras/zoo.py`) | `pettingzoo.ParallelEnv` | multi agent |
+| `TaskZooSB3VecEnv` (`extras/sb3_env.py`) | Stable-Baselines3 `VecEnv`, one row per agent | multi agent |
+
+The competition classes (`CompetitionEnv`, `CompetitionZooEnv`, `CompetitionVectorEnv`,
+`CompetitionSB3VecEnv`, `CompetitionZooSB3VecEnv`) are these wrappers with the competition task
+(`tasks/competition.py`) and the argument names of the reference environments. Wrappers with
+equal tasks use the same compiled functions. Limits of this version:
+
+- The competition is the only task. `tests/toy_task.py` is a second, small task for the tests
+  of the wrappers; it is not an environment of BlueSky Gym.
+- An observation is a dict of arrays. An observation as one flat array is not in the wrappers.
+- The flight model is level flight between 75 ft and 10,000 ft (limits not included). Another
+  `altitude` is an error. The aircraft state holds the altitude, the vertical speed and their
+  selected values, but an update does not change them.
+- `EnvParams.dt` is the simulated time of one simulator update (default 1 s). The golden data
+  check 1 s only.
+- Array sizes of the competition task: 16 sector vertices, 16 vertices per area, 4 route
+  waypoints. A scenario that needs more gets larger arrays and JAX compiles one more time. In
+  2000 generated scenarios per mode, 0.75 % (mode "competition") and 0.85 % (mode "paper")
+  had more than 16 sector vertices (largest: 25).
 
 Gymnasium vector environment (`extras/vector_env.py`, extra `wrappers`): `CompetitionVectorEnv`
 has the calls of `gymnasium.vector.VectorEnv` for the single-agent task. In the backend it

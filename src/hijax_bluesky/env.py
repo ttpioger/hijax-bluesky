@@ -1,4 +1,7 @@
-"""The episode: reset, one second, one decision.
+"""The episode: reset, one simulator update, one decision.
+
+One simulator update flies ``params.dt`` seconds (default 1; "second" in the
+text below means one update). One decision is ``params.action_frequency`` updates.
 
 Mirror of ``CompetitionZooEnv`` (``bluesky_zoo/competition/competition.py``,
 all aircraft are agents) and of ``CompetitionEnv``
@@ -16,12 +19,12 @@ import jax.numpy as jnp
 from jax import lax
 
 from . import kinematics, metrics, route
-from .constants import SIM_DT
-from .types import Done, EnvParams, Events, State
+from .types import Done, EnvParams, Events, State, check_params
 
 
 def reset(scenario, params=EnvParams()):
     """Give the state at time 0. The counters hold the sample of time 0."""
+    check_params(params)
     ac = kinematics.create(scenario.start_lat, scenario.start_lon, scenario.start_hdg,
                            scenario.start_cas, params.altitude)
     n, dtype = ac.lat.shape[0], ac.lat.dtype
@@ -54,21 +57,22 @@ def apply_action(state, scenario, action, params=EnvParams()):
 
 
 def substep(state, scenario, params=EnvParams()):
-    """Fly one second. Give the new state and the values of this second (``Aux``).
+    """Fly one update (``params.dt`` seconds). Give the new state and the values of this update (``Aux``).
 
     Order of the reference: route logic, fly, sample the metrics, then remove
     the agents that reached their goal. When the last agent is removed, the
     intruders stop too. With no alive aircraft, nothing changes.
     """
+    check_params(params)
     act = state.alive
     new_lnav, ap_trk = route.update(state.lnav, state.ac, scenario)
-    new_ac, aux = kinematics.substep(state.ac._replace(ap_trk=ap_trk), SIM_DT, params.altitude,
+    new_ac, aux = kinematics.substep(state.ac._replace(ap_trk=ap_trk), params.dt, params.altitude,
                                      params.perf)
     keep = lambda new, old: jnp.where(act, new, old)
     ac = jax.tree.map(keep, new_ac, state.ac)
     lnav = jax.tree.map(keep, new_lnav, state.lnav)
-    time = state.time + jnp.any(act) * jnp.asarray(SIM_DT, state.time.dtype)
-    state = metrics.update(state._replace(ac=ac, lnav=lnav, time=time), scenario, SIM_DT, params)
+    time = state.time + jnp.any(act) * jnp.asarray(params.dt, state.time.dtype)
+    state = metrics.update(state._replace(ac=ac, lnav=lnav, time=time), scenario, params.dt, params)
     alive = act & (state.metrics.waypoint_reached == 0)
     return state._replace(alive=alive & jnp.any(alive & scenario.agent_mask)), aux
 
@@ -98,7 +102,7 @@ def end_decision(before, state, scenario, params=EnvParams()):
 
 
 def step(state, scenario, action, params=EnvParams()):
-    """Do one decision (``params.action_frequency`` seconds).
+    """Do one decision (``params.action_frequency`` updates of ``params.dt`` seconds).
 
     Returns ``state, events, done``. A step on a finished episode changes nothing.
     """

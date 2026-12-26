@@ -1,40 +1,98 @@
-"""Gymnasium wrapper of the single-agent simulator. Optional (extra ``wrappers``).
+"""Gymnasium wrappers of a single-agent task. Optional (extra ``wrappers``).
 
-The class has the interface of ``CompetitionEnv`` of the reference repo
-(``bluesky_gym/envs/competition_env.py``): one agent, intruders on fixed
-routes, the same action space, observation keys and shapes, reward, end flags
-and info keys. It has no rendering. With mode "competition" and the same seed,
-``reset`` gives the same scenario as the reference environment.
+- ``TaskEnv``: one episode of a task (``hijax_bluesky.tasks``) as a
+  ``gymnasium.Env``. It works with each single-agent task.
+- ``CompetitionEnv``: ``TaskEnv`` with the competition task and the arguments
+  of ``CompetitionEnv`` of the reference repo
+  (``bluesky_gym/envs/competition_env.py``): one agent, intruders on fixed
+  routes, the same action space, observation keys and shapes, reward, end flags
+  and info keys. With mode "competition" and the same seed, ``reset`` gives the
+  same scenario as the reference environment.
+
+The wrappers have no rendering. Environments with equal tasks use the same
+compiled functions.
 
 For results equal to BlueSky to round-off, enable float64 before the first JAX
-call: ``jax.config.update("jax_enable_x64", True)``. The wrapper always
-returns float64 NumPy arrays.
+call: ``jax.config.update("jax_enable_x64", True)``. The wrappers always
+return float64 NumPy arrays.
 
-This wrapper is for tests and small experiments. It runs one episode and
-converts to Python dicts at each step. For speed use ``batch.py``.
+These wrappers are for tests and small experiments. They run one episode and
+convert to Python dicts at each step. For speed use ``extras/vector_env.py``
+or the batch functions.
 """
 
-from functools import partial
-
 import gymnasium as gym
-import jax
 import numpy as np
-from gymnasium import spaces
 
-from .. import env as core
-from .. import scenario_np
-from ..scenario_gen import make_generator
-from ..types import EnvParams
-from .base_reward import RewardWeights
-from .decisions import decision_sa as decision
-from .observations import OBS_KEYS, ObsParams, observe, static_np
-from .zoo import MAX_AREA_VERTICES, METRIC_KEYS, N_SECTOR_POINTS, observation_space
+from ..tasks.base import compiled
+from ..tasks.competition import make_task
+from .spaces import action_space, observation_space
 
 
-class CompetitionEnv(gym.Env):
-    """Single-agent competition environment on the JAX simulator. The agent is aircraft 0."""
+class TaskEnv(gym.Env):
+    """One episode of a single-agent task on the JAX simulator. The agent is aircraft 0.
+
+    The info of the task gets one more key, ``total_reward``: the sum of the
+    rewards of the episode.
+    """
 
     metadata = {"render_modes": []}
+
+    def __init__(self, task, render_mode=None):
+        if render_mode is not None:
+            raise ValueError("This wrapper has no rendering.")
+        if len(task.agents) != 1:
+            raise ValueError(f"The task has {len(task.agents)} agents. This wrapper needs one agent.")
+        self.task = task
+        self.render_mode = None
+        self.observation_space = observation_space(task)
+        self.action_space = action_space(task)
+        self._reset_fn, self._step_fn = compiled(task)
+        self._info = {}
+        self.state = None
+
+    def reset(self, seed=None, options=None):
+        super().reset(seed=seed)
+        self._arrays = self._new_scenario()
+        self.state, obs, info = self._reset_fn(self._arrays)
+        self._total_reward = 0.0
+        self._store_info(info)
+        return self._obs_dict(obs), dict(self._info)
+
+    def step(self, action):
+        if self.state is None:
+            raise RuntimeError("Call reset() before step().")
+        row = np.zeros((self.task.n_slots,) + tuple(self.task.action_spec[2]))   # a new array at each call
+        row[0] = action
+        self.state, out, _ = self._step_fn(self.state, self._arrays, row)
+        reward = float(np.asarray(out.reward)[0])
+        self._total_reward += reward
+        self._store_info(out.info)
+        terminated = bool(np.asarray(out.terminated)[0])
+        truncated = bool(np.asarray(out.truncated)[0])
+        return self._obs_dict(out.obs), reward, terminated, truncated, dict(self._info)
+
+    def render(self):
+        return None
+
+    def close(self):
+        pass
+
+    def _new_scenario(self):
+        """Give the scenario arrays of the next episode."""
+        return self.task.generate(self.np_random)
+
+    def _obs_dict(self, obs):
+        return {name: np.asarray(obs[name], np.float64)[0].copy() for name in self.task.obs_spec}
+
+    def _store_info(self, info):
+        self._info = {"total_reward": float(self._total_reward)}
+        for name in self.task.info_keys:
+            self._info[name] = np.asarray(info[name])[0].item()     # a Python int, float or bool
+
+
+class CompetitionEnv(TaskEnv):
+    """Single-agent competition environment on the JAX simulator. The agent is aircraft 0."""
 
     def __init__(self, render_mode=None, scenario=None, n_intruders=10, n_obstacles=5,
                  mode="competition",
@@ -53,74 +111,28 @@ class CompetitionEnv(gym.Env):
             if len(scenario.intruder_routes) > n_intruders:
                 raise ValueError(f"The scenario has {len(scenario.intruder_routes)} intruders. "
                                  f"The maximum is {n_intruders}.")
-        self.render_mode = None
+        task = make_task(
+            "sa", 1 + n_intruders, n_obstacles, mode, d_heading=d_heading, d_speed=d_speed,
+            action_frequency=action_frequency, reach_reward=reach_reward, drift_penalty=drift_penalty,
+            intrusion_penalty=intrusion_penalty, restricted_area_penalty=restricted_area_penalty,
+            sector_exit_penalty=sector_exit_penalty, episode_time_limit=episode_time_limit,
+            intrusion_distance=intrusion_distance, distance_margin=distance_margin, ac_spd=ac_spd,
+            altitude=altitude, center=center)
+        if scenario is None:
+            task.generator              # make it now: a wrong mode is an error here, not at reset
+        super().__init__(task)
         self.n_intruders = n_intruders
         self.n_obstacles = n_obstacles
-        self.params = EnvParams(action_frequency=int(action_frequency), time_limit=episode_time_limit,
-                                intrusion_nm=intrusion_distance, goal_km=distance_margin,
-                                d_heading=d_heading, d_speed=d_speed, altitude=altitude)
-        self.weights = RewardWeights(reach_reward, drift_penalty, intrusion_penalty,
-                                     restricted_area_penalty, sector_exit_penalty)
-        self.obs_params = ObsParams(spd_mean=ac_spd)
-        self.observation_space = observation_space(n_intruders + 1, n_obstacles)
-        self.action_space = spaces.Box(-1.0, 1.0, shape=(2,), dtype=np.float64)
-
+        self.params, self.weights, self.obs_params = task.params, task.weights, task.obs_params
         self._fixed_scenario = scenario
-        self._generator = None
-        if scenario is None:
-            self._generator = make_generator(mode, n_obstacles=n_obstacles, n_intruders=n_intruders,
-                                             agent_speed=ac_spd, center=center)
-        self._decision = jax.jit(partial(decision, params=self.params, obs_params=self.obs_params,
-                                         weights=self.weights))
-        self._observe = jax.jit(partial(observe, params=self.obs_params))
-        self.metrics = {}
-        self.state = None
 
-    def reset(self, seed=None, options=None):
-        super().reset(seed=seed)
-        scenario = self._fixed_scenario or self._generator.generate(self.np_random)
+    @property
+    def metrics(self):
+        """The info of the agent, ``{agent name: info}``. Empty before the first reset."""
+        return {self.agent: dict(self._info)} if self.state is not None else {}
+
+    def _new_scenario(self):
+        scenario = self._fixed_scenario or self.task.generator.generate(self.np_random)
         self.scenario = scenario
         self.agent = scenario.agents[0].ac_id
-        routes = scenario.intruder_routes
-        self._arrays = scenario_np.to_arrays(
-            scenario, n_aircraft=1 + self.n_intruders, n_areas=self.n_obstacles,
-            n_area_vertices=max([MAX_AREA_VERTICES] + [len(o.vertices) for o in scenario.obstacles]),
-            n_sector_vertices=max(scenario_np.MAX_SECTOR_VERTICES, len(scenario.sector)),
-            n_route_waypoints=max([scenario_np.MAX_ROUTE_WAYPOINTS]
-                                  + [len(r.waypoints) - 1 for r in routes]))
-        self._static = static_np(scenario, self.n_obstacles, N_SECTOR_POINTS)
-        self.state = core.reset(self._arrays, self.params)
-        self._total_reward = 0.0
-        obs = self._observe(self.state, self._arrays, self._static, alive=self._arrays.ac_mask)
-        self._store_metrics()
-        return self._obs_dict(obs), dict(self.metrics[self.agent])
-
-    def step(self, action):
-        if self.state is None:
-            raise RuntimeError("Call reset() before step().")
-        row = np.zeros((1 + self.n_intruders, 2))        # a new array at each call
-        row[0] = action
-        self.state, obs, reward, done = self._decision(self.state, self._arrays, self._static, row)
-        reward = float(np.asarray(reward)[0])
-        self._total_reward += reward
-        self._store_metrics()
-        info = dict(self.metrics[self.agent])
-        terminated = info["waypoint_reached"] == 1
-        truncated = info["flight_time"] >= self.params.time_limit
-        return self._obs_dict(obs), reward, terminated, truncated, info
-
-    def render(self):
-        return None
-
-    def close(self):
-        pass
-
-    def _obs_dict(self, obs):
-        return {name: np.asarray(obs[name], np.float64)[0].copy() for name in OBS_KEYS}
-
-    def _store_metrics(self):
-        info = {"total_reward": float(self._total_reward)}
-        for name in METRIC_KEYS:
-            value = np.asarray(getattr(self.state.metrics, name))[0]
-            info[name] = int(value) if value.dtype.kind == "i" else float(value)
-        self.metrics = {self.agent: info}
+        return self.task.to_arrays(scenario)

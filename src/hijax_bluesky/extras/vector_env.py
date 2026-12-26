@@ -1,17 +1,21 @@
-"""Gymnasium vector environment of the single-agent task. Optional (extra ``wrappers``).
+"""Gymnasium vector environments of a single-agent task. Optional (extra ``wrappers``).
 
-``CompetitionVectorEnv`` has the calls of ``gymnasium.vector.VectorEnv``:
-``reset()`` and ``step(actions)`` with NumPy arrays. In the backend it flies
-all episodes as one batch (``extras/batch_env.py``), in one compiled call per
-step. Each episode gives the values of the single wrapper ``CompetitionEnv``
-(``extras/gymnasium_env.py``): the same observation keys, reward, end flags and
-info keys.
+- ``TaskVectorEnv``: ``num_envs`` episodes of a task (``hijax_bluesky.tasks``)
+  as a ``gymnasium.vector.VectorEnv``. It works with each single-agent task.
+- ``CompetitionVectorEnv``: ``TaskVectorEnv`` with the competition task and the
+  arguments of ``CompetitionEnv`` (``extras/gymnasium_env.py``).
 
-Use this class when the policy is not in JAX (PyTorch, a standard RL library).
-Such a policy cannot run inside the compiled JAX program, so this class is the
-practical path. Each ``step`` returns to Python and copies its results to
-NumPy. When the policy is in JAX, use ``batch_env`` in one compiled loop: it is
-faster, and the flights are the same.
+The classes have the calls of ``gymnasium.vector.VectorEnv``: ``reset()`` and
+``step(actions)`` with NumPy arrays. In the backend they fly all episodes as
+one batch (``tasks/base.py``), in one compiled call per step. Each episode
+gives the values of the single wrapper (``TaskEnv``): the same observation
+keys, reward, end flags and info keys.
+
+Use these classes when the policy is not in JAX (PyTorch, a standard RL
+library). Such a policy cannot run inside the compiled JAX program, so these
+classes are the practical path. Each ``step`` returns to Python and copies its
+results to NumPy. When the policy is in JAX, use the batch functions in one
+compiled loop: it is faster, and the flights are the same.
 
 Differences to a vector of reference environments:
 
@@ -23,100 +27,52 @@ Differences to a vector of reference environments:
   ``info["final_obs"]`` and ``info["final_info"]``.
 
 For results equal to BlueSky to round-off, enable float64 before the first JAX
-call: ``jax.config.update("jax_enable_x64", True)``. The class always returns
+call: ``jax.config.update("jax_enable_x64", True)``. The classes always return
 float64 NumPy arrays.
 """
 
-from functools import partial
-
 import jax
 import numpy as np
-from gymnasium import spaces
 from gymnasium.vector import AutoresetMode, VectorEnv
 from gymnasium.vector.utils import batch_space
 
-from ..scenario_gen import make_generator
-from ..types import EnvParams
-from . import batch_env
-from .base_reward import RewardWeights
-from .observations import OBS_KEYS, ObsParams
-from .zoo import METRIC_KEYS, observation_space
+from ..tasks.base import compiled_batch, reset_keys
+from ..tasks.competition import make_task
+from .spaces import action_space, observation_space
 
 
-def _step(bstate, pool, action, params, obs_params, weights):
-    """One batched decision. Give the new state and the values of the agent (aircraft 0)."""
-    bstate, tr = batch_env.step(bstate, pool, action, "sa", params, obs_params, weights)
-    agent = lambda tree: jax.tree.map(lambda a: a[:, 0], tree)
-    return bstate, (agent(tr.obs), tr.reward[:, 0], agent(tr.final_obs), agent(tr.final.metrics),
-                    agent(bstate.state.metrics), tr.done.episode)
+class TaskVectorEnv(VectorEnv):
+    """``num_envs`` episodes of a single-agent task on the JAX simulator, as one batch.
 
-
-def _reset(keys, pool, params, obs_params):
-    bstate, obs = batch_env.reset(keys, pool, params, obs_params)
-    agent = lambda tree: jax.tree.map(lambda a: a[:, 0], tree)
-    return bstate, (agent(obs), agent(bstate.state.metrics))
-
-
-class CompetitionVectorEnv(VectorEnv):
-    """``num_envs`` single-agent competition episodes on the JAX simulator, as one batch.
-
-    scenarios: a list of ``scenario_gen.Scenario`` (one agent each). Default:
-    ``n_scenarios`` scenarios of the generator (``mode``, seed ``pool_seed``).
-    The other arguments are those of ``CompetitionEnv``.
+    pool: the scenarios (``Task.make_pool`` or ``tasks.base.stack``). Default:
+    ``n_scenarios`` scenarios of the generator of the task, seed ``pool_seed``.
+    The info of the task gets one more key, ``total_reward``.
     """
 
     metadata = {"render_modes": [], "autoreset_mode": AutoresetMode.SAME_STEP}
 
-    def __init__(self, num_envs, scenarios=None, n_scenarios=256, pool_seed=0, n_intruders=10,
-                 n_obstacles=5, mode="competition",
-                 d_heading=45.0, d_speed=20 / 3, action_frequency=10,
-                 reach_reward=1.0, drift_penalty=-0.01, intrusion_penalty=-1.0,
-                 restricted_area_penalty=-1.0, sector_exit_penalty=-1.0,
-                 episode_time_limit=3000.0, intrusion_distance=5.0, distance_margin=5.0,
-                 ac_spd=150.0, altitude=350.0, center=(52.0, 4.0)):
+    def __init__(self, task, num_envs, pool=None, n_scenarios=256, pool_seed=0):
         if num_envs < 1:
             raise ValueError("num_envs must be 1 or more.")
-        if action_frequency < 1:
-            raise ValueError("action_frequency must be 1 or more.")
-        if scenarios is None:
-            generator = make_generator(mode, n_obstacles=n_obstacles, n_intruders=n_intruders,
-                                       agent_speed=ac_spd, center=center)
-            rng = np.random.default_rng(pool_seed)
-            scenarios = [generator.generate(rng) for _ in range(n_scenarios)]
-        scenarios = list(scenarios)
-        for i, scenario in enumerate(scenarios):
-            if len(scenario.agents) != 1:
-                raise ValueError(f"Scenario {i} does not have one agent.")
-            if len(scenario.intruder_routes) > n_intruders:
-                raise ValueError(f"Scenario {i} has {len(scenario.intruder_routes)} intruders. "
-                                 f"The maximum is {n_intruders}.")
+        if len(task.agents) != 1:
+            raise ValueError(f"The task has {len(task.agents)} agents. This wrapper needs one agent.")
+        if pool is None:
+            pool = task.make_pool(n_scenarios, np.random.default_rng(pool_seed))
+        self.task = task
         self.num_envs = int(num_envs)
-        self.n_intruders = n_intruders
-        self.n_obstacles = n_obstacles
-        self.scenarios = scenarios
-        self.params = EnvParams(action_frequency=int(action_frequency), time_limit=episode_time_limit,
-                                intrusion_nm=intrusion_distance, goal_km=distance_margin,
-                                d_heading=d_heading, d_speed=d_speed, altitude=altitude)
-        self.weights = RewardWeights(reach_reward, drift_penalty, intrusion_penalty,
-                                     restricted_area_penalty, sector_exit_penalty)
-        self.obs_params = ObsParams(spd_mean=ac_spd)
-        self.single_observation_space = observation_space(n_intruders + 1, n_obstacles)
-        self.single_action_space = spaces.Box(-1.0, 1.0, shape=(2,), dtype=np.float64)
+        self.single_observation_space = observation_space(task)
+        self.single_action_space = action_space(task)
         self.observation_space = batch_space(self.single_observation_space, self.num_envs)
         self.action_space = batch_space(self.single_action_space, self.num_envs)
-
-        pool = batch_env.make_pool(scenarios, n_aircraft=1 + n_intruders, n_obstacles=n_obstacles)
         self._pool = jax.tree.map(jax.numpy.asarray, pool)          # to the device, once
-        bind = dict(params=self.params, obs_params=self.obs_params)
-        self._reset_fn = jax.jit(partial(_reset, **bind))
-        self._step_fn = jax.jit(partial(_step, weights=self.weights, **bind))
+        self._reset_fn, self._step_fn = compiled_batch(task)
         self._key = None
         self._bstate = None
         self._total_reward = np.zeros(self.num_envs)
 
     @property
     def scenario_id(self):
-        """Index in ``scenarios`` of the scenario of each episode. [num_envs] int."""
+        """Index in the pool of the scenario of each episode. [num_envs] int."""
         if self._bstate is None:
             raise RuntimeError("Call reset() before scenario_id.")
         return np.asarray(self._bstate.scenario_id)
@@ -131,32 +87,33 @@ class CompetitionVectorEnv(VectorEnv):
             self._key = jax.random.key(int(seed))
         elif self._key is None:
             self._key = jax.random.key(int(np.random.SeedSequence().generate_state(1)[0]))
-        keys, self._key = batch_env.reset_keys(self._key, self.num_envs)
-        self._bstate, (obs, metrics) = self._reset_fn(keys, self._pool)
+        keys, self._key = reset_keys(self._key, self.num_envs)
+        self._bstate, (obs, info) = self._reset_fn(keys, self._pool)
         self._total_reward = np.zeros(self.num_envs)
-        return self._obs(obs), self._info(metrics, self._total_reward)
+        return self._obs(obs), self._info(info, self._total_reward)
 
     def step(self, actions):
-        """Do one decision in each episode. actions: [num_envs, 2] in [-1, 1]."""
+        """Do one decision in each episode. actions: ``[num_envs, *shape]``."""
         if self._bstate is None:
             raise RuntimeError("Call reset() before step().")
-        action = np.zeros((self.num_envs, 1 + self.n_intruders, 2))      # a new array at each call
-        action[:, 0] = np.asarray(actions, np.float64).reshape(self.num_envs, 2)
-        self._bstate, (obs, reward, final_obs, final_metrics, metrics, ended) = self._step_fn(
-            self._bstate, self._pool, action)
-        reward = np.asarray(reward, np.float64)
+        shape = tuple(self.task.action_spec[2])
+        action = np.zeros((self.num_envs, self.task.n_slots) + shape)      # a new array at each call
+        action[:, 0] = np.asarray(actions, np.float64).reshape((self.num_envs,) + shape)
+        self._bstate, values, ended = self._step_fn(self._bstate, self._pool, action)
+        obs, info, final_obs, final_info, reward, terminated, truncated = values[:7]
+        reward = np.asarray(reward, np.float64)[:, 0]
         ended = np.asarray(ended)
         total = self._total_reward + reward
-        last = self._info(final_metrics, total)
-        terminated = last["waypoint_reached"] == 1
-        truncated = last["flight_time"] >= self.params.time_limit
+        last = self._info(final_info, total)
+        terminated = np.array(np.asarray(terminated)[:, 0])
+        truncated = np.array(np.asarray(truncated)[:, 0])
         self._total_reward = np.where(ended, 0.0, total)
-        info = self._info(metrics, self._total_reward)
+        info = self._info(info, self._total_reward)
         if ended.any():
             final_obs = self._obs(final_obs)
             rows = np.full(self.num_envs, None, dtype=object)
             for i in np.flatnonzero(ended):
-                rows[i] = {name: final_obs[name][i] for name in OBS_KEYS}
+                rows[i] = {name: final_obs[name][i] for name in self.task.obs_spec}
             final_info = {}
             for name, value in last.items():
                 final_info[name] = np.where(ended, value, np.zeros_like(value))
@@ -165,13 +122,42 @@ class CompetitionVectorEnv(VectorEnv):
                         _final_info=ended.copy())
         return self._obs(obs), reward, terminated, truncated, info
 
-    @staticmethod
-    def _obs(obs):
-        return {name: np.array(obs[name], np.float64) for name in OBS_KEYS}   # reference order
+    def _obs(self, obs):
+        """``{key: [B, 1, size]}`` of the device -> ``{key: [B, size]}`` float64, in the reference order."""
+        return {name: np.array(np.asarray(obs[name])[:, 0], np.float64) for name in self.task.obs_spec}
 
-    @staticmethod
-    def _info(metrics, total_reward):
-        info = {"total_reward": np.array(total_reward, np.float64)}
-        for name in METRIC_KEYS:
-            info[name] = np.array(getattr(metrics, name))
-        return info
+    def _info(self, info, total_reward):
+        out = {"total_reward": np.array(total_reward, np.float64)}
+        for name in self.task.info_keys:
+            out[name] = np.array(np.asarray(info[name])[:, 0])
+        return out
+
+
+class CompetitionVectorEnv(TaskVectorEnv):
+    """``num_envs`` single-agent competition episodes on the JAX simulator, as one batch.
+
+    scenarios: a list of ``scenario_gen.Scenario`` (one agent each). Default:
+    ``n_scenarios`` scenarios of the generator (``mode``, seed ``pool_seed``).
+    The other arguments are those of ``CompetitionEnv``.
+    """
+
+    def __init__(self, num_envs, scenarios=None, n_scenarios=256, pool_seed=0, n_intruders=10,
+                 n_obstacles=5, mode="competition", **task_args):
+        if num_envs < 1:
+            raise ValueError("num_envs must be 1 or more.")
+        task = make_task("sa", 1 + n_intruders, n_obstacles, mode, **task_args)
+        if scenarios is None:
+            rng = np.random.default_rng(pool_seed)
+            scenarios = [task.generator.generate(rng) for _ in range(n_scenarios)]
+        scenarios = list(scenarios)
+        for i, scenario in enumerate(scenarios):
+            if len(scenario.agents) != 1:
+                raise ValueError(f"Scenario {i} does not have one agent.")
+            if len(scenario.intruder_routes) > n_intruders:
+                raise ValueError(f"Scenario {i} has {len(scenario.intruder_routes)} intruders. "
+                                 f"The maximum is {n_intruders}.")
+        super().__init__(task, num_envs, pool=task.pool(scenarios))
+        self.n_intruders = n_intruders
+        self.n_obstacles = n_obstacles
+        self.scenarios = scenarios
+        self.params, self.weights, self.obs_params = task.params, task.weights, task.obs_params

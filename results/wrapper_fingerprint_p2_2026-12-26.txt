@@ -1,0 +1,41 @@
+scripts/wrapper_fingerprint.py --compare, laptop CPU (i7-8750H), JAX_PLATFORMS=cpu, float64, 2026-12-26.
+A = the files of commit 125f26c (git archive, PYTHONPATH). B = the working tree after step P2 and the fixes of its review (not committed).
+A: source /tmp/claude-1000/s/229398445105/scratchpad/old/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+B: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+batch_ma reset   arrays in both files:     48   not the same bits: 0
+batch_ma step    arrays in both files:   3030   not the same bits: 0
+batch_sa reset   arrays in both files:     48   not the same bits: 0
+batch_sa step    arrays in both files:   3030   not the same bits: 0
+gym reset        arrays in both files:     56   not the same bits: 4
+    gym/0/reset/0/cos_track   largest absolute difference 1.221e-15
+    gym/0/reset/0/sin_track   largest absolute difference 1.221e-15
+    gym/0/reset/0/vx_r   largest absolute difference 3.331e-16
+    gym/0/reset/0/vy_r   largest absolute difference 3.220e-15
+gym step         arrays in both files:   1240   not the same bits: 0
+sb3_ma reset     arrays in both files:      2   not the same bits: 1
+    sb3_ma/reset2   largest absolute difference 2.220e-16
+sb3_ma step      arrays in both files:    310   not the same bits: 1
+    sb3_ma/19/0   largest absolute difference 2.220e-16
+sb3_sa reset     arrays in both files:     19   not the same bits: 0
+sb3_sa step      arrays in both files:    746   not the same bits: 0
+vector reset     arrays in both files:     56   not the same bits: 0
+vector step      arrays in both files:   1027   not the same bits: 0
+zoo reset        arrays in both files:    560   not the same bits: 0
+zoo step         arrays in both files:  12400   not the same bits: 0
+in one file only: batch_ma reset, .ac.alt: 1 arrays
+in one file only: batch_ma reset, .ac.selalt: 1 arrays
+in one file only: batch_ma reset, .ac.selvs: 1 arrays
+in one file only: batch_ma reset, .ac.vs: 1 arrays
+in one file only: batch_ma step, .ac.alt: 60 arrays
+in one file only: batch_ma step, .ac.selalt: 60 arrays
+in one file only: batch_ma step, .ac.selvs: 60 arrays
+in one file only: batch_ma step, .ac.vs: 60 arrays
+in one file only: batch_sa reset, .ac.alt: 1 arrays
+in one file only: batch_sa reset, .ac.selalt: 1 arrays
+in one file only: batch_sa reset, .ac.selvs: 1 arrays
+in one file only: batch_sa reset, .ac.vs: 1 arrays
+in one file only: batch_sa step, .ac.alt: 60 arrays
+in one file only: batch_sa step, .ac.selalt: 60 arrays
+in one file only: batch_sa step, .ac.selvs: 60 arrays
+in one file only: batch_sa step, .ac.vs: 60 arrays
+total: 22572 arrays in both files, 6 not the same bits, largest absolute difference 3.220e-15
