@@ -25,8 +25,8 @@ Limits: about 10 times the largest value measured on the laptop CPU, rounded up 
 ``results/gym_tasks_laptop_cpu_2026-12-27_p3d.json``; merge uses the extended measurement and
 approved limits in ``results/p4_extended40_limits.json`` and ``results/p4_extended40_approved.json``.
 The rule is applied to each key again when an episode is added (15 limits of sector_cr were not,
-and a check on DAIC found it). The old limits were approved on 2026-12-27; the merge proposed
-limits were approved and applied on 2026-12-27 (D28).
+and a check on DAIC found it). The old limits were approved on 2026-12-27; the merge
+limits were applied in D28 and approved in D29 (``docs/DECISIONS.md``).
 
 The track of an intruder (``cos_track``, ``sin_track``) has no fixed limit. It is the angle of the
 relative velocity, so its round-off grows as 1 / relative speed (1.1e-11 at 0.27 m/s in the
@@ -63,7 +63,7 @@ FAST = [f"{env}_seed0_random" for env in gym_cases.ENVS] + ["merge_seed0_runway"
 EAGER_UPDATES = 300
 
 # Largest permitted difference to BlueSky with ``jit``, per value. A key that is not here must be 0.
-# Old limits approved on 2026-12-27; merge proposed limits approved and applied on 2026-12-27 (D28).
+# Old limits approved on 2026-12-27; merge limits applied in D28, approved in D29.
 FLIGHT_LIMIT = {
     "plan_waypoint": {"lat": 8e-13, "lon": 2e-13, "hdg": 5e-12, "ap_trk": 5e-12, "tgt_hdg": 5e-12,
                       "drag": 8e-11, "max_thrust": 3e-10, "thrust": 2e-10, "fuelflow": 2e-15},
@@ -90,7 +90,7 @@ FLIGHT_LIMIT = {
               "intruder_heading_times_distance": 2e-5, "intruder_position_after_route_end": 2e-8},
 }
 # Plain JAX has measured heading/route-bearing differences for merge only. The
-# values are the approved proposed R2 limits of results/p4_extended40_limits.json, not bit equality.
+# values are the R2 limits of results/p4_extended40_limits.json (approved in D29), not bit equality.
 PLAIN_FLIGHT_LIMIT = {
     "merge": {"lat": 4e-12, "lon": 3e-13, "hdg": 2e-9, "ap_trk": 2e-9, "tgt_hdg": 2e-9,
               "turndist": 7e-10, "curlegdir": 2e-11,

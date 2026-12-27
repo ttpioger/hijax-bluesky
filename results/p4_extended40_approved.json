@@ -1,6 +1,6 @@
 {
  "status": "APPROVED PROPOSED LIMITS APPLIED; raw extended episodes rechecked",
- "approval": "User approved the proposed (no-tightening) limits in results/p4_extended40_limits.json",
+ "approval": "User approved the proposed (no-tightening) limits in results/p4_extended40_limits.json (D29, 2026-12-27; applied before that, D28)",
  "sources": [
   "/home/symphony/PycharmProjects/hijax-bluesky/results/gym_tasks_laptop_cpu_2026-12-27_p4.json",
   "/home/symphony/PycharmProjects/hijax-bluesky/results/p4_zero40_extended.json",

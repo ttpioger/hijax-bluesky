@@ -198,8 +198,8 @@ Merge has its own rules and known differences:
 - The static CR phase requires a Python scalar altitude. Array altitudes raise `ValueError`;
   runtime altitude is P5.
 - Plain JAX has measured last-bit differences in `hdg`, `ap_trk`, `tgt_hdg`, `curlegdir`, `lat`,
-  `lon`, `turndist` and the post-route position check; the tests use the approved R2 limits. The
-  extended proposed limits were approved and applied on 2026-12-27 (D28). The two route checks use
+  `lon`, `turndist` and the post-route position check; the tests use R2 limits. The user
+  approved these exceptions and the limits (D23, D29 in `docs/DECISIONS.md`). The two route checks use
   a frozen waypoint distance and the distance flown after route end.
 - `faf_reached` is float64 in the declared port space. BlueSky gives int64; the record metadata
   keeps that dtype difference.
@@ -210,8 +210,8 @@ Merge has its own rules and known differences:
   extended check covers all recorded updates and reports nine zero-seed plain-flight failures over
   500 updates (seeds 12, 16, 18, 20, 23, 26, 30, 34 and 35), including `lat`, `lon` and `turndist`.
   All 40 zero JIT flight and decision checks pass. The random-40 measurement also has 21 episodes
-  over the old limits; see `results/p4_extended40_limits.json`. The proposed limits were approved
-  and applied on 2026-12-27 (D28); all 90 raw episodes pass against them
+  over the old limits; see `results/p4_extended40_limits.json`. The proposed limits are
+  applied (D28) and approved (D29); all 90 raw episodes pass against them
   (`results/p4_extended40_approved.json`). The first check is retained in
   `results/p4_zero40_limits.json`.
 

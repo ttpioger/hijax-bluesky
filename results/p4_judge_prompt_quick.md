@@ -1,6 +1,6 @@
 Wait until results/p4_ready.txt exists. Then read results/p4_judge_prompt.md and review the P4 merge port in /home/symphony/PycharmProjects/hijax-bluesky.
 
-Read the current diff and docs/DECISIONS.md, especially D27/D28 and the P4 code-judge row. Check the padding-mask regression, array-altitude ValueError, exact golden filename check, both C1 cases, and the approved proposed limits in tests/test_gym_tasks.py.
+Read the current diff and docs/DECISIONS.md, especially D27-D29 and the P4 code-judge row. Check the padding-mask regression, array-altitude ValueError, exact golden filename check, both C1 cases, and the approved proposed limits in tests/test_gym_tasks.py.
 
 Use these evidence files:
 - results/tests_laptop_cpu_2026-12-27_p4.txt
