@@ -7,16 +7,45 @@ the seed of the record) and the scenario that the record holds.
 import numpy as np
 
 import gym_replay as replay
-from hijax_bluesky.tasks import horizontal_cr, plan_waypoint, sector_cr, static_obstacle
+from hijax_bluesky.tasks import horizontal_cr, merge, plan_waypoint, sector_cr, static_obstacle
 from hijax_bluesky.tasks.horizontal_cr import HorizontalCRTask
+from hijax_bluesky.tasks.merge import MergeTask
 from hijax_bluesky.tasks.plan_waypoint import PlanWaypointTask
 from hijax_bluesky.tasks.static_obstacle import StaticObstacleTask
 
 ENVS = ("plan_waypoint", "static_obstacle", "sector_cr_ma", "sector_cr", "horizontal_cr")
-FILES = sorted(p.stem[4:] for p in replay.GOLDEN.glob("gym_*.npz"))
+# The P3 baseline is immutable. Merge has its own ten-record manifest, so a
+# new file cannot silently change the old 36-episode comparison.
+OLD_GYM_EPISODES = (
+    "horizontal_cr_seed0_random", "horizontal_cr_seed0_zero",
+    "horizontal_cr_seed1_random", "horizontal_cr_seed1_zero",
+    "horizontal_cr_seed2_random", "horizontal_cr_seed2_zero",
+    "plan_waypoint_seed0_goal", "plan_waypoint_seed0_random", "plan_waypoint_seed0_zero",
+    "plan_waypoint_seed1_goal", "plan_waypoint_seed1_random", "plan_waypoint_seed1_zero",
+    "plan_waypoint_seed2_goal", "plan_waypoint_seed2_random", "plan_waypoint_seed2_zero",
+    "sector_cr_ma_seed0_random", "sector_cr_ma_seed0_zero",
+    "sector_cr_ma_seed1_random", "sector_cr_ma_seed1_zero",
+    "sector_cr_ma_seed2_random", "sector_cr_ma_seed2_zero",
+    "sector_cr_seed0_random", "sector_cr_seed0_turn", "sector_cr_seed0_zero",
+    "sector_cr_seed1_random", "sector_cr_seed1_zero",
+    "sector_cr_seed2_random", "sector_cr_seed2_zero",
+    "static_obstacle_seed0_random", "static_obstacle_seed0_zero",
+    "static_obstacle_seed1_random", "static_obstacle_seed1_zero",
+    "static_obstacle_seed2_random", "static_obstacle_seed2_zero",
+    "static_obstacle_seed5_zero", "static_obstacle_seed7_zero",
+)
+MERGE_EPISODES = (
+    "merge_seed0_zero", "merge_seed1_zero", "merge_seed2_zero", "merge_seed3_zero",
+    "merge_seed0_random", "merge_seed1_random",
+    "merge_seed0_runway", "merge_seed1_runway", "merge_seed2_runway", "merge_seed0_slow",
+)
+FILES = OLD_GYM_EPISODES
+MERGE_FILES = MERGE_EPISODES
 
 
 def env_of(name):
+    if name.startswith("merge_seed"):
+        return "merge"
     return next(env for env in ENVS if name.startswith(env + "_seed"))
 
 
@@ -27,7 +56,13 @@ class Case:
         d = self.d
         self.n = d["lat"].shape[1]                       # aircraft of the record
         start = [(d["lat"][0, i], d["lon"][0, i]) for i in range(self.n)]
-        if self.env == "plan_waypoint":
+        if self.env == "merge":
+            self.task = MergeTask()
+            self.recorded = self.task.scenario(
+                d["lat"][0], d["lon"][0], d["hdg"][0], d["cas"][0],
+                wpt_lat=d["env_wpt_lat"], wpt_lon=d["env_wpt_lon"],
+                rwy_lat=d["env_rwy_lat"], rwy_lon=d["env_rwy_lon"])
+        elif self.env == "plan_waypoint":
             self.task = PlanWaypointTask()
             self.recorded = self.task.scenario(d["env_wpt_lat"], d["env_wpt_lon"])
         elif self.env == "static_obstacle":
@@ -66,6 +101,9 @@ class Case:
     def drift(self):
         """Give the ``DriftSums`` of the episode: the recorded distance to the waypoint per observation."""
         d = self.d
+        if self.env == "merge":
+            # waypoint_distance is d_NM / 250; DriftSums weighs in metres.
+            return replay.DriftSums(d["obs_waypoint_distance"] * (250 * merge.NM2KM * 1000.0), 1)
         if self.env.startswith("sector_cr"):                 # no distance in the observation: from the state
             rows = np.r_[0, np.asarray(d["decision_end_update"], dtype=int)]
             agents = self.n if self.multi else 1
@@ -77,6 +115,9 @@ class Case:
         return replay.DriftSums(d["obs_waypoint_distance"] * (module.WAYPOINT_DISTANCE_MAX * 1000.0), reward_at)
 
     def flight(self, compiled, max_updates=None):
+        if self.env == "merge":
+            return replay.flight_merge(self.task, self.scenario, self.d, self.n, self.action_rows(),
+                                       compiled=compiled, max_updates=max_updates)
         return replay.flight(self.task, self.scenario, self.d, self.n, self.action_rows(),
                              compiled=compiled, max_updates=max_updates)
 

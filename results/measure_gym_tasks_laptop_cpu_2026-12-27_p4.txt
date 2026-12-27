@@ -1,0 +1,42 @@
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+backend: cpu cpu:0
+horizontal_cr
+  scenario      {}
+  flight_eager  {'updates': 3000}
+  flight_jit    {'lat': 7.1e-14, 'lon': 8.2e-15, 'hdg': 2.8e-13, 'ap_trk': 2.8e-13, 'distflown': 2.3e-13, 'tgt_hdg': 2.8e-13, 'drag': 7.3e-12, 'max_thrust': 2.9e-11, 'thrust': 1.5e-11, 'fuelflow': 2.2e-16, 'updates': 3000}
+  steps_jit     {'obs_x_r': 1.2e-14, 'obs_y_r': 1.3e-14, 'obs_vx_r': 3.4e-15, 'obs_vy_r': 3.2e-15, 'obs_cos_track': 3.3e-13, 'obs_sin_track': 2.3e-15, 'obs_intruder_distance': 1.9e-14, 'obs_cos_drift': 2.6e-14, 'obs_sin_drift': 2.2e-14, 'obs_waypoint_distance': 4.4e-14, 'obs_track_times_speed': 4e-13, 'obs_drift_times_distance': 9e-09, 'info_average_drift': 3.6e-15, 'reward': 2.6e-15, 'total_reward': 1.1e-13, 'reward_times_distance': 8.9e-10, 'total_reward_times_distance': 9.5e-11, 'average_drift_times_distance': 6.9e-10, 'end_lat': 7.1e-14, 'end_lon': 8.2e-15, 'end_hdg': 2.8e-13, 'end_ap_trk': 2.8e-13, 'decisions': 300}
+  steps_eager   {'obs_x_r': 2.5e-16, 'obs_y_r': 2.8e-17, 'obs_vx_r': 2.2e-16, 'obs_vy_r': 5.6e-17, 'obs_cos_track': 3.3e-16, 'obs_sin_track': 3.3e-16, 'obs_intruder_distance': 1.1e-16, 'obs_cos_drift': 1.1e-16, 'obs_waypoint_distance': 4.4e-16, 'obs_track_times_speed': 3.5e-14, 'obs_drift_times_distance': 1.1e-11, 'info_average_drift': 1.3e-15, 'average_drift_times_distance': 3.6e-10, 'decisions': 300}
+plan_waypoint
+  scenario      {}
+  flight_eager  {'updates': 3000}
+  flight_jit    {'lat': 7.8e-14, 'lon': 1.1e-14, 'hdg': 4.5e-13, 'ap_trk': 4.5e-13, 'tgt_hdg': 4.5e-13, 'drag': 7.3e-12, 'max_thrust': 2.9e-11, 'thrust': 1.5e-11, 'fuelflow': 1.1e-16, 'updates': 3000}
+  steps_jit     {'obs_cos_drift': 3.2e-13, 'obs_sin_drift': 2.9e-13, 'obs_waypoint_distance': 1.2e-13, 'obs_drift_times_distance': 8.2e-09, 'end_lat': 7.8e-14, 'end_lon': 1.1e-14, 'end_hdg': 4.5e-13, 'end_ap_trk': 4.5e-13, 'decisions': 300}
+  steps_eager   {'obs_cos_drift': 1.1e-16, 'obs_sin_drift': 5e-16, 'obs_waypoint_distance': 2.2e-16, 'obs_drift_times_distance': 2.2e-11, 'decisions': 300}
+sector_cr_ma
+  scenario      {}
+  flight_eager  {'updates': 730}
+  flight_jit    {'lat': 7.1e-15, 'lon': 8e-15, 'hdg': 1.5e-12, 'tas': 6.2e-12, 'cas': 6.5e-12, 'ax': 6e-14, 'selspd': 5.7e-12, 'ap_trk': 1.2e-12, 'distflown': 7.9e-10, 'ap_tas': 6e-12, 'tgt_hdg': 1.2e-12, 'tgt_tas': 6.1e-12, 'drag': 1.5e-09, 'max_thrust': 2.2e-09, 'thrust': 5e-09, 'fuelflow': 4e-14, 'axmax': 6e-14, 'updates': 730}
+  steps_jit     {'obs': 1e-12, 'obs_drift': 2.1e-14, 'obs_drift_times_distance': 1.1e-08, 'obs_track': 3.5e-13, 'obs_track_times_speed': 5.9e-12, 'info_total_reward': 1.1e-13, 'info_average_drift': 6.1e-16, 'reward': 2.3e-15, 'reward_times_distance': 1.4e-09, 'total_reward_times_distance': 1e-10, 'average_drift_times_distance': 3.1e-10, 'end_lat': 7.1e-15, 'end_lon': 8e-15, 'end_hdg': 1.3e-12, 'end_tas': 6.1e-12, 'end_cas': 5.7e-12, 'end_ax': 5.7e-14, 'end_selspd': 5.7e-12, 'end_ap_trk': 1.2e-12, 'end_distflown': 7.9e-10, 'decisions': 146, 'ended': 1}
+  steps_eager   {'obs': 8.9e-16, 'obs_drift': 3.5e-15, 'obs_drift_times_distance': 1.6e-09, 'obs_track': 3.3e-16, 'obs_track_times_speed': 5.6e-14, 'info_total_reward': 1.1e-13, 'info_average_drift': 4.4e-16, 'reward': 4.4e-16, 'reward_times_distance': 2.8e-10, 'total_reward_times_distance': 1e-10, 'average_drift_times_distance': 2.2e-10, 'decisions': 146, 'ended': 1}
+sector_cr
+  scenario      {}
+  flight_eager  {'updates': 1000}
+  flight_jit    {'lat': 7.1e-15, 'lon': 6.2e-15, 'hdg': 3.6e-12, 'tas': 3.2e-12, 'cas': 3.6e-12, 'ax': 3.7e-14, 'selspd': 3.2e-12, 'ap_trk': 3.6e-12, 'distflown': 2.3e-10, 'ap_tas': 3.2e-12, 'tgt_hdg': 3.6e-12, 'tgt_tas': 3.2e-12, 'drag': 1.1e-09, 'max_thrust': 1.1e-09, 'thrust': 2.8e-09, 'fuelflow': 2.3e-14, 'axmax': 3.7e-14, 'updates': 1000}
+  steps_jit     {'obs_cos_drift': 3e-13, 'obs_sin_drift': 1.6e-13, 'obs_airspeed': 5.3e-13, 'obs_x_r': 6.3e-15, 'obs_y_r': 7.6e-15, 'obs_vx_r': 6.6e-14, 'obs_vy_r': 6.3e-14, 'obs_cos_track': 1.1e-11, 'obs_sin_track': 4.2e-12, 'obs_intruder_distance': 3.1e-15, 'obs_track_times_speed': 7e-12, 'obs_drift_times_distance': 4e-09, 'info_average_drift': 6.2e-15, 'reward': 3.4e-14, 'total_reward': 5.7e-14, 'reward_times_distance': 4.1e-10, 'total_reward_times_distance': 4e-11, 'average_drift_times_distance': 4.1e-10, 'end_lat': 7.1e-15, 'end_lon': 6.2e-15, 'end_hdg': 3.6e-12, 'end_tas': 3.2e-12, 'end_cas': 3.2e-12, 'end_selspd': 3.2e-12, 'end_ap_trk': 3.6e-12, 'end_distflown': 2.3e-10, 'decisions': 200}
+  steps_eager   {'obs_sin_drift': 1.1e-16, 'obs_x_r': 1.4e-17, 'obs_y_r': 3.5e-18, 'obs_cos_track': 1.1e-16, 'obs_sin_track': 1.1e-16, 'obs_intruder_distance': 1.4e-17, 'obs_track_times_speed': 2.1e-14, 'obs_drift_times_distance': 8.1e-12, 'info_average_drift': 8.9e-16, 'average_drift_times_distance': 6.2e-11, 'decisions': 200}
+static_obstacle
+  scenario      {}
+  flight_eager  {'updates': 1000}
+  flight_jit    {'reset_hdg': 1.4e-14, 'reset_ap_trk': 1.4e-14, 'lat': 7.1e-15, 'lon': 2.3e-14, 'hdg': 2.8e-12, 'tas': 3.2e-12, 'cas': 3.6e-12, 'ax': 3.7e-14, 'selspd': 3.2e-12, 'ap_trk': 2.8e-12, 'distflown': 2.9e-10, 'ap_tas': 3.2e-12, 'tgt_hdg': 2.8e-12, 'tgt_tas': 3.2e-12, 'drag': 1.1e-09, 'max_thrust': 1.1e-09, 'thrust': 2.8e-09, 'fuelflow': 2.3e-14, 'axmax': 3.7e-14, 'updates': 1000}
+  steps_jit     {'obs_cos_drift': 4e-14, 'obs_sin_drift': 2.4e-14, 'obs_waypoint_distance': 6.3e-15, 'obs_obstacle_distance': 9.4e-15, 'obs_obstacle_cos_bearing': 4.3e-14, 'obs_obstacle_sin_bearing': 4.6e-14, 'obs_obstacle_radius': 1.1e-16, 'obs_drift_times_distance': 2.2e-09, 'info_average_drift': 1.2e-14, 'reward': 3.8e-16, 'total_reward': 9.3e-15, 'reward_times_distance': 2.1e-11, 'total_reward_times_distance': 6.1e-12, 'average_drift_times_distance': 1.4e-09, 'end_lat': 7.1e-15, 'end_lon': 2.3e-14, 'end_hdg': 2.8e-12, 'end_tas': 3.2e-12, 'end_cas': 3.2e-12, 'end_selspd': 3.2e-12, 'end_ap_trk': 2.8e-12, 'end_distflown': 2.9e-10, 'decisions': 100}
+  steps_eager   {'obs_cos_drift': 2.8e-17, 'obs_obstacle_distance': 2.2e-16, 'obs_obstacle_cos_bearing': 3.9e-16, 'obs_obstacle_sin_bearing': 1.1e-16, 'obs_drift_times_distance': 3.8e-12, 'info_average_drift': 6.9e-15, 'average_drift_times_distance': 1e-09, 'decisions': 100}
+merge
+  scenario      {}
+  flight_eager  {'hdg': 8.2e-12, 'ap_trk': 8.2e-12, 'tgt_hdg': 8.2e-12, 'curlegdir': 9.9e-14, 'intruder_heading_times_distance': 8.3e-10, 'updates': 500}
+  flight_jit    {'lat': 3.6e-11, 'lon': 1.3e-11, 'hdg': 1.9e-08, 'tas': 3.7e-13, 'cas': 8.8e-13, 'selspd': 1.4e-14, 'ap_trk': 1.9e-08, 'distflown': 1.2e-10, 'ap_tas': 8e-13, 'tgt_hdg': 1.9e-08, 'tgt_tas': 3.7e-13, 'drag': 1.7e-10, 'max_thrust': 8e-11, 'thrust': 1.7e-10, 'fuelflow': 1.5e-15, 'turndist': 1.5e-11, 'curlegdir': 3e-13, 'intruder_heading_times_distance': 1.5e-07, 'intruder_position_after_route_end': 7.1e-10, 'updates': 500}
+  steps_jit     {'obs_cos_drift': 1.9e-15, 'obs_sin_drift': 2e-15, 'obs_airspeed': 3.7e-13, 'obs_waypoint_distance': 4.4e-16, 'obs_x_r': 1.4e-15, 'obs_y_r': 1.5e-15, 'obs_vx_r': 1.6e-13, 'obs_vy_r': 5.7e-13, 'obs_cos_track': 5.2e-13, 'obs_sin_track': 3.5e-13, 'obs_intruder_distance': 3.1e-15, 'obs_track_times_speed': 2.8e-11, 'obs_drift_times_distance': 7e-10, 'info_average_drift': 1e-15, 'reward': 2.2e-16, 'total_reward': 3.6e-15, 'reward_times_distance': 7.8e-11, 'total_reward_times_distance': 3.4e-11, 'average_drift_times_distance': 1.6e-10, 'end_lat': 3.6e-11, 'end_lon': 1.3e-11, 'end_hdg': 1.9e-08, 'end_tas': 3.7e-13, 'end_selspd': 1.4e-14, 'end_ap_trk': 1.9e-08, 'end_distflown': 1.2e-10, 'decisions': 50}
+  steps_eager   {'obs_sin_drift': 5.6e-17, 'obs_x_r': 1.4e-17, 'obs_y_r': 6.9e-18, 'obs_vx_r': 3.3e-16, 'obs_vy_r': 5.9e-15, 'obs_cos_track': 1.7e-14, 'obs_sin_track': 4.4e-14, 'obs_intruder_distance': 2.8e-17, 'obs_track_times_speed': 8.1e-13, 'obs_drift_times_distance': 1.3e-11, 'info_average_drift': 2.2e-16, 'average_drift_times_distance': 1.4e-11, 'end_hdg': 3.4e-13, 'end_ap_trk': 3.4e-13, 'decisions': 50}
+329 s, /home/symphony/PycharmProjects/hijax-bluesky/results/gym_tasks_laptop_cpu_2026-12-27_p4.json

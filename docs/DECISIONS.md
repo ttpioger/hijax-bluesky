@@ -18,8 +18,8 @@ How to use it:
 | # | Claim | State on 2026-12-27 |
 |---|---|---|
 | G1 | A user of BlueSky Gym changes one import line and keeps the same calls: `register_envs()`, environment ids, observation keys, spaces, reward, end flags, info keys, `render_mode`. | Not reached. Same ids are step P6, rendering is step P7. Today the user builds a wrapper from a task class. |
-| G2 | For the same seed, each environment gives the same scenario as BlueSky Gym. | Same bits on CPUs without AVX-512; 1 ulp in 3 of 36 scenarios on a CPU with AVX-512 (D14). |
-| G3 | The flight, the observation, the reward and the end flags are those of BlueSky Gym, to round-off in float64. | Checked for 5 environments of the plan (36 recorded episodes) and for the competition environment. merge, descent and vertical_cr are not ported. |
+| G2 | For the same seed, each environment gives the same scenario as BlueSky Gym, when each reset is followed by at least one update. Two resets with no update are excluded (D19/C1): BlueSky keeps queued route commands and gives an intruder a third waypoint. The two cases are `main.py` with `TRAIN = False`, and an SB3 evaluation after an automatic reset. The port starts each reset with two. | Same bits on CPUs without AVX-512; 1 ulp in 3 of 36 old scenarios on a CPU with AVX-512 (D14). Merge: 10 of 10 recorded scenarios, and the decision-B seed tests. |
+| G3 | The flight, the observation, the reward and the end flags are those of BlueSky Gym, to round-off in float64. | Checked for the competition environment and 6 Gym tasks (36 old + 10 merge records). Merge keeps the approved plain-JAX exceptions for `hdg`, `ap_trk`, `tgt_hdg`, `curlegdir`, `lat`, `lon`, `turndist` and `intruder_position_after_route_end`, plus the float64 `faf_reached` difference (D23-D25). descent and vertical_cr are not ported. |
 | G4 | A model trained in BlueSky Gym works without change. | Not tested. The observation check makes it likely. |
 | G5 | The port is faster than BlueSky Gym, so research goes faster. | Not measured for the new tasks (step P8). |
 | G6 | Not in scope: `bs.traf`, stack commands, scenario files, plugins, the BlueSky GUI. | By the plan of 2026-12-26. A custom environment that calls BlueSky must be rewritten as a task. |
@@ -57,10 +57,21 @@ How to use it:
 | D16 | 2026-12-27 | The limits in `tests/test_gym_tasks.py` are approved. | User, in words. The 17 limits of D15 were computed after this approval, with R2. | `results/gym_tasks_laptop_cpu_2026-12-27_p3d.json` |
 | D17 | 2026-12-26 | Rendering (step P7): Pillow draws the frame, a matplotlib window shows it, no pygame; GIF with Pillow, MP4 with the Gymnasium wrapper `RecordVideo`. The picture is then not pixel-identical to BlueSky Gym. | Claude, proposal; discussed, not confirmed in words | The reference uses only lines, circles, rectangles and polygons of pygame (`core/rendering.py`) |
 | D18 | 2026-12-26 | License LGPL v3, because the performance formulas and the A320 values come from OpenAP (LGPL v3). The name of the copyright holder is open. | Recorded in the project notes | BlueSky calls `openap.Drag` and `openap.FuelFlow` |
+| D19 | 2026-12-27 | C1: do not copy BlueSky's two-reset leftover command queue. G2 excludes reset-reset-without-update and names both cases; every other reset starts a fresh two-waypoint route. | User, in words (C1) | Reports `53dfdadebc5d12ce` and `76fed2c746a21cd1`: queued `addwpt`/`dest` gives `[fix, fix, dest]`; the port test fixes two waypoints and advancing streams. |
+| D20 | 2026-12-27 | Merge uses static OpenAP phase CR (`perf.CR = 4`) and segment-2 thrust. `phase` is keyword-only in `perf.update` and `kinematics.substep`; the old default branch is unchanged. | User, P4 v3 (A) | `results/p4_merge_weighted_corrected.json`; strict old-task fingerprint: 37,878 arrays, 0 differences. Segment 1 changes the flight at low speed (report `76fed2c746a21cd1`). |
+| D21 | 2026-12-27 | Decision B: integer seeds give `random.Random(seed)` and the BlueSky NumPy stream; a `random.Random` is used as-is; a NumPy `Generator` supplies one integer; `RandomState` raises `TypeError`. The generic wrapper is unchanged; wrapper seed parity is open for P6. | User, P4 v3 (B) | `tests/test_merge.py`; 10 of 10 merge scenario records. |
+| D22 | 2026-12-27 | Keep the ten merge golden files in git. Measured size: 4,404,740 bytes (4.40474 MB); the golden directory has 91 files and 36,020,521 bytes. | User, P4 v3 (D), extending D4 | `tests/golden/gym_merge_*.npz`; measured with `os.path.getsize`. |
+| D23 | 2026-12-27 | Exception to D13 for merge plain-JAX `hdg`, `ap_trk`, `tgt_hdg`, `curlegdir`, `lat`, `lon`, `turndist` and `intruder_position_after_route_end`; use the approved R2 limits. The numeric limits are proposed after measurement, not chosen to make a test pass. | User approved the exception (E); extended numeric limits approved and applied (D28) | `results/p4_merge_weighted_corrected.json`: plain heading maximum 8.185e-12 deg, `curlegdir` 9.948e-14 deg; extended limits in `results/p4_extended40_limits.json`. |
+| D24 | 2026-12-27 | Add the two intruder weighted checks: heading error × frozen waypoint distance, and post-route position error × frozen distance / distance flown since route end. Subtract the position error of the last LNAV-on row. | User approved the checks (E); extended numeric limits approved and applied (D28) | `gym_replay.MergeRouteChecks`; corrected measurement: heading 1.49234e-7 m, post-route position 7.05430e-10 m; R2 limits 2e-6 and 8e-9 m. |
+| D25 | 2026-12-27 | Port `faf_reached` stays float64 in the declared observation space. BlueSky records int64; the dtype is preserved in the merge record metadata. | User, P4 v3 (F) | `tests/test_merge.py::test_merge_records_have_vnav_off_and_reference_faf_dtype`. |
+| D26 | 2026-12-27 | Correction of the P1 unit error: `kwikqdrdist` returns NM. Merge fix/runway rules are strictly below 10 NM and 20 NM, and intrusion is strictly below 4 NM, not km. | Claude correction required by the reference and P4 v3 | `bluesky_gym/envs/merge_env.py`; reports `375c605a051f70b8` and `53dfdadebc5d12ce`; exact-boundary tests. |
+| D27 | 2026-12-27 | Extended P4 measurement: random seeds 100–139 and zero seeds 0–39 over all recorded updates. Random seed 134 ends naturally at 450 updates. Pure-R2 values and no-tightening proposals are recorded, but no test limit is changed before approval. | User, code-judge verdict | `results/p4_extended40_limits.json` and `.txt`; raw zero/random measurements and `results/p4_random40_records.json`. |
+| D28 | 2026-12-27 | The user approved the no-tightening proposed merge limits. They are applied in `tests/test_gym_tasks.py`; all 90 raw episodes pass against the applied limits. | User, follow-up approval | `results/p4_extended40_approved.json`; applied values checked against `results/p4_extended40_limits.json`. |
 
 ## 4. Independent checks and what was done
 
-Each check ran on the DAIC cluster, on the code of one commit, with its own BlueSky recordings.
+The P3 checks ran on the DAIC cluster, on the code of one commit, with their own BlueSky recordings.
+The P4 reports are plan reviews and local scratch measurements; they did not run on DAIC.
 
 | Check | Commit, GPU job | Result | Findings and action |
 |---|---|---|---|
@@ -69,9 +80,22 @@ Each check ran on the DAIC cluster, on the code of one commit, with its own Blue
 | Judge 3 | 3a00321, 328650 (V100, cor1) | 5 of 7 claims confirmed, 2 partly. 13 of 13 mutations of the port detected. 248 new BlueSky episodes: scenario 0 differences, all end flags equal. | J3-1: plain JAX flight 1 ulp in the longitude, horizontal_cr seed 33. Action: D13 (cause found, claim restated; no fix is possible without a NumPy call). J3-2: scenario test on cor1. Action: D14. J3-3: 15 limits not updated after the 36th episode. Action: D12, R3. J3-4: static_obstacle `end_ax` had no limit. Action: D12. J3-5: wrong heading number in the README. Corrected. J3-6: a mutation of the test helper had no failing test. Action: unit tests of the helpers. |
 | Judge 3, second run | c9bc1d4, 328937 (V100, cor1) | DAIC CPU: 364 passed, 0 failed. GPU: 359 passed, 5 failed (the 5 scenario tests of J3-2), 4 skipped. | No new finding. D14 answers the 5 failures; D14 has not run on cor1 yet. |
 
-State of the tests on 2026-12-27, with D14 and D15: 378 passed, 0 failed on the laptop CPU
-(`results/tests_laptop_cpu_2026-12-27_p3d.txt`); 5 of 5 drift mutations detected; 59 new BlueSky
-episodes recorded on the laptop: scenario 0 differences, end flags equal, no value over its limit.
+| P4 report `53dfdadebc5d12ce` | Plan review, no code commit | Plan not ready; 12 findings | Recorder `goal` failed on merge; seed/global-RNG semantics; double-reset queue; static-phase proof; route/dest and vertical coverage; CR speed/axmax rules; observation contract and dtype; replay and boundary gaps. Actions: recorder policies, D19-D26, focused tests and replay checks. |
+| P4 report `375c605a051f70b8` | Plan review, no code commit | Plan ready after changes; 13 findings | Plain-JAX heading exception; fail-open comparators and incomplete old-state/wrapper proof; seed test and weak default episode; route replay and raw/wrapped waypoints; weighted heading; NM units; dtype; DAIC manifest. Actions: strict tools, D20-D26, merge manifest and tests. |
+| P4 report `76fed2c746a21cd1` | Plan review, no code commit | Numbered findings | Segment 1 changes low-speed flight; signed-zero equality; comparator gaps; complete state/public-wrapper coverage; wrapper seed rationale; C1 exclusion; atomic golden integration and test order; backend scope. Actions: D19-D26, strict comparisons, fixed manifests and synthetic tests. |
+| P4 report `ed75c7f8dfc7127f` | Plan review, no code commit | Plan ready after changes; 10 findings | Segment-1 low-speed flight; seed-3 near-waypoint amplification; frozen-distance and post-route checks; last-waypoint/too-close mutations; exact thresholds; VNAV; `RandomState`; fingerprint gaps; route initialization and fixed file list. Actions: D19-D26, weighted replay, synthetic route tests and fixed manifests. |
+| P4 code judge, 2026-12-27 | Working-tree review; the judge ran tests in a copy | Changes needed; final score 8/10; 6 findings | Padding rows counted as intrusions; random-episode JIT limits too tight (`selspd` 9.2x, `distflown` 2.1x, `obs_waypoint_distance` 1.3x); the first plain-JAX check covered 300 of 500 updates and under-reported failures; C1 cases were not named; the golden file check used counts; array altitudes bypassed `check_phase`. Actions completed: mask padding and add a three-real-aircraft regression, reject array altitudes, compare golden names, and name both C1 cases. Extended measurement (10 golden + 40 zero + 40 random, all recorded updates): golden 0 failures; zero 9 plain-flight failures over 500 updates (12, 16, 18, 20, 23, 26, 30, 34, 35); random 21 episodes over old limits (14 JIT flight, 16 JIT steps, 8 plain flight, with overlaps). Seeds 102, 106, 109 and 114 reproduce the judge's first-16 result. Old, pure-R2 and proposed values are in `results/p4_extended40_limits.json` and `.txt`; O7 approved the proposed limits, which are applied and pass all 90 raw episodes (D28, `results/p4_extended40_approved.json`). |
+
+State of the tests on 2026-12-27, with D14 and D15: the P3 run was 378 passed, 0 failed on the
+laptop CPU (`results/tests_laptop_cpu_2026-12-27_p3d.txt`); 5 of 5 drift mutations detected; 59
+new BlueSky episodes recorded on the laptop: scenario 0 differences, end flags equal, no value
+over its limit.
+
+P4 final run: 452 passed, 0 failed, 65 deselected, 564.84 s on the laptop CPU
+(`results/tests_laptop_cpu_2026-12-27_p4.txt`). The 65 deselected tests are marked `slow`. The
+mutation harness caught 17 of 17 mutations (`results/p4_mutations.json`). Final strict checks:
+37,878 task arrays, 21/21 flight episodes and 23,060 wrapper arrays, all with 0 differences
+(`results/p4_final_strict.txt`).
 
 ## 5. Facts a user of the port must know
 
@@ -82,7 +106,24 @@ episodes recorded on the laptop: scenario 0 differences, end flags equal, no val
   BlueSky itself gives other last bits on a CPU with AVX-512.
 - The track of an intruder and the drift to a waypoint are angles of small vectors. Their round-off
   grows when the relative speed or the distance goes to 0, in BlueSky too.
-- The same seed gives the scenario of BlueSky Gym after `np.random.seed(seed)`.
+- The same seed gives the scenario of BlueSky Gym after `np.random.seed(seed)`. Merge also uses
+  `random.Random(seed)` and the 20 NumPy ADS-B draws (D21).
+- Merge JIT maxima on the ten records: latitude 3.5911e-11 deg, longitude 1.3092e-11 deg, heading
+  1.8684e-8 deg, TAS 3.6948e-13 m/s. The route-weighted maxima are 1.49234e-7 m (heading) and
+  7.05430e-10 m (post-route position). See `results/p4_merge_weighted_corrected.json`.
+- The final 46-episode measurement is `results/gym_tasks_laptop_cpu_2026-12-27_p4.json` (329 s).
+  Its old-36 subset has 0 differences from the P3 measurement, and the ten merge records have 0
+  differences in all common measured parts; see `results/p4_measurement_compare.json`.
+- Final strict current-source checks: 37,878 old-task arrays with 0 differences, 21 of 21 flight
+  episodes with equal state bits, and 23,060 wrapper arrays with 0 differences. See
+  `results/p4_final_strict.txt` and `results/fingerprint_p4_final.json`.
+- The first zero-40 scratch check covered 300 updates and reported six plain-JAX failures. The
+  extended all-update check reports nine zero-seed plain-flight failures over 500 updates
+  (12, 16, 18, 20, 23, 26, 30, 34, 35), including `lat`, `lon` and `turndist`. All 40 zero JIT
+  flight and decision checks pass. The random-40 measurement has 21 episodes over the old limits;
+  see `results/p4_extended40_limits.json`. The proposed limits were approved and applied on
+  2026-12-27 (D28); all 90 raw episodes pass against them (`results/p4_extended40_approved.json`).
+  The first check is retained in `results/p4_zero40_limits.json`.
 
 ## 6. Open points
 
@@ -94,6 +135,7 @@ episodes recorded on the laptop: scenario 0 differences, end flags equal, no val
 | O4 | The limits come from 36 episodes. On 59 new episodes the largest value is 0.71 × its limit (static_obstacle latitude); the drift values of static_obstacle reach 0.6 × their limit. More recorded episodes would make the limits more stable, and the data in git larger. | User |
 | O5 | Fix of `geo.qdrdist` at equal points under `jit` (D5). | User |
 | O6 | Name of the copyright holder (D18). | User |
+| O8 | Public wrapper way to obtain the BlueSky scenario of an integer seed for merge (`reset(seed=3)` does not equal `generate(3)` today). P6. | User |
 
 ## 7. Not checked (state of 2026-12-27)
 
@@ -104,15 +146,22 @@ episodes recorded on the laptop: scenario 0 differences, end flags equal, no val
 - float32 for the new tasks. The density mode "uniform" of sector_cr. sector_cr multi agent with
   another agent count than 10. Rendering. Speed. A model trained in BlueSky Gym, run in the port (G4).
 - A multi-agent record with a low relative speed (the recorder has no turn policy for it).
-- The 55 tests marked `slow` are not in the default run.
+- The 65 tests marked `slow` are not in the default run.
 - Which sine routine JAX uses on a CPU.
+- P4 merge: CAS 163 (not reachable at this altitude), a natural runway end exactly at decision 50
+  (a synthetic case only), GPU/DAIC, float32, rendering (P7), ids (P6) and speed (P8).
+- The unused vertical-autopilot outputs `ap_vs` and `tgt_vs` are P5. Actual `alt`, `vs`, `selalt`,
+  `selvs` and VNAV-off are checked in the merge replay.
+- Static CR phase validation accepts a Python scalar altitude only. Array altitudes raise
+  `ValueError`; runtime altitude remains P5.
 
 ## 8. Scope of the final check
 
 A final check must test G1 to G6 on the released code, on a machine other than the laptop:
 
 1. Each environment against new BlueSky recordings (new seeds, each policy, each way an episode
-   ends), CPU and GPU, with the rules R1 to R5.
+   ends), CPU and GPU, with the rules R1 to R5. For merge, keep the C1 exclusion of two resets
+   with no update and name it in the comparison.
 2. The API: the calls, ids, spaces and keys of BlueSky Gym, by running the same user script on both.
 3. A model trained in BlueSky Gym, evaluated in both simulators (G4).
 4. The speed claim, each simulator in its own process, compile time apart (G5).

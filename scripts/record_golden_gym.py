@@ -29,9 +29,10 @@ Episode rules:
   the episode before. ``--no-traf-reset`` leaves the call out (to compare).
 - Policies: ``zero`` (all actions 0), ``random`` (uniform in [-1, 1], own generator),
   ``goal`` (single agent, environments with ``wpt_lat``: the first action value turns the
-  aircraft to the nearest waypoint that it did not reach; the other values are random) and
+  aircraft to the nearest waypoint that it did not reach; the other values are random),
   ``turn`` (single agent: the first action value is 1 and the others are 0, so the aircraft
-  flies circles; in sector_cr it stays in the sector until the step limit).
+  flies circles; in sector_cr it stays in the sector until the step limit), and, for merge
+  only, ``runway`` (fix, then runway, full speed) and ``slow`` (full deceleration).
 - ``sector_cr_ma`` is the PettingZoo environment ``bluesky_zoo/sector_cr``. It has no time
   limit, so its episodes stop after ``--zoo-decisions`` decisions (or when all agents are out).
   Its arrays: ``obs[decision + 1, agent, 24]``, ``rewards[decision, agent]``,
@@ -87,6 +88,13 @@ VERTICAL_FIELDS = {
     "tgt_vs": lambda bs: bs.traf.aporasas.vs,
 }
 FIELDS = {**STATE_FIELDS, **PERF_FIELDS, **VERTICAL_FIELDS}
+# These route fields are needed only by merge. Keep them out of the records of
+# the older tasks so their array sets do not move.
+MERGE_FIELDS = {
+    "swlastwp": lambda bs: bs.traf.actwp.swlastwp,
+    "turndist": lambda bs: bs.traf.actwp.turndist,
+    "curlegdir": lambda bs: bs.traf.actwp.curlegdir,
+}
 GROUPS = {
     "state": {"alive", *STATE_FIELDS},
     "perf": set(PERF_FIELDS),
@@ -113,9 +121,10 @@ class UpdateRecorder:
         self._orig_step = bs.sim.step
         bs.sim.step = self._step
 
-    def begin(self, ids):
+    def begin(self, ids, fields=None):
         self.ids = list(ids)
-        self.snaps = [snapshot(self.bs, self.ids, FIELDS)]
+        self.fields = FIELDS if fields is None else fields
+        self.snaps = [snapshot(self.bs, self.ids, self.fields)]
         self.simt = [float(self.bs.sim.simt)]
         self.simdt = [np.nan]
         self.new_ids = set()
@@ -128,7 +137,7 @@ class UpdateRecorder:
     def _step(self, *args, **kwargs):
         out = self._orig_step(*args, **kwargs)
         if self.active:
-            self.snaps.append(snapshot(self.bs, self.ids, FIELDS))
+            self.snaps.append(snapshot(self.bs, self.ids, self.fields))
             self.simt.append(float(self.bs.sim.simt))
             self.simdt.append(float(self.bs.sim.simdt))
             self.new_ids |= set(self.bs.traf.id) - set(self.ids)
@@ -217,11 +226,44 @@ def goal_action(bs, base, rng, shape):
     """Give the action of the policy ``goal``: turn to the nearest waypoint that is not reached."""
     act = rng.uniform(-1.0, 1.0, shape)
     lat, lon, hdg = bs.traf.lat[0], bs.traf.lon[0], bs.traf.hdg[0]
-    todo = [k for k, r in enumerate(base.wpt_reach) if r != 1] or [0]
-    pairs = [bs.tools.geo.kwikqdrdist(lat, lon, base.wpt_lat[k], base.wpt_lon[k]) for k in todo]
+    if np.asarray(base.wpt_reach).ndim == 0:
+        # Merge has one scalar target, not a list of waypoints.
+        if base.wpt_reach == 0:
+            target_lat, target_lon = base.wpt_lat, base.wpt_lon
+        else:
+            target_lat, target_lon = base.rwy_lat, base.rwy_lon
+        pairs = [bs.tools.geo.kwikqdrdist(lat, lon, target_lat, target_lon)]
+    else:
+        todo = [k for k, r in enumerate(base.wpt_reach) if r != 1] or [0]
+        pairs = [bs.tools.geo.kwikqdrdist(lat, lon, base.wpt_lat[k], base.wpt_lon[k]) for k in todo]
     qdr = min(pairs, key=lambda pair: pair[1])[0]
     d_heading = sys.modules[type(base).__module__].D_HEADING
     act[0] = np.clip(((qdr - hdg + 180) % 360 - 180) / d_heading, -1.0, 1.0)
+    return act
+
+
+def merge_action(bs, base, policy, rng, shape):
+    """The two merge-only recorder policies.
+
+    ``runway`` turns to the fix, then to the runway after the fix is reached,
+    and always asks for full speed. ``slow`` keeps the heading and asks for
+    full deceleration, which exercises the lower CAS limit.
+    """
+    if policy == "slow":
+        act = np.zeros(shape)
+        act[1] = -1.0
+        return act
+    act = rng.uniform(-1.0, 1.0, shape)
+    lat, lon = bs.traf.lat[0], bs.traf.lon[0]
+    hdg = bs.traf.hdg[0]
+    if base.wpt_reach == 0:
+        target_lat, target_lon = base.wpt_lat, base.wpt_lon
+    else:
+        target_lat, target_lon = base.rwy_lat, base.rwy_lon
+    qdr, _ = bs.tools.geo.kwikqdrdist(lat, lon, target_lat, target_lon)
+    d_heading = sys.modules[type(base).__module__].D_HEADING
+    act[0] = np.clip(((qdr - hdg + 180) % 360 - 180) / d_heading, -1.0, 1.0)
+    act[1] = 1.0
     return act
 
 
@@ -262,7 +304,7 @@ def record_zoo_episode(bs, rec, env, seed, policy, max_decisions):
     return arrays, meta
 
 
-def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True):
+def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True, merge=False):
     if traf_reset:
         bs.traf.reset()
     np.random.seed(seed)
@@ -270,7 +312,7 @@ def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True):
     obs, info = env.reset(seed=seed)
     base = env.unwrapped
     attrs, left_out = env_attributes(base)
-    rec.begin(bs.traf.id)
+    rec.begin(bs.traf.id, {**FIELDS, **MERGE_FIELDS} if merge else None)
     rng = np.random.default_rng(30_000 + seed)
     shape = env.action_space.shape
     obs_records, info_records = [obs], [info]
@@ -279,6 +321,8 @@ def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True):
     while not done and len(actions) < max_decisions:
         if policy == "goal":
             act = goal_action(bs, base, rng, shape)
+        elif policy in ("runway", "slow") and merge:
+            act = merge_action(bs, base, policy, rng, shape)
         elif policy == "turn":
             act = np.zeros(shape)
             act[0] = 1.0
@@ -296,10 +340,21 @@ def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True):
     arrays = rec.end()
     if rec.new_ids:
         raise RuntimeError(f"aircraft created after the reset: {sorted(rec.new_ids)}")
+    if isinstance(obs_records[0], dict):
+        keys = list(obs_records[0])
+        if any(list(o) != keys for o in obs_records[1:]):
+            raise RuntimeError("observation keys changed during the episode")
     arrays.update(attrs)
     arrays.update(pack(obs_records, "obs") if isinstance(obs_records[0], dict)
                   else {"obs": np.array(obs_records, dtype=float)})
     arrays.update(pack(info_records, "info"))
+    if merge:
+        # pack() intentionally keeps the old float64 record format. Preserve
+        # the reference dtypes separately (notably faf_reached: int64).
+        arrays["obs_keys"] = np.array(list(obs_records[0]))
+        for key in obs_records[0]:
+            arrays[f"obs_dtype_{key}"] = np.array(
+                [np.asarray(o[key]).dtype.str for o in obs_records])
     arrays.update(
         ids=np.array(rec.ids), actions=np.array(actions), rewards=np.array(rewards),
         terminated=np.array(term), truncated=np.array(trunc),
@@ -382,6 +437,8 @@ def work_env(name, args):
                 continue
             if policy == "turn" and zoo:
                 continue
+            if policy in ("runway", "slow") and name != "merge":
+                raise ValueError(f"policy {policy!r} is only for merge")
             t0 = time.perf_counter()
             if zoo:
                 arrays, meta = record_zoo_episode(bs, rec, env, seed, policy,
@@ -390,7 +447,7 @@ def work_env(name, args):
                             traf_reset_before_episode=True, versions=ver)
             else:
                 arrays, meta = record_episode(bs, rec, env, seed, policy, args.max_decisions,
-                                              not args.no_traf_reset)
+                                              not args.no_traf_reset, merge=name == "merge")
                 meta.update(kind="gym", env=name, env_id=ENV_IDS[name], seed=seed, policy=policy,
                             traf_reset_before_episode=not args.no_traf_reset, versions=ver)
             seconds = time.perf_counter() - t0
@@ -501,7 +558,7 @@ def main():
                     help="decisions of one episode of sector_cr_ma (it has no time limit)")
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--policies", nargs="+", default=["zero", "random"],
-                    choices=["zero", "random", "goal", "turn"])
+                    choices=["zero", "random", "goal", "turn", "runway", "slow"])
     ap.add_argument("--max-decisions", type=int, default=10**9,
                     help="stop an episode after this number of decisions (for a smoke run)")
     ap.add_argument("--no-traf-reset", action="store_true",

@@ -1,0 +1,49 @@
+APPROVED AND APPLIED (D28); historical old-limit failures are retained; all 90 raw episodes pass against the applied limits (results/p4_extended40_approved.json)
+episodes: {'golden': 10, 'zero': 40, 'random': 40}
+update counts: {'golden': [430, 440, 450, 500], 'zero': [500], 'random': [450, 500]}
+golden failed episodes: []
+zero failed episodes: ['merge_seed12_zero', 'merge_seed16_zero', 'merge_seed18_zero', 'merge_seed20_zero', 'merge_seed23_zero', 'merge_seed26_zero', 'merge_seed30_zero', 'merge_seed34_zero', 'merge_seed35_zero']
+random failed episodes: ['merge_seed102_random', 'merge_seed106_random', 'merge_seed109_random', 'merge_seed114_random', 'merge_seed117_random', 'merge_seed121_random', 'merge_seed123_random', 'merge_seed124_random', 'merge_seed125_random', 'merge_seed126_random', 'merge_seed127_random', 'merge_seed128_random', 'merge_seed129_random', 'merge_seed130_random', 'merge_seed131_random', 'merge_seed132_random', 'merge_seed133_random', 'merge_seed134_random', 'merge_seed135_random', 'merge_seed136_random', 'merge_seed139_random']
+zero plain-flight failed seeds over all updates: [12, 16, 18, 20, 23, 26, 30, 34, 35]
+flight_eager changed limits:
+  ap_trk: old=8.9999999999999999e-11, max=1.0624034985085018e-10, R2=2.0000000000000001e-09, proposed=2.0000000000000001e-09
+  curlegdir: old=9.9999999999999998e-13, max=1.1510792319313623e-12, R2=1.9999999999999999e-11, proposed=1.9999999999999999e-11
+  hdg: old=8.9999999999999999e-11, max=1.0624034985085018e-10, R2=2.0000000000000001e-09, proposed=2.0000000000000001e-09
+  intruder_heading_times_distance: old=8.9999999999999995e-09, max=5.9206918222031425e-07, R2=6.0000000000000002e-06, proposed=6.0000000000000002e-06
+  intruder_position_after_route_end: old=0, max=1.0798015621912315e-09, R2=2e-08, proposed=2e-08
+  lat: old=0, max=3.907985046680551e-13, R2=3.9999999999999999e-12, proposed=3.9999999999999999e-12
+  lon: old=0, max=2.4868995751603507e-14, R2=3.0000000000000003e-13, proposed=3.0000000000000003e-13
+  tgt_hdg: old=8.9999999999999999e-11, max=1.0624034985085018e-10, R2=2.0000000000000001e-09, proposed=2.0000000000000001e-09
+  turndist: old=0, max=6.1731952882837504e-11, R2=7.0000000000000006e-10, proposed=7.0000000000000006e-10
+flight_jit changed limits:
+  ap_tas: old=7.9999999999999998e-12, max=3.637978807091713e-12, R2=3.9999999999999998e-11, proposed=3.9999999999999998e-11
+  cas: old=8.9999999999999996e-12, max=2.5721647034515627e-12, R2=3e-11, proposed=3e-11
+  curlegdir: old=3.0000000000000001e-12, max=1.0800249583553523e-12, R2=1.9999999999999999e-11, proposed=1.9999999999999999e-11
+  distflown: old=2.0000000000000001e-09, max=4.2491592466831207e-09, R2=4.9999999999999998e-08, proposed=4.9999999999999998e-08
+  drag: old=2.0000000000000001e-09, max=1.520675141364336e-09, R2=2e-08, proposed=2e-08
+  fuelflow: old=2e-14, max=1.3322676295501878e-14, R2=2.0000000000000001e-13, proposed=2.0000000000000001e-13
+  intruder_heading_times_distance: old=1.9999999999999999e-06, max=1.0217128962102574e-06, R2=2.0000000000000002e-05, proposed=2.0000000000000002e-05
+  intruder_position_after_route_end: old=8.0000000000000005e-09, max=1.8135289472156318e-09, R2=2e-08, proposed=2e-08
+  max_thrust: old=8.9999999999999999e-10, max=2.0372681319713593e-10, R2=3.0000000000000004e-09, proposed=3.0000000000000004e-09
+  selspd: old=2.0000000000000001e-13, max=2.4016344468691386e-12, R2=3e-11, proposed=3e-11
+  tas: old=3.9999999999999999e-12, max=3.637978807091713e-12, R2=3.9999999999999998e-11, proposed=3.9999999999999998e-11
+  tgt_tas: old=3.9999999999999999e-12, max=3.637978807091713e-12, R2=3.9999999999999998e-11, proposed=3.9999999999999998e-11
+  thrust: old=2.0000000000000001e-09, max=1.520675141364336e-09, R2=2e-08, proposed=2e-08
+  turndist: old=2.0000000000000001e-10, max=5.8548721426632255e-11, R2=6e-10, proposed=6e-10
+steps_jit changed limits:
+  average_drift_times_distance: old=2.0000000000000001e-09, max=3.418208350638613e-09, R2=4.0000000000000001e-08, proposed=4.0000000000000001e-08
+  end_cas: old=8.9999999999999996e-12, max=2.4158453015843406e-12, R2=3e-11, proposed=3e-11
+  end_distflown: old=2.0000000000000001e-09, max=4.2491592466831207e-09, R2=4.9999999999999998e-08, proposed=4.9999999999999998e-08
+  end_selspd: old=2.0000000000000001e-13, max=2.4016344468691386e-12, R2=3e-11, proposed=3e-11
+  end_tas: old=3.9999999999999999e-12, max=3.637978807091713e-12, R2=3.9999999999999998e-11, proposed=3.9999999999999998e-11
+  obs_airspeed: old=3.9999999999999999e-12, max=3.637978807091713e-12, R2=3.9999999999999998e-11, proposed=3.9999999999999998e-11
+  obs_drift_times_distance: old=6.9999999999999998e-09, max=6.651338827996956e-09, R2=7.0000000000000005e-08, proposed=7.0000000000000005e-08
+  obs_intruder_distance: old=4e-14, max=6.6016636601773371e-14, R2=7.0000000000000005e-13, proposed=7.0000000000000005e-13
+  obs_track_times_speed: old=3e-10, max=9.1042415088936363e-10, R2=1e-08, proposed=1e-08
+  obs_vx_r: old=2e-12, max=4.354960836394639e-12, R2=4.9999999999999995e-11, proposed=4.9999999999999995e-11
+  obs_vy_r: old=6.0000000000000003e-12, max=5.3208548678185252e-12, R2=6e-11, proposed=6e-11
+  obs_waypoint_distance: old=5e-15, max=1.5681900222830336e-14, R2=2.0000000000000001e-13, proposed=2.0000000000000001e-13
+  obs_x_r: old=2e-14, max=8.9422826782259435e-15, R2=8.9999999999999995e-14, proposed=8.9999999999999995e-14
+  obs_y_r: old=2e-14, max=3.0815627827252001e-14, R2=4.0000000000000001e-13, proposed=4.0000000000000001e-13
+  reward_times_distance: old=8.0000000000000003e-10, max=6.7016300199145823e-10, R2=7.0000000000000006e-09, proposed=7.0000000000000006e-09
+  total_reward_times_distance: old=4.0000000000000001e-10, max=3.4184075778893883e-10, R2=4.0000000000000002e-09, proposed=4.0000000000000002e-09

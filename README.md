@@ -3,9 +3,9 @@
 A simulator in JAX for the BlueSky competition task (single agent and multi agent).
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
-**Status (2026-12-26): the port of the competition task is complete (2026-12-03). The port of the
+**Status (2026-12-27): the port of the competition task is complete (2026-12-03). The port of the
 other BlueSky Gym environments is in progress: plan_waypoint, static_obstacle, sector_cr (single
-agent and multi agent) and horizontal_cr are ported as tasks (see "Tasks"). merge, descent and
+agent and multi agent), horizontal_cr and merge are ported as tasks (see "Tasks"). descent and
 vertical_cr are not ported. The names `register_envs()` and the ids of BlueSky Gym do not exist
 here yet.** The simulator (multi agent, and single agent
 with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
@@ -33,12 +33,12 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
     environments, for tests and small experiments.
 - **Tasks:** a task (`tasks/base.py`) is one environment as a scenario generator in NumPy and
   pure JAX functions with fixed array sizes. The wrappers work with each task. Tasks today: the
-  competition, plan_waypoint, static_obstacle, sector_cr (single agent, multi agent) and
-  horizontal_cr. See "Tasks".
+  competition, plan_waypoint, static_obstacle, sector_cr (single agent, multi agent),
+  horizontal_cr and merge. See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 378 pass on a laptop CPU (`uv run pytest`, 2026-12-27, 485 s, log in
-  `results/tests_laptop_cpu_2026-12-27_p3d.txt`). On DAIC with the tests of commit c9bc1d4
+- **Tests:** 452 pass on a laptop CPU (`uv run pytest`, 2026-12-27, 564.84 s, log in
+  `results/tests_laptop_cpu_2026-12-27_p4.txt`). On DAIC with the tests of commit c9bc1d4
   (before the drift check and the AVX-512 rule of 2026-12-27):
   CPU of the login node 364 passed, 4 skipped, 0 failed; Tesla V100 (job 328937, node cor1)
   359 passed, 5 failed, 4 skipped. With earlier versions of the tests: NVIDIA A40 (job 328506)
@@ -51,9 +51,9 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   a limit of 8e-14 where NumPy uses AVX-512 (`tests/backend.py`), and is exact elsewhere; this
   rule has not run on that node yet. The Stable-Baselines3 tests did not
   run on DAIC (the package is not in that environment).
-  55 slow replays are not in the default run (`uv run pytest -m "slow or not slow"`); the 36 new
-  ones were not run as tests (the same replay ran in `scripts/measure_gym_tasks.py`).
-  BlueSky is not necessary.
+  65 tests marked slow are not in the default run (`uv run pytest -m "slow or not slow"`).
+  The all-update plain-JAX replays are covered by `scripts/measure_gym_tasks.py`; the default run
+  includes the fast replay and decision tests. BlueSky is not necessary.
 
 ## Scope
 
@@ -156,15 +156,18 @@ example `TaskEnv(PlanWaypointTask())` or `TaskParallelEnv(SectorCRZooTask(n_agen
 | `SectorCRTask` (`sector_cr.py`) | `SectorCREnv-v0` | 32 (5 to 32 real aircraft) | 5 updates of 1 s | 350 m |
 | `SectorCRZooTask` (`sector_cr.py`) | `bluesky_zoo/sector_cr` (PettingZoo) | `n_agents` (default 10) | 5 updates of 1 s | 350 m |
 | `HorizontalCRTask` (`horizontal_cr.py`) | `HorizontalCREnv-v0` | 6 | 10 updates of 5 s | 0 m, phase "ground" |
+| `MergeTask` (`merge.py`) | `MergeEnv-v0` | 20 (ownship + 19 intruders) | 10 updates of 5 s | 10,000 m, phase "cruise" |
 
-Checked against 36 recorded BlueSky episodes (`tests/golden/gym_*.npz`, 41,707 simulator updates
-in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop_cpu_2026-12-27_p3d.json`):
+Checked against 46 recorded BlueSky episodes (`tests/golden/gym_*.npz`: 36 P3 + 10 merge,
+46,527 simulator updates in all, laptop CPU, float64; `results/gym_tasks_laptop_cpu_2026-12-27_p4.json`
+and the old-36 comparison in `results/p4_measurement_compare.json`):
 
 - Scenario: `task.generate(seed)` gives the scenario of the reference environment after
-  `np.random.seed(seed)`, same bits, 36 of 36 (on a CPU without AVX-512, see "Tests" above). (BlueSky takes one random number of the global
-  NumPy generator at each aircraft creation; the generators take it too.)
+  `np.random.seed(seed)`, same bits, 36 of 36 old and 10 of 10 merge (on a CPU without AVX-512, see
+  "Tests" above). BlueSky takes one random number of the global NumPy generator at each aircraft
+  creation; the generators take it too.
 - Flight in plain JAX (no `jit`): position, heading, speeds, targets and performance values of
-  each update have the same bits as BlueSky, in all updates of the 36 episodes. This is not true
+  each update have the same bits as BlueSky in all updates of the old 36 episodes. This is not true
   for each episode: the sine and the cosine of JAX on a CPU differ from those of NumPy by 1 ulp
   (unit in the last place) in about 0.15 % of the arguments (measured on 1,000,000 values). The
   position update rounds most of these differences away. An independent check on DAIC found it in
@@ -185,6 +188,32 @@ in all, 2,825 to 23,720 per task, laptop CPU, float64; `results/gym_tasks_laptop
 - The observation in plain JAX is not bit-identical (largest difference 3.5e-15): BlueSky
   computes its bearings with a compiled function. The reward in plain JAX has the same bits in
   the four single-agent tasks; in the multi-agent sector_cr it differs by 4.4e-16 at most.
+
+Merge has its own rules and known differences:
+
+- The fix, runway and intrusion tests use strict NM thresholds: 10, 20 and 4 NM. They do not use
+  the km value of `obs.drift`.
+- Intruders use wrapped FIX/RWY route waypoints; the ownship observation uses the raw values. LNAV
+  ends at the route end and the aircraft flies on. VNAV stays off.
+- The static CR phase requires a Python scalar altitude. Array altitudes raise `ValueError`;
+  runtime altitude is P5.
+- Plain JAX has measured last-bit differences in `hdg`, `ap_trk`, `tgt_hdg`, `curlegdir`, `lat`,
+  `lon`, `turndist` and the post-route position check; the tests use the approved R2 limits. The
+  extended proposed limits were approved and applied on 2026-12-27 (D28). The two route checks use
+  a frozen waypoint distance and the distance flown after route end.
+- `faf_reached` is float64 in the declared port space. BlueSky gives int64; the record metadata
+  keeps that dtype difference.
+- Two resets with no update are excluded (C1). The cases are `main.py` with `TRAIN = False`, and
+  an SB3 evaluation after an automatic reset. BlueSky can retain a queued third waypoint there;
+  the port starts a fresh two-waypoint route.
+- The first zero-40 scratch check covered 300 updates and reported six plain-JAX failures. The
+  extended check covers all recorded updates and reports nine zero-seed plain-flight failures over
+  500 updates (seeds 12, 16, 18, 20, 23, 26, 30, 34 and 35), including `lat`, `lon` and `turndist`.
+  All 40 zero JIT flight and decision checks pass. The random-40 measurement also has 21 episodes
+  over the old limits; see `results/p4_extended40_limits.json`. The proposed limits were approved
+  and applied on 2026-12-27 (D28); all 90 raw episodes pass against them
+  (`results/p4_extended40_approved.json`). The first check is retained in
+  `results/p4_zero40_limits.json`.
 
 The tasks copy the reference, also where it is unusual (text at the top of each module):
 plan_waypoint and horizontal_cr fly at 0 m, where BlueSky limits the speed to 89 m/s;
@@ -404,7 +433,7 @@ over the batch sizes 1 to 65536, compiled loop, in million decisions per second:
 | Performance model | OpenAP in BlueSky | A copy of the OpenAP formulas that act in this task. A320 only, one constant altitude, no wind |
 | Number type | float64 | float64 or float32 (from the scenario arrays). Only float64 gives the flights of BlueSky |
 | Rendering | Yes | No |
-| Other BlueSky Gym environments | Yes | No, only the competition task |
+| Other BlueSky Gym environments | Yes | Tasks for the competition and six Gym environments; registration and ids are P6 |
 
 Not ported: text commands, plugins, conflict detection, altitude changes, wind, turbulence,
 other aircraft types.
@@ -621,8 +650,10 @@ gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 
 
 ## Golden data
 
-`scripts/record_golden.py` records the data in `tests/golden/` from BlueSky. It needs
-the reference repo and its environment. See the text at the top of the script.
+`scripts/record_golden.py` and `scripts/record_golden_gym.py` record the data in `tests/golden/`
+from BlueSky. They need the reference repo and its environment. The ten merge files are 4,404,740
+bytes (4.40474 MB); the golden directory has 91 files and 36,020,521 bytes. See the text at the top
+of each script.
 
 ## License
 

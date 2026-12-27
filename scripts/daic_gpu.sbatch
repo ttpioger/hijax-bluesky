@@ -75,18 +75,18 @@ echo "benchmark exit code: $?"
 echo "benchmark with observation exit code: $?"
 fi
 
-# 5. The BlueSky Gym tasks against the 35 recorded BlueSky episodes (tests/golden/gym_*.npz).
+# 5. The BlueSky Gym tasks against the 46 recorded episodes (36 P3 + 10 merge; tests/golden/gym_*.npz).
 #    On the GPU: one process; the plain JAX flight for the first 300 updates of each episode only
 #    (plain JAX is slow on a GPU); the flight and the decisions with jit for all updates.
 #    On the CPU of this node: all updates, and the decisions in plain JAX too. Compare both files
-#    with results/gym_tasks_laptop_cpu_2026-12-26_p3.json (in the repo). The time of this part on a
+#    with results/gym_tasks_laptop_cpu_2026-12-27_p4.json (in the repo). The time of this part on a
 #    GPU was not measured before the first job.
 {
     echo "== gym tasks on the GPU =="
-    "$PY" scripts/measure_gym_tasks.py --name "gym_tasks_daic_gpu_${JOB}" --workers 1 --eager-updates 300
+    "$PY" scripts/measure_gym_tasks.py --name "gym_tasks_daic_gpu_${JOB}" --workers 1 --eager-updates 300 --merge
     echo "gym tasks on the GPU exit code: $?"
     echo "== gym tasks on the CPU of this node =="
     JAX_PLATFORMS=cpu "$PY" scripts/measure_gym_tasks.py --name "gym_tasks_daic_cpu_${JOB}" \
-        --workers "${SLURM_CPUS_PER_TASK:-4}" --eager-steps
+        --workers "${SLURM_CPUS_PER_TASK:-4}" --eager-steps --merge
     echo "gym tasks on the CPU exit code: $?"
 } 2>&1 | tee "results/gym_tasks_daic_${JOB}.txt"

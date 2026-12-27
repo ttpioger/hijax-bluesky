@@ -1,0 +1,24 @@
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+backend: cpu cpu:0
+merge
+  scenario      {}
+  flight_eager  {'lat': 3.9e-13, 'lon': 2.5e-14, 'hdg': 1.1e-10, 'ap_trk': 1.1e-10, 'tgt_hdg': 1.1e-10, 'turndist': 6.2e-11, 'curlegdir': 1.2e-12, 'intruder_heading_times_distance': 9.6e-09, 'intruder_position_after_route_end': 1.1e-09, 'updates': 500}
+  flight_jit    {'lat': 3.6e-11, 'lon': 1.3e-11, 'hdg': 1.9e-08, 'tas': 2.8e-13, 'ap_trk': 1.9e-08, 'distflown': 5.8e-11, 'ap_tas': 2.8e-13, 'tgt_hdg': 1.9e-08, 'tgt_tas': 2.8e-13, 'drag': 2.9e-11, 'max_thrust': 7.3e-12, 'thrust': 2.9e-11, 'fuelflow': 2.2e-16, 'turndist': 5.9e-11, 'curlegdir': 1.1e-12, 'intruder_heading_times_distance': 8.6e-07, 'intruder_position_after_route_end': 7.8e-10, 'updates': 500}
+  steps_jit     {'obs_cos_drift': 3.8e-15, 'obs_sin_drift': 3.9e-15, 'obs_airspeed': 2.8e-13, 'obs_waypoint_distance': 5.6e-16, 'obs_x_r': 3.6e-15, 'obs_y_r': 1.7e-14, 'obs_vx_r': 3.1e-13, 'obs_vy_r': 1.4e-12, 'obs_cos_track': 1.9e-11, 'obs_sin_track': 1.3e-11, 'obs_intruder_distance': 3.4e-14, 'obs_track_times_speed': 2.3e-11, 'obs_drift_times_distance': 7.5e-10, 'info_average_drift': 9.9e-16, 'reward': 4.4e-16, 'total_reward': 3.6e-15, 'reward_times_distance': 1.5e-10, 'total_reward_times_distance': 2.7e-11, 'average_drift_times_distance': 1.6e-10, 'end_lat': 3.6e-11, 'end_lon': 1.3e-11, 'end_hdg': 1.9e-08, 'end_tas': 2.8e-13, 'end_ap_trk': 1.9e-08, 'end_distflown': 5.8e-11, 'decisions': 50}
+  steps_eager   {'obs_sin_drift': 5.6e-17, 'obs_waypoint_distance': 1.1e-16, 'obs_x_r': 2.2e-16, 'obs_y_r': 1.7e-17, 'obs_vx_r': 2.5e-15, 'obs_vy_r': 8.9e-15, 'obs_cos_track': 1.6e-14, 'obs_sin_track': 8.9e-16, 'obs_intruder_distance': 4.4e-16, 'obs_track_times_speed': 1.8e-13, 'obs_drift_times_distance': 1.7e-11, 'info_average_drift': 1.1e-16, 'average_drift_times_distance': 1.3e-11, 'end_lat': 3.9e-13, 'end_lon': 2.5e-14, 'end_hdg': 1.1e-10, 'end_ap_trk': 1.1e-10, 'decisions': 50}
+317 s, /home/symphony/PycharmProjects/hijax-bluesky/results/p4_zero40_extended.json
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+backend: cpu cpu:0
+merge
+  scenario      {}
+  flight_eager  {'lat': 2.1e-14, 'lon': 7.1e-15, 'hdg': 9.2e-11, 'ap_trk': 9.2e-11, 'tgt_hdg': 9.2e-11, 'turndist': 1.9e-11, 'curlegdir': 3.6e-13, 'intruder_heading_times_distance': 5.9e-07, 'updates': 500}
+  flight_jit    {'lat': 2.1e-12, 'lon': 1.4e-13, 'hdg': 5.5e-10, 'tas': 3.6e-12, 'cas': 2.6e-12, 'selspd': 2.4e-12, 'ap_trk': 5.5e-10, 'distflown': 4.2e-09, 'ap_tas': 3.6e-12, 'tgt_hdg': 5.5e-10, 'tgt_tas': 3.6e-12, 'drag': 1.5e-09, 'max_thrust': 2e-10, 'thrust': 1.5e-09, 'fuelflow': 1.3e-14, 'turndist': 2.4e-11, 'curlegdir': 7.8e-13, 'intruder_heading_times_distance': 1e-06, 'intruder_position_after_route_end': 1.8e-09, 'updates': 500}
+  steps_jit     {'obs_cos_drift': 1.1e-13, 'obs_sin_drift': 9.9e-14, 'obs_airspeed': 3.6e-12, 'obs_waypoint_distance': 1.6e-14, 'obs_x_r': 8.9e-15, 'obs_y_r': 3.1e-14, 'obs_vx_r': 4.4e-12, 'obs_vy_r': 5.3e-12, 'obs_cos_track': 6.5e-12, 'obs_sin_track': 1.2e-11, 'obs_intruder_distance': 6.6e-14, 'obs_track_times_speed': 9.1e-10, 'obs_drift_times_distance': 6.7e-09, 'info_average_drift': 7.9e-14, 'reward': 1.4e-14, 'total_reward': 7.3e-14, 'reward_times_distance': 6.7e-10, 'total_reward_times_distance': 3.4e-10, 'average_drift_times_distance': 3.4e-09, 'end_lat': 2.1e-12, 'end_lon': 1.4e-13, 'end_hdg': 5.5e-10, 'end_tas': 3.6e-12, 'end_cas': 2.4e-12, 'end_selspd': 2.4e-12, 'end_ap_trk': 5.5e-10, 'end_distflown': 4.2e-09, 'decisions': 50}
+  steps_eager   {'obs_cos_drift': 1.1e-16, 'obs_sin_drift': 5.6e-17, 'obs_x_r': 1.9e-16, 'obs_y_r': 1.2e-16, 'obs_vx_r': 2.5e-14, 'obs_vy_r': 4.2e-14, 'obs_cos_track': 1.4e-14, 'obs_sin_track': 1.6e-13, 'obs_intruder_distance': 3.6e-16, 'obs_track_times_speed': 6.3e-12, 'obs_drift_times_distance': 3.7e-11, 'info_average_drift': 1.3e-15, 'average_drift_times_distance': 1e-10, 'end_lat': 2.1e-14, 'end_lon': 7.1e-15, 'end_hdg': 2.5e-12, 'end_ap_trk': 2.3e-12, 'decisions': 50}
+307 s, /home/symphony/PycharmProjects/hijax-bluesky/results/p4_random40_extended.json

@@ -20,6 +20,7 @@ GOLDEN = Path(__file__).parent / "golden"
 STATE = ("lat", "lon", "hdg", "tas", "cas", "ax", "selspd", "ap_trk", "distflown")
 AUX = ("ap_tas", "tgt_hdg", "tgt_tas")
 PERF = ("drag", "max_thrust", "thrust", "fuelflow", "axmax")
+MERGE_VERTICAL_STATE = ("alt", "vs", "selalt", "selvs")
 
 
 def load(name):
@@ -160,6 +161,149 @@ def flight(task, scenario, d, n, action_rows, compiled=False, max_updates=None):
                 add(out, f, worst(np.asarray(getattr(aux, f))[:n], d[f][update, :n]))
             for f in PERF:
                 add(out, f, worst(np.asarray(getattr(aux.perf, f))[:n], d[f][update, :n]))
+    out["updates"] = update
+    return out
+
+
+class MergeRouteChecks:
+    """Weighted checks of the intruder route, using only recorded weights.
+
+    ``distance[u]`` is the distance from the recorded position before update
+    ``u`` to the recorded active waypoint after that update. ``frozen`` keeps
+    the distance of the last update with LNAV on after the route ends. The
+    heading check is ``heading error [rad] * frozen distance [m]``, in m.
+
+    At and after the first update with LNAV off, ``since`` is the recorded
+    distance flown since the last LNAV-on update. The position check subtracts
+    the position-error vector of that last LNAV-on row, then computes
+    ``post-end position error [m] * frozen distance / since``. It estimates the
+    same heading error at the frozen waypoint distance. The first off update
+    has a positive ``since`` because route logic runs before that update's
+    flight. Both checks are zero where their weight is not defined; the ordinary
+    state comparisons still apply there.
+    """
+
+    def __init__(self, d, n):
+        self.d, self.n = d, n
+        updates = d["lat"].shape[0]
+        self.distance = np.zeros((updates, n), dtype=float)
+        pre_lat, pre_lon = d["lat"][:-1, :n], d["lon"][:-1, :n]
+        self.distance[1:] = 6371000.0 * np.hypot(
+            np.radians(d["actwp_lat"][1:, :n] - pre_lat),
+            np.radians(d["actwp_lon"][1:, :n] - pre_lon) * np.cos(np.radians(pre_lat)))
+        self.on = np.asarray(d["swlnav"][:updates, :n] > 0)
+        self.frozen = np.zeros_like(self.distance)
+        for u in range(1, updates):
+            self.frozen[u] = np.where(self.on[u], self.distance[u], self.frozen[u - 1])
+        self.after = np.zeros((updates, n), dtype=bool)
+        self.since = np.zeros_like(self.distance)
+        self.end = np.full(n, -1, dtype=int)
+        self.base_lat, self.base_lon = np.zeros(n), np.zeros(n)
+        for i in range(1, n):
+            transitions = np.flatnonzero(self.on[:-1, i] & ~self.on[1:, i]) + 1
+            if not transitions.size:
+                continue
+            end = int(transitions[0])
+            self.end[i] = end
+            self.after[end:, i] = True
+            self.since[end:, i] = (np.asarray(d["distflown"][end:, i], dtype=float)
+                                   - float(d["distflown"][end - 1, i]))
+
+    @staticmethod
+    def _weighted(value, weight):
+        value, weight = np.asarray(value, dtype=float), np.asarray(weight, dtype=float)
+        if value.shape != weight.shape:
+            raise AssertionError(f"shapes {value.shape} and {weight.shape}")
+        # Mask before multiplying: a NaN with an undefined weight is not a
+        # failed check, while a NaN with a real weight is one.
+        result = np.zeros_like(value)
+        np.multiply(np.abs(value), weight, out=result, where=weight != 0.0)
+        if np.any(np.isnan(result)):
+            return float("inf")
+        return float(result.max()) if result.size else 0.0
+
+    def capture(self, u, ac):
+        """Save the position error on the last LNAV-on row of each route."""
+        capture = self.end == u + 1
+        if not np.any(capture):
+            return
+        self.base_lat[capture] = np.asarray(ac.lat)[capture] - self.d["lat"][u, capture]
+        self.base_lon[capture] = np.asarray(ac.lon)[capture] - self.d["lon"][u, capture]
+
+    def update(self, out, u, ac):
+        """Add the two weighted differences of update ``u`` to ``out``."""
+        self.capture(u, ac)
+        n = self.n
+        new_hdg = np.asarray(ac.hdg)[1:n]
+        rec_hdg = np.asarray(self.d["hdg"][u, 1:n], dtype=float)
+        error = np.radians(np.abs((new_hdg - rec_hdg + 180.0) % 360.0 - 180.0))
+        add(out, "intruder_heading_times_distance",
+            self._weighted(error, self.frozen[u, 1:n]))
+
+        valid = self.after[u, 1:n] & (self.since[u, 1:n] > 0.0)
+        weight = np.zeros(n - 1, dtype=float)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            weight[valid] = self.frozen[u, 1:n][valid] / self.since[u, 1:n][valid]
+        rec_lat = np.asarray(self.d["lat"][u, :n], dtype=float)
+        rec_lon = np.asarray(self.d["lon"][u, :n], dtype=float)
+        lat_error = np.asarray(ac.lat)[:n] - rec_lat
+        lon_error = np.asarray(ac.lon)[:n] - rec_lon
+        after = self.after[u] & (self.end > 0)
+        lat_error[after] -= self.base_lat[after]
+        lon_error[after] -= self.base_lon[after]
+        position = 6371000.0 * np.hypot(
+            np.radians(lat_error[1:n]),
+            np.radians(lon_error[1:n]) * np.cos(np.radians(rec_lat[1:n])))
+        add(out, "intruder_position_after_route_end", self._weighted(position, weight))
+
+
+def flight_merge(task, scenario, d, n, action_rows, compiled=False, max_updates=None):
+    """Replay merge update by update, including its LNAV route state.
+
+    BlueSky executes the queued route commands at update 1, whereas the port
+    initializes them in ``route.init`` at reset. Thus aircraft state is compared
+    at reset, but route fields are compared from update 1 onward. The actual
+    level-flight vertical state and VNAV-off flag are compared too. The unused
+    vertical-autopilot outputs ``ap_vs`` and ``tgt_vs`` belong to P5 and are not
+    modeled by this task.
+    """
+    reset = jax.jit(task.reset) if compiled else task.reset
+    command = jax.jit(task.command_state) if compiled else task.command_state
+    fly = jax.jit(task.flight_update) if compiled else task.flight_update
+    state, _, _ = reset(scenario)
+    out = {}
+    route_checks = MergeRouteChecks(d, n)
+    route_checks.capture(0, state.ac)
+    for f in STATE + MERGE_VERTICAL_STATE:
+        add(out, f"reset_{f}", worst(np.asarray(getattr(state.ac, f))[:n], d[f][0, :n]))
+    route_fields = {
+        "swlnav": lambda s: s.lnav.on,
+        "actwp_lat": lambda s: s.lnav.wp_lat,
+        "actwp_lon": lambda s: s.lnav.wp_lon,
+        "swlastwp": lambda s: s.lnav.last,
+        "swvnav": lambda s: np.zeros_like(np.asarray(s.lnav.on), dtype=float),
+        "turndist": lambda s: s.lnav.turndist,
+        "curlegdir": lambda s: s.lnav.legdir,
+    }
+    update = 0
+    for k, end in enumerate(d["decision_end_update"]):
+        if max_updates is not None and update >= max_updates:
+            break
+        state = command(state, action_rows(k))
+        while update < end:
+            state, aux = fly(state, scenario)
+            update += 1
+            ac = state.ac
+            for f in STATE:
+                add(out, f, worst(np.asarray(getattr(ac, f))[:n], d[f][update, :n]))
+            for f in AUX:
+                add(out, f, worst(np.asarray(getattr(aux, f))[:n], d[f][update, :n]))
+            for f in PERF + MERGE_VERTICAL_STATE:
+                add(out, f, worst(np.asarray(getattr(ac if f in MERGE_VERTICAL_STATE else aux.perf, f))[:n],
+                                  d[f][update, :n]))
+            for f, get in route_fields.items():
+                add(out, f, worst(np.asarray(get(state), dtype=float)[:n], d[f][update, :n]))
+            route_checks.update(out, update, ac)
     out["updates"] = update
     return out
 

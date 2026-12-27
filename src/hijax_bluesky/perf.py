@@ -21,6 +21,7 @@ Copyright (c) 2025 TU Delft, see ``LICENSE.MIT``).
 """
 
 import math
+from numbers import Real
 from typing import NamedTuple
 
 import jax.numpy as jnp
@@ -56,6 +57,10 @@ class PerfParams(NamedTuple):
 
 
 A320 = PerfParams()
+
+# OpenAP flight-phase number of ``phase.py``. It is a Python static choice,
+# not an array and not a field of an old parameter tuple.
+CR = 4
 
 
 class Perf(NamedTuple):
@@ -139,7 +144,41 @@ def max_thrust_ratio(tas, h, thr0):
     return ratio * f35 / thr0
 
 
-def update(tas, ax, h, params=A320, ground=False):
+def cruise_max_thrust_ratio(tas, h, thr0):
+    """Maximum-thrust ratio of OpenAP segment 2, for level CR flight.
+
+    This is the ``ratio_seg2`` branch of ``thrust.inflight``: 10,000 ft < h <=
+    35,000 ft, with zero vertical speed. The caller selects it statically with
+    ``phase=CR``; no altitude-dependent branch is hidden in the JAX program.
+    """
+    v = jnp.where(tas < 10, 10, tas)
+    vcas = aero.vtas2cas(v, h)
+    p, _, _ = aero.vatmos(h)
+    p35, _, _ = aero.vatmos(35000 * FT)
+    f35 = (200 + 0.2 * thr0 / 4.448) * 4.448
+    vcas_ref = aero.vtas2cas(aero.vmach2tas(0.8, 35000 * FT), 35000 * FT)
+    vratio = vcas / vcas_ref
+    a = vratio ** (-0.1)
+    n = 0.8633
+    ratio = a * (p / p35) ** (-0.355 * vratio + n)
+    return ratio * f35 / thr0
+
+
+def check_phase(phase, h):
+    """Check a static phase against a Python scalar altitude, outside ``jit``.
+
+    Array altitudes are rejected: runtime altitude is P5, so this static check
+    cannot validate one.
+    """
+    if phase != CR:
+        raise ValueError(f"phase is {phase}. This port implements only CR ({CR}) as an explicit phase.")
+    if not isinstance(h, Real):
+        raise ValueError("CR segment 2 needs a Python scalar altitude; array altitudes are not supported (P5).")
+    if not 10000 * FT < h <= 35000 * FT:
+        raise ValueError(f"CR segment 2 needs an altitude above 10,000 ft and at most 35,000 ft; h is {h} m.")
+
+
+def update(tas, ax, h, params=A320, ground=False, *, phase=None):
     """Give the performance values of one update.
 
     ``tas`` and ``ax`` are the values before the kinematics step of this update.
@@ -147,8 +186,14 @@ def update(tas, ax, h, params=A320, ground=False):
     """
     thr0 = params.engnum * params.engthrmax
     d = drag(tas, h, params, ground)
-    ratio = (takeoff_thrust_ratio(tas, h, params.engbpr) if ground
-             else max_thrust_ratio(tas, h, thr0))
+    if phase is not None:
+        if ground or phase != CR:
+            raise ValueError(f"phase {phase} cannot be combined with ground={ground}.")
+        check_phase(phase, h)
+        ratio = cruise_max_thrust_ratio(tas, h, thr0)
+    else:
+        ratio = (takeoff_thrust_ratio(tas, h, params.engbpr) if ground
+                 else max_thrust_ratio(tas, h, thr0))
     max_thrust = ratio * params.engnum * params.engthrmax
     thrust = d + params.mass * ax
     tr = thrust / (params.engnum * params.engthrmax)

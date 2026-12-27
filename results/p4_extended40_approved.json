@@ -1,0 +1,47 @@
+{
+ "status": "APPROVED PROPOSED LIMITS APPLIED; raw extended episodes rechecked",
+ "approval": "User approved the proposed (no-tightening) limits in results/p4_extended40_limits.json",
+ "sources": [
+  "/home/symphony/PycharmProjects/hijax-bluesky/results/gym_tasks_laptop_cpu_2026-12-27_p4.json",
+  "/home/symphony/PycharmProjects/hijax-bluesky/results/p4_zero40_extended.json",
+  "/home/symphony/PycharmProjects/hijax-bluesky/results/p4_random40_extended.json"
+ ],
+ "episode_counts": {
+  "golden": 10,
+  "zero": 40,
+  "random": 40
+ },
+ "failures_against_applied_limits": {
+  "golden": {},
+  "zero": {},
+  "random": {}
+ },
+ "failed_episode_counts": {
+  "golden": 0,
+  "zero": 0,
+  "random": 0
+ },
+ "applied_value_mismatches": {},
+ "early_endings": [
+  {
+   "source": "golden",
+   "name": "merge_seed0_runway",
+   "updates": 430
+  },
+  {
+   "source": "golden",
+   "name": "merge_seed1_runway",
+   "updates": 440
+  },
+  {
+   "source": "golden",
+   "name": "merge_seed2_runway",
+   "updates": 450
+  },
+  {
+   "source": "random",
+   "name": "merge_seed134_random",
+   "updates": 450
+  }
+ ]
+}

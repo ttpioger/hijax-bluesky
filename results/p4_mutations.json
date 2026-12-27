@@ -1,0 +1,189 @@
+[
+ {
+  "name": "segment2",
+  "file": "perf.py",
+  "old": "        ratio = cruise_max_thrust_ratio(tas, h, thr0)",
+  "new": "        ratio = max_thrust_ratio(tas, h, thr0)",
+  "test": "tests/test_gym_tasks.py -k 'merge_seed0_runway and flight_with_jit'",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/segment2.txt",
+  "tail": "        assert set(FLIGHT_WEIGHTED.get(c.env, ())) <= set(out)\n>       assert over(out, FLIGHT_LIMIT[c.env]) == {}\nE       AssertionError: assert {'max_thrust'....834680472835} == {}\nE         \nE         Left contains 1 more item:\nE         {'max_thrust': 8826.834680472835}\nE         Use -v to get more diff\n\ntests/test_gym_tasks.py:285: AssertionError\n=============================================== short test summary info ================================================\nFAILED tests/test_gym_tasks.py::test_flight_with_jit_is_inside_the_limits[merge_seed0_runway] - AssertionError: asser...\n1 failed, 213 deselected in 1.63s"
+ },
+ {
+  "name": "axmax_limit",
+  "file": "constants.py",
+  "old": "AXMAX_MIN = 0.5",
+  "new": "AXMAX_MIN = 0.4",
+  "test": "tests/test_merge.py::test_merge_speed_limits_and_axmax_clamp",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/axmax_limit.txt",
+  "tail": "        pf = perf.update(jnp.asarray([100.0]), jnp.asarray([0.0]), h, phase=perf.CR)\n        assert float((pf.max_thrust - pf.drag)[0] / perf.A320.mass) < 0.5\n>       assert float(pf.axmax[0]) == 0.5\nE       assert 0.4 == 0.5\nE        +  where 0.4 = float(Array(0.4, dtype=float64))\n\ntests/test_merge.py:236: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_merge_speed_limits_and_axmax_clamp - assert 0.4 == 0.5\n1 failed in 0.66s"
+ },
+ {
+  "name": "mach",
+  "file": "constants.py",
+  "old": "A320_MMO = 0.8",
+  "new": "A320_MMO = 0.9",
+  "test": "tests/test_merge.py::test_merge_speed_limits_and_axmax_clamp",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/mach.txt",
+  "tail": "        h = merge.ALTITUDE\n        assert perf.cas_limits() == (perf.A320.vmin_cas, perf.A320.vmax_cas)\n        assert perf.A320.vmin_cas == 67.0 and perf.A320.vmax_cas == 163.0\n>       assert perf.A320.mmo == 0.8\nE       assert 0.9 == 0.8\nE        +  where 0.9 = PerfParams(mass=60300.0, sref=124.0, engnum=2.0, engthrmax=117900.0, cd0=0.018, k=0.039, ff_a=0.15385586998701775, ff_...s=163.0, mmo=0.9, engbpr=5.9, vmaxic=89.0, cd0_to=0.018932161954476924, k_to=0.037164510631143066, delta_cd_gear=0.017).mmo\nE        +    where PerfParams(mass=60300.0, sref=124.0, engnum=2.0, engthrmax=117900.0, cd0=0.018, k=0.039, ff_a=0.15385586998701775, ff_...s=163.0, mmo=0.9, engbpr=5.9, vmaxic=89.0, cd0_to=0.018932161954476924, k_to=0.037164510631143066, delta_cd_gear=0.017) = perf.A320\n\ntests/test_merge.py:229: AssertionError\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_merge_speed_limits_and_axmax_clamp - assert 0.9 == 0.8\n1 failed in 0.06s"
+ },
+ {
+  "name": "cas67",
+  "file": "constants.py",
+  "old": "A320_VMIN_CAS = 67.0",
+  "new": "A320_VMIN_CAS = 66.0",
+  "test": "tests/test_merge.py::test_merge_speed_limits_and_axmax_clamp",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/cas67.txt",
+  "tail": "    def test_merge_speed_limits_and_axmax_clamp():\n        h = merge.ALTITUDE\n        assert perf.cas_limits() == (perf.A320.vmin_cas, perf.A320.vmax_cas)\n>       assert perf.A320.vmin_cas == 67.0 and perf.A320.vmax_cas == 163.0\nE       assert (66.0 == 67.0)\nE        +  where 66.0 = PerfParams(mass=60300.0, sref=124.0, engnum=2.0, engthrmax=117900.0, cd0=0.018, k=0.039, ff_a=0.15385586998701775, ff_...s=163.0, mmo=0.8, engbpr=5.9, vmaxic=89.0, cd0_to=0.018932161954476924, k_to=0.037164510631143066, delta_cd_gear=0.017).vmin_cas\nE        +    where PerfParams(mass=60300.0, sref=124.0, engnum=2.0, engthrmax=117900.0, cd0=0.018, k=0.039, ff_a=0.15385586998701775, ff_...s=163.0, mmo=0.8, engbpr=5.9, vmaxic=89.0, cd0_to=0.018932161954476924, k_to=0.037164510631143066, delta_cd_gear=0.017) = perf.A320\n\ntests/test_merge.py:228: AssertionError\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_merge_speed_limits_and_axmax_clamp - assert (66.0 == 67.0)\n1 failed in 0.06s"
+ },
+ {
+  "name": "turn_distance_bank",
+  "file": "route.py",
+  "old": "jnp.deg2rad(BANK_DEFAULT_DEG)",
+  "new": "jnp.deg2rad(35.0)",
+  "test": "tests/test_merge.py::test_merge_turn_distance_and_turn_rate_use_25_degree_bank",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/turn_distance_bank.txt",
+  "tail": "E       assert 3276.687773265853 == 4920.274070295674 \u00b1 4.9e-11\nE         \nE         comparison failed\nE         Obtained: 3276.687773265853\nE         Expected: 4920.274070295674 \u00b1 4.9e-11\n\ntests/test_merge.py:214: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_merge_turn_distance_and_turn_rate_use_25_degree_bank - assert 3276.687773265853 == 4...\n1 failed in 0.18s"
+ },
+ {
+  "name": "turn_rate_bank",
+  "file": "kinematics.py",
+  "old": "bank = jnp.radians(BANK_DEFAULT_DEG)",
+  "new": "bank = jnp.radians(35.0)",
+  "test": "tests/test_merge.py::test_merge_turn_distance_and_turn_rate_use_25_degree_bank",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/turn_rate_bank.txt",
+  "tail": "E       assert 13.114412360376324 == 8.733626220994102 \u00b1 1.0e-12\nE         \nE         comparison failed\nE         Obtained: 13.114412360376324\nE         Expected: 8.733626220994102 \u00b1 1.0e-12\n\ntests/test_merge.py:222: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_merge_turn_distance_and_turn_rate_use_25_degree_bank - assert 13.114412360376324 == ...\n1 failed in 1.05s"
+ },
+ {
+  "name": "fix_le",
+  "file": "tasks/merge.py",
+  "old": "target_nm < DISTANCE_MARGIN",
+  "new": "target_nm <= DISTANCE_MARGIN",
+  "test": "tests/test_merge.py::test_distance_rules_at_exact_nm_boundaries",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/fix_le.txt",
+  "tail": ">       assert fix.tolist() == [False, True, False, False]\nE       assert [True, True, False, False] == [False, True, False, False]\nE         \nE         At index 0 diff: True != False\nE         Use -v to get more diff\n\ntests/test_merge.py:55: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_distance_rules_at_exact_nm_boundaries - assert [True, True, False, False] == [False,...\n1 failed in 0.22s"
+ },
+ {
+  "name": "runway_le",
+  "file": "tasks/merge.py",
+  "old": "target_nm < 2 * DISTANCE_MARGIN",
+  "new": "target_nm <= 2 * DISTANCE_MARGIN",
+  "test": "tests/test_merge.py::test_distance_rules_at_exact_nm_boundaries",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/runway_le.txt",
+  "tail": ">       assert runway.tolist() == [False, False, False, True]\nE       assert [False, False, True, True] == [False, False, False, True]\nE         \nE         At index 2 diff: True != False\nE         Use -v to get more diff\n\ntests/test_merge.py:56: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_distance_rules_at_exact_nm_boundaries - assert [False, False, True, True] == [False,...\n1 failed in 0.22s"
+ },
+ {
+  "name": "intrusion_le",
+  "file": "tasks/merge.py",
+  "old": "intruder_nm < INTRUSION_DISTANCE",
+  "new": "intruder_nm <= INTRUSION_DISTANCE",
+  "test": "tests/test_merge.py::test_distance_rules_at_exact_nm_boundaries",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/intrusion_le.txt",
+  "tail": "        assert runway.tolist() == [False, False, False, True]\n>       assert int(count) == 1                               # exactly 4 NM is not below 4\n        ^^^^^^^^^^^^^^^^^^^^^^\nE       assert 2 == 1\nE        +  where 2 = int(Array(2, dtype=int64))\n\ntests/test_merge.py:57: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_distance_rules_at_exact_nm_boundaries - assert 2 == 1\n1 failed in 0.22s"
+ },
+ {
+  "name": "count_one",
+  "file": "tasks/merge.py",
+  "old": "intrusions = jnp.sum(intruder_nm < INTRUSION_DISTANCE)",
+  "new": "intrusions = jnp.minimum(jnp.sum(intruder_nm < INTRUSION_DISTANCE), 1)",
+  "test": "tests/test_merge.py::test_step_counts_every_intruder_and_penalizes_each",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/count_one.txt",
+  "tail": "        _, close = _run(task, _empty_route_scenario(close=count))\n        assert int(far.info[\"total_intrusions\"][0]) == 0\n>       assert int(close.info[\"total_intrusions\"][0]) == count\nE       assert 1 == 19\nE        +  where 1 = int(Array(1, dtype=int64))\n\ntests/test_merge.py:66: AssertionError\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_step_counts_every_intruder_and_penalizes_each[2] - assert 1 == 2\nFAILED tests/test_merge.py::test_step_counts_every_intruder_and_penalizes_each[6] - assert 1 == 6\nFAILED tests/test_merge.py::test_step_counts_every_intruder_and_penalizes_each[19] - assert 1 == 19\n3 failed in 3.43s"
+ },
+ {
+  "name": "count_five",
+  "file": "tasks/merge.py",
+  "old": "intrusions = jnp.sum(intruder_nm < INTRUSION_DISTANCE)",
+  "new": "intrusions = jnp.minimum(jnp.sum(intruder_nm < INTRUSION_DISTANCE), 5)",
+  "test": "tests/test_merge.py::test_step_counts_every_intruder_and_penalizes_each",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/count_five.txt",
+  "tail": "        _, far = _run(task, _empty_route_scenario(close=0))\n        _, close = _run(task, _empty_route_scenario(close=count))\n        assert int(far.info[\"total_intrusions\"][0]) == 0\n>       assert int(close.info[\"total_intrusions\"][0]) == count\nE       assert 5 == 19\nE        +  where 5 = int(Array(5, dtype=int64))\n\ntests/test_merge.py:66: AssertionError\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_step_counts_every_intruder_and_penalizes_each[6] - assert 5 == 6\nFAILED tests/test_merge.py::test_step_counts_every_intruder_and_penalizes_each[19] - assert 5 == 19\n2 failed, 1 passed in 3.19s"
+ },
+ {
+  "name": "late_flag",
+  "file": "tasks/merge.py",
+  "old": "        return new, Step(observation, full(reward), full(terminated), full(truncated),",
+  "new": "        return new, Step(self._observe(new, scenario)[0], full(reward), full(terminated), full(truncated),",
+  "test": "tests/test_merge.py::test_fix_observation_is_late_and_target_switches",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/late_flag.txt",
+  "tail": "        state, _, _ = task.reset(scenario)\n        state, first = task.step(state, scenario, np.zeros((task.n_slots, 2)))\n>       assert float(first.obs[\"faf_reached\"][0, 0]) == 0.0\nE       assert 1.0 == 0.0\nE        +  where 1.0 = float(Array(1., dtype=float64))\n\ntests/test_merge.py:91: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_fix_observation_is_late_and_target_switches - assert 1.0 == 0.0\n1 failed in 2.87s"
+ },
+ {
+  "name": "waypoint_switch",
+  "file": "route.py",
+  "old": "iwp = jnp.where(switch & more, lnav.iwp + 1, lnav.iwp)",
+  "new": "iwp = lnav.iwp",
+  "test": "tests/test_merge.py::test_route_too_close_rule_switches_even_with_zero_turn_distance",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/waypoint_switch.txt",
+  "tail": "        scenario, ac, lnav, (wp_lat, wp_lon, next_lat, next_lon, _) = _route_scenario()\n        new, _ = route.update(lnav, ac, scenario)\n>       assert int(new.iwp[1]) == 1\nE       assert 0 == 1\nE        +  where 0 = int(Array(0, dtype=int32))\n\ntests/test_merge.py:197: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_route_too_close_rule_switches_even_with_zero_turn_distance - assert 0 == 1\n1 failed in 1.53s"
+ },
+ {
+  "name": "too_close",
+  "file": "route.py",
+  "old": "close2wp = dist / jnp.maximum(0.0001, jnp.abs(ac.tas)) < 4.0",
+  "new": "close2wp = dist / jnp.maximum(0.0001, jnp.abs(ac.tas)) < 0.0",
+  "test": "tests/test_merge.py::test_route_too_close_rule_switches_even_with_zero_turn_distance",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/too_close.txt",
+  "tail": "        scenario, ac, lnav, (wp_lat, wp_lon, next_lat, next_lon, _) = _route_scenario()\n        new, _ = route.update(lnav, ac, scenario)\n>       assert int(new.iwp[1]) == 1\nE       assert 0 == 1\nE        +  where 0 = int(Array(0, dtype=int32))\n\ntests/test_merge.py:197: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_route_too_close_rule_switches_even_with_zero_turn_distance - assert 0 == 1\n1 failed in 1.62s"
+ },
+ {
+  "name": "last_flag",
+  "file": "route.py",
+  "old": "last=jnp.where(switch, iwp == scenario.route_nwp - 1, lnav.last),",
+  "new": "last=lnav.last,",
+  "test": "tests/test_merge.py::test_route_last_waypoint_flag_ends_route",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/last_flag.txt",
+  "tail": "        assert not bool(new.on[1])\n>       assert bool(new.last[1])                 # the flight alone cannot show this flag\n        ^^^^^^^^^^^^^^^^^^^^^^^^\nE       assert False\nE        +  where False = bool(Array(False, dtype=bool))\n\ntests/test_merge.py:208: AssertionError\n-------------------------------------------------- Captured log call ---------------------------------------------------\nWARNING  jax._src.xla_bridge:xla_bridge.py:903 An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_route_last_waypoint_flag_ends_route - assert False\n1 failed in 1.49s"
+ },
+ {
+  "name": "flight_after_route_end",
+  "file": "tasks/merge.py",
+  "old": "        ac, aux = self.fly(state.ac._replace(ap_trk=ap_trk))",
+  "new": "        ac, aux = self.fly(state.ac._replace(ap_trk=ap_trk))\n        ac = ac._replace(\n            lat=jnp.where(state.lnav.on, ac.lat, state.ac.lat),\n            lon=jnp.where(state.lnav.on, ac.lon, state.ac.lon),\n            hdg=jnp.where(state.lnav.on, ac.hdg, state.ac.hdg),\n            distflown=jnp.where(state.lnav.on, ac.distflown, state.ac.distflown))",
+  "test": "tests/test_gym_tasks.py -k 'merge_seed0_zero and flight_with_jit'",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/flight_after_route_end.txt",
+  "tail": "E         Left contains 5 more items:\nE         {'distflown': 418821.54480070097,\nE          'hdg': 360.0,\nE          'intruder_position_after_route_end': 219.3521591664163,\nE          'lat': 0.6755799864072287,\nE          'lon': 6.075075289753893}\nE         Use -v to get more diff\n\ntests/test_gym_tasks.py:285: AssertionError\n=============================================== short test summary info ================================================\nFAILED tests/test_gym_tasks.py::test_flight_with_jit_is_inside_the_limits[merge_seed0_zero] - AssertionError: assert ...\n1 failed, 213 deselected in 1.72s"
+ },
+ {
+  "name": "raw_route_waypoints",
+  "file": "tasks/merge.py",
+  "old": "            route_lat[i] = (_wrap_lat(FIX_LAT), _wrap_lat(RWY_LAT))\n            route_lon[i] = (_wrap_lon(FIX_LON), _wrap_lon(RWY_LON))",
+  "new": "            route_lat[i] = (FIX_LAT, RWY_LAT)\n            route_lon[i] = (FIX_LON, RWY_LON)",
+  "test": "tests/test_merge.py::test_raw_agent_waypoints_and_wrapped_route_waypoints",
+  "status": "caught",
+  "returncode": 1,
+  "log": "/home/symphony/PycharmProjects/hijax-bluesky/scratch/p4/mutation_logs/raw_route_waypoints.txt",
+  "tail": "        assert scenario.wpt_lat[0] == merge.FIX_LAT and scenario.wpt_lon[0] == merge.FIX_LON\n        assert scenario.rwy_lat[0] == merge.RWY_LAT and scenario.rwy_lon[0] == merge.RWY_LON\n>       assert scenario.route_lat[1, 0] == merge._wrap_lat(merge.FIX_LAT)\nE       assert np.float64(52.36239301495972) == 52.36239301495971\nE        +  where 52.36239301495971 = <function _wrap_lat at 0x7f3c61f1f3d0>(52.36239301495972)\nE        +    where <function _wrap_lat at 0x7f3c61f1f3d0> = merge._wrap_lat\nE        +    and   52.36239301495972 = merge.FIX_LAT\n\ntests/test_merge.py:159: AssertionError\n=============================================== short test summary info ================================================\nFAILED tests/test_merge.py::test_raw_agent_waypoints_and_wrapped_route_waypoints - assert np.float64(52.3623930149597...\n1 failed in 0.06s"
+ }
+]

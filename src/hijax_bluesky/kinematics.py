@@ -77,7 +77,7 @@ def speed_command(cas, action, d_speed=D_SPEED):
     return text_kts * KTS
 
 
-def substep(ac, dt=SIM_DT, h=ALTITUDE, params=perf.A320, ground=False):
+def substep(ac, dt=SIM_DT, h=ALTITUDE, params=perf.A320, ground=False, *, phase=None):
     """Fly one update of ``dt`` seconds. Give the new state and the values of this update.
 
     h: the altitude [m] of the atmosphere and performance values. A Python
@@ -89,7 +89,7 @@ def substep(ac, dt=SIM_DT, h=ALTITUDE, params=perf.A320, ground=False):
     if h is None:
         h = ac.alt
     # performance, from the state before the step
-    pf = perf.update(ac.tas, ac.ax, h, params, ground)
+    pf = perf.update(ac.tas, ac.ax, h, params, ground, phase=phase)
 
     # autopilot and pilot: targets
     ap_tas = aero.vcasormach2tas(ac.selspd, h)

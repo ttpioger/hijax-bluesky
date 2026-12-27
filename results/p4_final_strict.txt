@@ -1,0 +1,79 @@
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; numpy 2.5.5; backend cpu
+recorded 37878 arrays in 75 s -> scratch/p4/task_final.npz
+A: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; numpy 2.5.5; backend cpu
+B: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; numpy 2.5.5; backend cpu
+competition_ma/jit                         5568 arrays, 0 different
+competition_ma/plain                        536 arrays, 0 different
+competition_ma/program                       21 arrays, 0 different
+competition_ma/scenario_generator            20 arrays, 0 different
+competition_ma/scenario_seed                 20 arrays, 0 different
+competition_sa/jit                         5568 arrays, 0 different
+competition_sa/plain                        536 arrays, 0 different
+competition_sa/program                       21 arrays, 0 different
+competition_sa/scenario_generator            20 arrays, 0 different
+competition_sa/scenario_seed                 20 arrays, 0 different
+horizontal_cr/jit                          3190 arrays, 0 different
+horizontal_cr/plain                         304 arrays, 0 different
+horizontal_cr/program                        21 arrays, 0 different
+horizontal_cr/scenario_generator              6 arrays, 0 different
+horizontal_cr/scenario_seed                   6 arrays, 0 different
+horizontal_cr/wrappers                     1929 arrays, 0 different
+plan_waypoint/jit                          2370 arrays, 0 different
+plan_waypoint/plain                         224 arrays, 0 different
+plan_waypoint/program                        21 arrays, 0 different
+plan_waypoint/scenario_generator              2 arrays, 0 different
+plan_waypoint/scenario_seed                   2 arrays, 0 different
+plan_waypoint/wrappers                     1300 arrays, 0 different
+sector_cr/jit                              3190 arrays, 0 different
+sector_cr/plain                             304 arrays, 0 different
+sector_cr/program                            21 arrays, 0 different
+sector_cr/scenario_generator                  8 arrays, 0 different
+sector_cr/scenario_seed                       8 arrays, 0 different
+sector_cr/wrappers                         1929 arrays, 0 different
+sector_cr_ma/jit                           2534 arrays, 0 different
+sector_cr_ma/plain                          240 arrays, 0 different
+sector_cr_ma/program                         21 arrays, 0 different
+sector_cr_ma/scenario_generator               8 arrays, 0 different
+sector_cr_ma/scenario_seed                    8 arrays, 0 different
+sector_cr_ma/wrappers                      2697 arrays, 0 different
+static_obstacle/jit                        3026 arrays, 0 different
+static_obstacle/plain                       288 arrays, 0 different
+static_obstacle/program                      21 arrays, 0 different
+static_obstacle/scenario_generator            7 arrays, 0 different
+static_obstacle/scenario_seed                 7 arrays, 0 different
+static_obstacle/wrappers                   1856 arrays, 0 different
+total: 37878 and 37878 arrays, 0 differences
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+21 episodes, 34 s, backend cpu, wrote /home/symphony/PycharmProjects/hijax-bluesky/results/fingerprint_p4_final.json
+A: laptop_cpu  cpu  ['cpu:0']  jax 0.12.1
+B: p4_final  cpu  ['cpu:0']  jax 0.12.1
+episodes: 21
+counters and end flags equal: 21 of 21
+state bits equal at each decision: 21 of 21
+largest difference of the end state: lat 0.00e+00, lon 0.00e+00, hdg 0.00e+00, tas 0.00e+00, distflown 0.00e+00
+strict: each value of each episode is equal
+An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+recorded 23060 arrays, 854203 values -> scratch/p4/wrapper_final.npz
+A: source /tmp/p4-old-src/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+B: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+batch_ma reset   arrays in both files:     52   not the same bits: 0
+batch_ma step    arrays in both files:   3270   not the same bits: 0
+batch_sa reset   arrays in both files:     52   not the same bits: 0
+batch_sa step    arrays in both files:   3270   not the same bits: 0
+gym reset        arrays in both files:     56   not the same bits: 0
+gym step         arrays in both files:   1240   not the same bits: 0
+sb3_ma reset     arrays in both files:      2   not the same bits: 0
+sb3_ma step      arrays in both files:    310   not the same bits: 0
+sb3_sa reset     arrays in both files:     19   not the same bits: 0
+sb3_sa step      arrays in both files:    746   not the same bits: 0
+vector reset     arrays in both files:     56   not the same bits: 0
+vector step      arrays in both files:   1027   not the same bits: 0
+zoo reset        arrays in both files:    560   not the same bits: 0
+zoo step         arrays in both files:  12400   not the same bits: 0
+total: 23060 arrays in both files, 0 not the same bits, largest absolute difference 0.000e+00
+strict: all arrays are equal

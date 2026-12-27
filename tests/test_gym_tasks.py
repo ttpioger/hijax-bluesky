@@ -1,14 +1,16 @@
-"""The BlueSky Gym tasks of group A against recorded BlueSky episodes (plan step P3).
+"""The BlueSky Gym tasks against recorded BlueSky episodes (P3 and P4 merge).
 
 Tasks: plan_waypoint, static_obstacle, sector_cr (single agent), sector_cr (multi
-agent, PettingZoo) and horizontal_cr. Records: ``tests/golden/gym_*.npz``
-(``scripts/record_golden_gym.py``), 36 episodes with one state per simulator update.
+agent, PettingZoo), horizontal_cr and merge. Records: ``tests/golden/gym_*.npz``
+(``scripts/record_golden_gym.py``), 36 old + 10 merge episodes with one state per
+simulator update. The old 36-name manifest stays fixed.
 
 - Scenario: the generator with the seed of the record gives the recorded scenario, same bits.
   Where NumPy uses AVX-512 the limit is ``backend.SCENARIO_LIMIT_AVX512`` (see ``backend.py``).
 - Flight in plain JAX: the state and the performance values of each update have the same bits
-  as BlueSky, in these 36 episodes. In the default run: one episode per task, the first
-  ``EAGER_UPDATES`` updates. All updates of all episodes: marked ``slow``.
+  as BlueSky in the old 36 episodes. Merge has measured last-bit exceptions in ``hdg``,
+  ``ap_trk``, ``tgt_hdg`` and ``curlegdir`` and uses the limits below. In the default run: one
+  episode per task, the first ``EAGER_UPDATES`` updates. All updates of all episodes: marked ``slow``.
   This is not true for each episode. The sine and the cosine of JAX (CPU) and of NumPy differ by
   1 ulp (unit in the last place) in about 0.15 % of the arguments (1,451 and 1,374 of 1,000,000
   values, laptop). The position update rounds most of these differences away. In 2 of 248 new
@@ -19,10 +21,12 @@ agent, PettingZoo) and horizontal_cr. Records: ``tests/golden/gym_*.npz``
 - The Gymnasium and PettingZoo wrappers give the recorded episode, with the keys of the reference.
 
 Limits: about 10 times the largest value measured on the laptop CPU, rounded up to one digit
-(``scripts/measure_gym_tasks.py``). The values of all 36 episodes are in
-``results/gym_tasks_laptop_cpu_2026-12-27_p3d.json``. The rule is applied to each key again when
-an episode is added (15 limits of sector_cr were not, and a check on DAIC found it).
-The user approved the limits on 2026-12-27.
+(``scripts/measure_gym_tasks.py``). The values of the old 36 episodes are in
+``results/gym_tasks_laptop_cpu_2026-12-27_p3d.json``; merge uses the extended measurement and
+approved limits in ``results/p4_extended40_limits.json`` and ``results/p4_extended40_approved.json``.
+The rule is applied to each key again when an episode is added (15 limits of sector_cr were not,
+and a check on DAIC found it). The old limits were approved on 2026-12-27; the merge proposed
+limits were approved and applied on 2026-12-27 (D28).
 
 The track of an intruder (``cos_track``, ``sin_track``) has no fixed limit. It is the angle of the
 relative velocity, so its round-off grows as 1 / relative speed (1.1e-11 at 0.27 m/s in the
@@ -36,6 +40,9 @@ drift is ``heading - bearing``, and the round-off of the bearing grows as 1 / di
 waypoint. The tests check the difference times the recorded distance, in m
 (``gym_replay.DriftSums``: ``obs_drift_times_distance``, ``reward_times_distance``,
 ``total_reward_times_distance``, ``average_drift_times_distance``; user decision 2026-12-27).
+Merge also checks intruder heading error times the waypoint distance frozen at the last LNAV-on
+update, and post-route position error times that distance divided by the distance flown since
+route end (``gym_replay.MergeRouteChecks``). The position error of the last LNAV-on row is removed.
 On a GPU a float difference below ``backend.GPU_LIMIT`` passes (``backend.at_least``). End flags,
 counts and the scenario of the generator (NumPy) stay exact. Not run on a GPU yet.
 """
@@ -48,13 +55,15 @@ import gym_replay
 import backend
 from backend import at_least
 from hijax_bluesky.tasks import gen, sector_cr
+from hijax_bluesky.tasks.merge import MergeTask
 
-FILES = gym_cases.FILES
-FAST = [f"{env}_seed0_random" for env in gym_cases.ENVS]      # plain JAX flight in the default run
+FILES = gym_cases.FILES                         # the immutable P3 manifest
+ALL_FILES = FILES + gym_cases.MERGE_FILES
+FAST = [f"{env}_seed0_random" for env in gym_cases.ENVS] + ["merge_seed0_runway"]
 EAGER_UPDATES = 300
 
 # Largest permitted difference to BlueSky with ``jit``, per value. A key that is not here must be 0.
-# Approved by the user on 2026-12-27.
+# Old limits approved on 2026-12-27; merge proposed limits approved and applied on 2026-12-27 (D28).
 FLIGHT_LIMIT = {
     "plan_waypoint": {"lat": 8e-13, "lon": 2e-13, "hdg": 5e-12, "ap_trk": 5e-12, "tgt_hdg": 5e-12,
                       "drag": 8e-11, "max_thrust": 3e-10, "thrust": 2e-10, "fuelflow": 2e-15},
@@ -74,6 +83,18 @@ FLIGHT_LIMIT = {
     "horizontal_cr": {"lat": 8e-13, "lon": 9e-14, "hdg": 3e-12, "ap_trk": 3e-12, "distflown": 3e-12,
                       "tgt_hdg": 3e-12, "drag": 8e-11, "max_thrust": 3e-10, "thrust": 2e-10,
                       "fuelflow": 3e-15},
+    "merge": {"lat": 4e-10, "lon": 2e-10, "hdg": 2e-7, "tas": 4e-11, "cas": 3e-11,
+              "selspd": 3e-11, "ap_trk": 2e-7, "distflown": 5e-8, "ap_tas": 4e-11,
+              "tgt_hdg": 2e-7, "tgt_tas": 4e-11, "drag": 2e-8, "max_thrust": 3e-9,
+              "thrust": 2e-8, "fuelflow": 2e-13, "turndist": 6e-10, "curlegdir": 2e-11,
+              "intruder_heading_times_distance": 2e-5, "intruder_position_after_route_end": 2e-8},
+}
+# Plain JAX has measured heading/route-bearing differences for merge only. The
+# values are the approved proposed R2 limits of results/p4_extended40_limits.json, not bit equality.
+PLAIN_FLIGHT_LIMIT = {
+    "merge": {"lat": 4e-12, "lon": 3e-13, "hdg": 2e-9, "ap_trk": 2e-9, "tgt_hdg": 2e-9,
+              "turndist": 7e-10, "curlegdir": 2e-11,
+              "intruder_heading_times_distance": 6e-6, "intruder_position_after_route_end": 2e-8},
 }
 STEP_LIMIT = {
     "plan_waypoint": {"obs_drift_times_distance": 9e-8, "obs_waypoint_distance": 2e-12,
@@ -104,6 +125,13 @@ STEP_LIMIT = {
                       "reward_times_distance": 9e-9, "total_reward_times_distance": 1e-9,
                       "average_drift_times_distance": 7e-9,
                       "end_lat": 8e-13, "end_lon": 9e-14, "end_hdg": 3e-12, "end_ap_trk": 3e-12},
+    "merge": {"obs_airspeed": 4e-11, "obs_waypoint_distance": 2e-13,
+              "obs_x_r": 9e-14, "obs_y_r": 4e-13, "obs_vx_r": 5e-11, "obs_vy_r": 6e-11,
+              "obs_intruder_distance": 7e-13, "obs_track_times_speed": 1e-8,
+              "obs_drift_times_distance": 7e-8, "reward_times_distance": 7e-9,
+              "total_reward_times_distance": 4e-9, "average_drift_times_distance": 4e-8,
+              "end_lat": 4e-10, "end_lon": 2e-10, "end_hdg": 2e-7, "end_tas": 4e-11,
+              "end_cas": 3e-11, "end_selspd": 3e-11, "end_ap_trk": 2e-7, "end_distflown": 5e-8},
 }
 # ``end_<field>`` is the flight state at the end of a decision. Where the 36 episodes give 0 for it
 # (no own limit above), it takes the flight limit of the field: the value is not 0 in each episode
@@ -122,6 +150,7 @@ NO_LIMIT = {
     "sector_cr": _DRIFT + _TRACK + _REWARD,
     "sector_cr_ma": ("obs_drift", "obs_track", "reward", "info_total_reward", "info_average_drift"),
     "horizontal_cr": _DRIFT + _TRACK + _REWARD,
+    "merge": _DRIFT + _TRACK + _REWARD,
 }
 # The weighted values that the replay of a task must give (a missing one would leave ``NO_LIMIT`` values unchecked).
 _SUMS = ("reward_times_distance", "total_reward_times_distance", "average_drift_times_distance")
@@ -131,7 +160,9 @@ WEIGHTED = {
     "sector_cr": ("obs_drift_times_distance", "obs_track_times_speed") + _SUMS,
     "sector_cr_ma": ("obs_drift_times_distance", "obs_track_times_speed") + _SUMS,
     "horizontal_cr": ("obs_drift_times_distance", "obs_track_times_speed") + _SUMS,
+    "merge": ("obs_drift_times_distance", "obs_track_times_speed") + _SUMS,
 }
+FLIGHT_WEIGHTED = {"merge": ("intruder_heading_times_distance", "intruder_position_after_route_end")}
 
 
 def test_track_times_speed_is_the_difference_times_the_recorded_speed():
@@ -214,38 +245,49 @@ def over(values, limits, exact=False, skip=()):
 def test_the_records_are_complete():
     assert len(FILES) == 36
     assert {gym_cases.env_of(f) for f in FILES} == set(gym_cases.ENVS)
+    assert len(gym_cases.MERGE_FILES) == 10
+    expected = {f"gym_{name}.npz" for name in ALL_FILES}
+    actual = {path.name for path in gym_replay.GOLDEN.glob("gym_*.npz")}
+    assert len(actual) == 46
+    # Compare names, not just counts: an absent or extra golden file fails here.
+    assert actual == expected
 
 
-@pytest.mark.parametrize("name", FILES)
+@pytest.mark.parametrize("name", ALL_FILES)
 def test_generator_gives_the_scenario_of_bluesky(case, name):
     limit = backend.scenario_limit()                                          # NumPy only: no GPU rule
     assert {k: v for k, v in case(name).scenario_differences().items() if v > limit} == {}
 
 
 @pytest.mark.parametrize("name", FAST)
-def test_flight_in_plain_jax_has_the_bits_of_bluesky(case, name):
-    out = case(name).flight(False, EAGER_UPDATES)
-    assert out["updates"] >= min(EAGER_UPDATES, len(case(name).d["simt"]) - 1)
-    assert over(out, {}) == {}
+def test_flight_in_plain_jax_is_inside_its_limits(case, name):
+    c = case(name)
+    out = c.flight(False, EAGER_UPDATES)
+    assert out["updates"] >= min(EAGER_UPDATES, len(c.d["simt"]) - 1)
+    assert set(FLIGHT_WEIGHTED.get(c.env, ())) <= set(out)
+    assert over(out, PLAIN_FLIGHT_LIMIT.get(c.env, {})) == {}
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("name", FILES)
-def test_flight_in_plain_jax_has_the_bits_of_bluesky_all_updates(case, name):
-    out = case(name).flight(False)
-    assert out["updates"] == len(case(name).d["simt"]) - 1
-    assert over(out, {}) == {}
+@pytest.mark.parametrize("name", ALL_FILES)
+def test_flight_in_plain_jax_is_inside_its_limits_all_updates(case, name):
+    c = case(name)
+    out = c.flight(False)
+    assert out["updates"] == len(c.d["simt"]) - 1
+    assert set(FLIGHT_WEIGHTED.get(c.env, ())) <= set(out)
+    assert over(out, PLAIN_FLIGHT_LIMIT.get(c.env, {})) == {}
 
 
-@pytest.mark.parametrize("name", FILES)
+@pytest.mark.parametrize("name", ALL_FILES)
 def test_flight_with_jit_is_inside_the_limits(case, name):
     c = case(name)
     out = c.flight(True)
     assert out["updates"] == len(c.d["simt"]) - 1
+    assert set(FLIGHT_WEIGHTED.get(c.env, ())) <= set(out)
     assert over(out, FLIGHT_LIMIT[c.env]) == {}
 
 
-@pytest.mark.parametrize("name", FILES)
+@pytest.mark.parametrize("name", ALL_FILES)
 def test_decisions_with_jit_are_those_of_bluesky(case, name):
     c = case(name)
     out = c.steps()
@@ -270,6 +312,8 @@ def test_the_records_have_each_episode_end():
     assert np.all(last("sector_cr_ma_seed0_zero", "truncated"))
     assert not np.any(last("sector_cr_ma_seed0_random", "truncated"))
     assert last("horizontal_cr_seed0_zero", "terminated") and last("horizontal_cr_seed1_random", "truncated")
+    assert last("merge_seed0_zero", "truncated") and len(gym_replay.load("merge_seed0_zero")[0]["rewards"]) == 50
+    assert last("merge_seed0_runway", "terminated") and last("merge_seed0_runway", "info_faf_reach") == 2
 
 
 def test_ground_phase_of_the_records():
@@ -321,12 +365,15 @@ from hijax_bluesky.extras.gymnasium_env import TaskEnv  # noqa: E402
 from hijax_bluesky.extras.vector_env import TaskVectorEnv  # noqa: E402
 from hijax_bluesky.extras.zoo import TaskParallelEnv  # noqa: E402
 
-# The largest observation limit of STEP_LIMIT; the checks per value are above.
+# Common wrapper tolerance, not the largest STEP_LIMIT value; per-value checks are above.
 WRAPPER_LIMIT = at_least(2e-11)
 
 
 def record_keys(d, prefix):
-    return [k[len(prefix):] for k in d if k.startswith(prefix)]
+    if prefix == "obs_" and "obs_keys" in d:
+        return [str(k) for k in d["obs_keys"]]
+    return [k[len(prefix):] for k in d if k.startswith(prefix)
+            and k != "obs_keys" and not k.startswith("obs_dtype_")]
 
 
 @pytest.mark.parametrize("env", [e for e in gym_cases.ENVS if e != "sector_cr_ma"])
@@ -351,6 +398,28 @@ def test_gymnasium_wrapper_gives_the_recorded_episode(case, env):
         for key in info:
             assert np.allclose(info[key], d[f"info_{key}"][k + 1], rtol=0, atol=WRAPPER_LIMIT, equal_nan=True), (k, key)
     assert terminated or truncated
+
+
+def test_merge_gymnasium_wrapper_gives_the_runway_episode(case):
+    c = case("merge_seed0_runway")
+    d = c.d
+    wrapped = TaskEnv(c.task)
+    wrapped._new_scenario = lambda: c.scenario
+    obs, info = wrapped.reset(seed=0)
+    assert list(obs) == record_keys(d, "obs_") and list(info) == record_keys(d, "info_")
+    assert wrapped.observation_space.contains(obs)
+    for k, action in enumerate(d["actions"]):
+        for key in obs:
+            assert obs[key].shape == d[f"obs_{key}"][k].shape
+            assert np.allclose(obs[key], d[f"obs_{key}"][k], rtol=0, atol=WRAPPER_LIMIT, equal_nan=True), (k, key)
+        obs, reward, terminated, truncated, info = wrapped.step(action)
+        assert type(reward) is float and type(terminated) is bool and type(truncated) is bool
+        assert abs(reward - d["rewards"][k]) <= WRAPPER_LIMIT
+        assert terminated == d["terminated"][k] and truncated == d["truncated"][k], k
+        for key in info:
+            assert np.allclose(info[key], d[f"info_{key}"][k + 1], rtol=0, atol=WRAPPER_LIMIT, equal_nan=True), (k, key)
+    assert terminated and not truncated
+    assert float(obs["faf_reached"][0]) == 1.0 and info["faf_reach"] == 2
 
 
 def test_pettingzoo_wrapper_gives_the_recorded_episode(case):
@@ -394,6 +463,57 @@ def test_vector_env_runs_the_task_with_resets(case, env):
         assert venv.observation_space.contains(obs) and np.all(np.isfinite(reward))
         ended += terminated | truncated
     assert np.all(ended >= 1)
+
+
+def test_merge_vector_env_equals_loop_of_single_wrappers():
+    """The batch and single wrappers agree through final and fresh auto-reset rows."""
+    task = MergeTask(max_steps=2)
+    pool = task.make_pool(2, np.random.default_rng(4))
+    venv = TaskVectorEnv(task, 2, pool=pool)
+    singles = [TaskEnv(task), TaskEnv(task)]
+
+    def scenario_at(i):
+        return jax.tree.map(lambda x: x[i], pool)
+
+    def set_scenario(env, i):
+        env._new_scenario = lambda: scenario_at(i)
+
+    def check(values, recorded, index=None):
+        for key in values:
+            want = recorded[key] if index is None else recorded[key][index]
+            assert np.allclose(values[key], want, rtol=0, atol=WRAPPER_LIMIT, equal_nan=True), key
+
+    vobs, vinfo = venv.reset(seed=2)
+    ids = venv.scenario_id.copy()
+    for i, single in enumerate(singles):
+        set_scenario(single, ids[i])
+        obs, info = single.reset()
+        check(obs, vobs, i)
+        check(info, vinfo, i)
+
+    actions = np.array([[0.2, -0.1], [-0.3, 0.4]])
+    ended_seen = reset_seen = 0
+    for _ in range(4):
+        vobs, vreward, vterm, vtrunc, vinfo = venv.step(actions)
+        new_ids = venv.scenario_id.copy()
+        for i, single in enumerate(singles):
+            obs, reward, terminated, truncated, info = single.step(actions[i])
+            assert bool(terminated) == bool(vterm[i]) and bool(truncated) == bool(vtrunc[i])
+            assert abs(reward - vreward[i]) <= WRAPPER_LIMIT
+            ended = terminated or truncated
+            if ended:
+                ended_seen += 1
+                check(obs, vinfo["final_obs"][i])
+                check(info, vinfo["final_info"], i)
+                set_scenario(single, new_ids[i])
+                fresh_obs, fresh_info = single.reset()
+                check(fresh_obs, vobs, i)
+                check(fresh_info, vinfo, i)
+                reset_seen += 1
+            else:
+                check(obs, vobs, i)
+                check(info, vinfo, i)
+    assert ended_seen >= 2 and reset_seen >= 2
 
 
 def test_sb3_wrappers_run_the_tasks(case):

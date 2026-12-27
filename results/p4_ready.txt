@@ -1,0 +1,10 @@
+P4 final verification complete on 2026-12-27.
+
+Full suite: 452 passed, 65 deselected, 4 warnings, 564.84 s; pytest exit code 0.
+Strict checks: 37,878 task arrays, 21/21 flight episodes, and 23,060 wrapper arrays, all with 0 differences.
+Extended approved-limit check: 0 failures in golden, zero, and random sets; no applied-value mismatches.
+Mutations: 17 of 17 caught.
+
+Final judge prompt: results/p4_judge_prompt.md
+Quick prompt: results/p4_judge_prompt_quick.md
+No commit was made.

@@ -17,7 +17,9 @@ Per episode the file holds:
 - ``sha256``: a checksum of the exact bits of the state after each decision.
 
 Result of a comparison, per episode: counters equal or not; bits equal or not; the
-largest difference of each state value at the end.
+largest difference of each state value at the end. The exit code is 1 if a counter or an
+end flag differs. With ``--strict`` (a check of a code change on one machine) it is also 1 if
+the state bits, any other value or the list of the episodes differ.
 """
 
 import argparse
@@ -72,7 +74,28 @@ def fly(path):
     }
 
 
-def compare(path_a, path_b):
+def _exact_json(value):
+    """A typed, byte-exact representation of a JSON value.
+
+    Python's ``==`` considers ``0.0 == -0.0`` and ``1 == 1.0``. Strict
+    fingerprints must not: retain numeric types and the float64 bytes.
+    """
+    if isinstance(value, dict):
+        return ("dict", tuple((k, _exact_json(value[k])) for k in sorted(value)))
+    if isinstance(value, list):
+        return ("list", tuple(_exact_json(v) for v in value))
+    if isinstance(value, bool):
+        return ("bool", value)
+    if isinstance(value, int):
+        return ("int", value)
+    if isinstance(value, float):
+        return ("float", np.float64(value).tobytes().hex())
+    if value is None:
+        return ("none",)
+    return (type(value).__name__, value)
+
+
+def compare(path_a, path_b, strict=False):
     a, b = json.loads(Path(path_a).read_text()), json.loads(Path(path_b).read_text())
     print(f"A: {a['info']['name']}  {a['info']['backend']}  {a['info']['devices']}  jax {a['info']['jax']}")
     print(f"B: {b['info']['name']}  {b['info']['backend']}  {b['info']['devices']}  jax {b['info']['jax']}")
@@ -95,6 +118,12 @@ def compare(path_a, path_b):
     print(f"counters and end flags equal: {n_counters} of {len(names)}")
     print(f"state bits equal at each decision: {n_bits} of {len(names)}")
     print("largest difference of the end state: " + ", ".join(f"{k} {v:.2e}" for k, v in worst.items()))
+    if strict:
+        same = (bool(a["episodes"]) and bool(b["episodes"])
+                and _exact_json(a["episodes"]) == _exact_json(b["episodes"]))
+        print("strict: " + ("each value of each episode is equal" if same else
+                            "FAILED, a value or the list of the episodes is not equal"))
+        return same
     return n_counters == len(names)
 
 
@@ -103,10 +132,12 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--name", help="Name of the machine, for the output file.")
     ap.add_argument("--compare", nargs=2, metavar="FILE", help="Compare two fingerprint files.")
+    ap.add_argument("--strict", action="store_true",
+                    help="With --compare: another bit or an episode in one file only is a failure.")
     ap.add_argument("--out", type=Path, default=ROOT / "results")
     args = ap.parse_args()
     if args.compare:
-        raise SystemExit(0 if compare(*args.compare) else 1)
+        raise SystemExit(0 if compare(*args.compare, args.strict) else 1)
     if not args.name:
         ap.error("give --name or --compare")
 

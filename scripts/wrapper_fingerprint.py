@@ -13,7 +13,7 @@ and ``batch_env`` for both kinds (30 steps). Seeds and actions are fixed. Float6
 
 The comparison is bit for bit, array by array. State arrays have the name of their field, so a
 new field shows as "in one file only" and does not move the other names. Exit code 1 if an array
-that is in both files differs.
+that is in both files differs. With ``--strict``, also if an array is in one file only.
 """
 import argparse
 import collections
@@ -114,7 +114,7 @@ def record(out):
     print(f"recorded {len(data)} arrays, {sum(v.size for v in data.values())} values -> {out}")
 
 
-def compare(path_a, path_b):
+def compare(path_a, path_b, strict=False):
     a, b = np.load(path_a), np.load(path_b)
     print("A:", a["_info"])
     print("B:", b["_info"])
@@ -140,6 +140,10 @@ def compare(path_a, path_b):
     n_bad = sum(len(v) for v in bad.values())
     print(f"total: {sum(total.values())} arrays in both files, {n_bad} not the same bits, "
           f"largest absolute difference {worst:.3e}")
+    if strict:
+        same = n_bad == 0 and names_a == names_b and len(names_a) > 0
+        print("strict: " + ("all arrays are equal" if same else "FAILED"))
+        return same
     return n_bad == 0
 
 
@@ -147,9 +151,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--record", metavar="FILE")
     ap.add_argument("--compare", nargs=2, metavar="FILE")
+    ap.add_argument("--strict", action="store_true",
+                    help="with --compare: an array that is in one file only is a failure too")
     args = ap.parse_args()
     if args.compare:
-        sys.exit(0 if compare(*args.compare) else 1)
+        sys.exit(0 if compare(*args.compare, args.strict) else 1)
     if not args.record:
         ap.error("give --record or --compare")
     record(args.record)

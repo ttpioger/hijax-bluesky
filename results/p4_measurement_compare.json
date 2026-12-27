@@ -1,0 +1,14 @@
+{
+ "old_p3_file": "results/gym_tasks_laptop_cpu_2026-12-27_p3d.json",
+ "new_file": "results/gym_tasks_laptop_cpu_2026-12-27_p4.json",
+ "merge_reference": "results/p4_merge_weighted_corrected.json",
+ "old_file_count": 36,
+ "new_file_count": 46,
+ "old_subset_differences": [],
+ "merge_common_part_differences": [],
+ "ignored_metadata": [
+  "backend",
+  "device",
+  "seconds"
+ ]
+}
