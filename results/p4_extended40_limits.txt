@@ -1,4 +1,4 @@
-APPLIED (D28) AND APPROVED (D29); historical old-limit failures are retained; all 90 raw episodes pass against the applied limits (results/p4_extended40_approved.json)
+APPLIED (D28) AND APPROVED (D29); five observation limits replaced later (D37, results/p4_seed364_limits.json); historical old-limit failures are retained; all 90 raw episodes pass against the applied limits (results/p4_extended40_approved.json)
 episodes: {'golden': 10, 'zero': 40, 'random': 40}
 update counts: {'golden': [430, 440, 450, 500], 'zero': [500], 'random': [450, 500]}
 golden failed episodes: []

@@ -1,0 +1,150 @@
+[
+ {
+  "name": "control",
+  "file": "gym_replay.py",
+  "old": "",
+  "new": "",
+  "returncode": 0,
+  "status": "control",
+  "failed": [],
+  "summary": "19 passed, 224 deselected in 36.35s"
+ },
+ {
+  "name": "helper_heading_zero",
+  "file": "gym_replay.py",
+  "old": "            self._weighted(error, self.frozen[u, 1:n]))",
+  "new": "            0.0 * self._weighted(error, self.frozen[u, 1:n]))",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_route_heading_check_is_the_error_times_the_frozen_distance[1-370000.0]",
+   "FAILED tests/test_merge.py::test_route_heading_check_is_the_error_times_the_frozen_distance[3-368000.0]",
+   "FAILED tests/test_merge.py::test_route_heading_check_is_the_error_times_the_frozen_distance[4-368000.0]",
+   "FAILED tests/test_merge.py::test_route_heading_check_is_the_error_times_the_frozen_distance[7-368000.0]",
+   "FAILED tests/test_merge.py::test_route_heading_check_takes_the_short_way_round"
+  ],
+  "summary": "5 failed, 14 passed, 224 deselected in 32.53s"
+ },
+ {
+  "name": "helper_position_zero",
+  "file": "gym_replay.py",
+  "old": "self._weighted(position, weight))",
+  "new": "0.0 * self._weighted(position, weight))",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[north]",
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[east]",
+   "FAILED tests/test_merge.py::test_route_position_check_removes_the_error_of_the_last_lnav_update"
+  ],
+  "summary": "3 failed, 16 passed, 224 deselected in 36.47s"
+ },
+ {
+  "name": "helper_not_frozen",
+  "file": "gym_replay.py",
+  "old": "self.distance[u], self.frozen[u - 1])",
+  "new": "self.distance[u], 0.0)",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_route_heading_check_is_the_error_times_the_frozen_distance[4-368000.0]",
+   "FAILED tests/test_merge.py::test_route_heading_check_is_the_error_times_the_frozen_distance[7-368000.0]",
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[north]",
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[east]",
+   "FAILED tests/test_merge.py::test_route_position_check_removes_the_error_of_the_last_lnav_update"
+  ],
+  "summary": "5 failed, 14 passed, 224 deselected in 36.77s"
+ },
+ {
+  "name": "helper_no_base",
+  "file": "gym_replay.py",
+  "old": "        lat_error[after] -= self.base_lat[after]\n        lon_error[after] -= self.base_lon[after]\n",
+  "new": "",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[north]",
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[east]",
+   "FAILED tests/test_merge.py::test_route_position_check_removes_the_error_of_the_last_lnav_update"
+  ],
+  "summary": "3 failed, 16 passed, 224 deselected in 35.90s"
+ },
+ {
+  "name": "helper_position_no_subtract_all",
+  "file": "gym_replay.py",
+  "old": "        after = self.after[u] & (self.end > 0)",
+  "new": "        after = np.zeros(n, bool)",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[north]",
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[east]",
+   "FAILED tests/test_merge.py::test_route_position_check_removes_the_error_of_the_last_lnav_update"
+  ],
+  "summary": "3 failed, 16 passed, 224 deselected in 36.23s"
+ },
+ {
+  "name": "helper_capture_late",
+  "file": "gym_replay.py",
+  "old": "capture = self.end == u + 1",
+  "new": "capture = self.end == u",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[north]",
+   "FAILED tests/test_merge.py::test_route_position_check_gives_the_heading_error_at_the_route_end[east]",
+   "FAILED tests/test_merge.py::test_route_position_check_removes_the_error_of_the_last_lnav_update"
+  ],
+  "summary": "3 failed, 16 passed, 224 deselected in 35.16s"
+ },
+ {
+  "name": "helper_drift_km",
+  "file": "gym_cases.py",
+  "old": "(250 * merge.NM2KM * 1000.0)",
+  "new": "(250 * merge.NM2KM)",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_merge_drift_weight_is_in_metres"
+  ],
+  "summary": "1 failed, 18 passed, 224 deselected in 38.13s"
+ },
+ {
+  "name": "helper_route_fields_dropped",
+  "file": "gym_replay.py",
+  "old": "            for f, get in route_fields.items():\n                add(out, f, worst(np.asarray(get(state), dtype=float)[:n], d[f][update, :n]))\n",
+  "new": "",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_replay_sees_a_wrong_value_of_each_route_field",
+   "FAILED tests/test_gym_tasks.py::test_flight_with_jit_is_inside_the_limits[merge_seed0_runway]"
+  ],
+  "summary": "2 failed, 17 passed, 224 deselected in 38.04s"
+ },
+ {
+  "name": "own_one_route_field_dropped",
+  "file": "gym_replay.py",
+  "old": "        \"swlastwp\": lambda s: s.lnav.last,\n",
+  "new": "",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_merge.py::test_replay_sees_a_wrong_value_of_each_route_field",
+   "FAILED tests/test_gym_tasks.py::test_flight_with_jit_is_inside_the_limits[merge_seed0_runway]"
+  ],
+  "summary": "2 failed, 17 passed, 224 deselected in 38.45s"
+ },
+ {
+  "name": "own_flight_from_generator",
+  "file": "gym_cases.py",
+  "old": "        self.generated = self.task.generate(self.meta[\"seed\"])\n",
+  "new": "        self.generated = self.scenario = self.task.generate(self.meta[\"seed\"])\n",
+  "returncode": 1,
+  "status": "caught",
+  "failed": [
+   "FAILED tests/test_gym_tasks.py::test_generator_gives_the_scenario_of_bluesky[merge_seed0_runway]"
+  ],
+  "summary": "1 failed, 18 passed, 224 deselected in 17.85s"
+ }
+]

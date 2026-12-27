@@ -1,7 +1,12 @@
 """The recorded BlueSky Gym episodes and the task of each one.
 
-``case(name)`` gives the task, the record, the scenario of the generator (with
-the seed of the record) and the scenario that the record holds.
+``Case(name)`` gives the task, the record and two scenarios:
+
+- ``scenario``: the scenario that the record holds. The flight and decision tests start from it,
+  so they do not depend on the last bits of the generator (user decision 2026-12-27, D39: on a CPU
+  with AVX-512 the generator differs by 1 ulp from the records of the laptop).
+- ``generated``: the scenario of the generator with the seed of the record. Only
+  ``scenario_differences`` uses it.
 """
 
 import numpy as np
@@ -58,34 +63,34 @@ class Case:
         start = [(d["lat"][0, i], d["lon"][0, i]) for i in range(self.n)]
         if self.env == "merge":
             self.task = MergeTask()
-            self.recorded = self.task.scenario(
+            self.scenario = self.task.scenario(
                 d["lat"][0], d["lon"][0], d["hdg"][0], d["cas"][0],
                 wpt_lat=d["env_wpt_lat"], wpt_lon=d["env_wpt_lon"],
                 rwy_lat=d["env_rwy_lat"], rwy_lon=d["env_rwy_lon"])
         elif self.env == "plan_waypoint":
             self.task = PlanWaypointTask()
-            self.recorded = self.task.scenario(d["env_wpt_lat"], d["env_wpt_lon"])
+            self.scenario = self.task.scenario(d["env_wpt_lat"], d["env_wpt_lon"])
         elif self.env == "static_obstacle":
             self.task = StaticObstacleTask()
             k = d["env_obstacle_vertices_n"].astype(int)
-            self.recorded = self.task.scenario(
+            self.scenario = self.task.scenario(
                 d["env_wpt_lat"], d["env_wpt_lon"], d["env_obstacle_centre_lat"],
                 d["env_obstacle_centre_lon"], d["env_obstacle_radius"],
                 [d["env_obstacle_vertices"][i, :k[i]] for i in range(len(k))])
         elif self.env == "horizontal_cr":
             self.task = HorizontalCRTask()
             # the record has no scenario arrays of the intruders: their start state is row 0
-            self.recorded = {"lat": d["lat"][0], "lon": d["lon"][0], "hdg": d["hdg"][0],
-                             "cas": d["cas"][0], "wpt_lat": d["env_wpt_lat"], "wpt_lon": d["env_wpt_lon"]}
+            self.scenario = horizontal_cr.Scenario(*(np.asarray(v, dtype=float) for v in (
+                d["lat"][0], d["lon"][0], d["hdg"][0], d["cas"][0], d["env_wpt_lat"], d["env_wpt_lon"])))
         elif self.env == "sector_cr":
             self.task = sector_cr.SectorCRTask()
-            self.recorded = sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
+            self.scenario = sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
                                                       self.task.max_aircraft, self.task.max_vertices)
         else:
             self.task = sector_cr.SectorCRZooTask(n_agents=self.n)
-            self.recorded = sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
+            self.scenario = sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
                                                       self.n, self.task.max_vertices)
-        self.scenario = self.task.generate(self.meta["seed"])
+        self.generated = self.task.generate(self.meta["seed"])
         self.multi = self.env == "sector_cr_ma"
 
     def action_rows(self):
@@ -95,8 +100,8 @@ class Case:
 
     def scenario_differences(self):
         """Give the largest difference per scenario array: the generator against the record."""
-        rec = self.recorded if isinstance(self.recorded, dict) else self.recorded._asdict()
-        return {f: replay.worst(getattr(self.scenario, f), rec[f]) for f in rec}
+        return {f: replay.worst(getattr(self.generated, f), rec)
+                for f, rec in self.scenario._asdict().items()}
 
     def drift(self):
         """Give the ``DriftSums`` of the episode: the recorded distance to the waypoint per observation."""

@@ -7,9 +7,12 @@ simulator update. The old 36-name manifest stays fixed.
 
 - Scenario: the generator with the seed of the record gives the recorded scenario, same bits.
   Where NumPy uses AVX-512 the limit is ``backend.SCENARIO_LIMIT_AVX512`` (see ``backend.py``).
+  Only this test uses the generator. The flight, decision and wrapper tests start from the
+  recorded scenario (``gym_cases.Case.scenario``; user decision 2026-12-27, D39).
 - Flight in plain JAX: the state and the performance values of each update have the same bits
   as BlueSky in the old 36 episodes. Merge has measured last-bit exceptions in ``hdg``,
-  ``ap_trk``, ``tgt_hdg`` and ``curlegdir`` and uses the limits below. In the default run: one
+  ``ap_trk``, ``tgt_hdg`` (D23), ``curlegdir``, ``lat``, ``lon``, ``turndist`` and in the check
+  ``intruder_position_after_route_end`` (D29), and uses the limits below. In the default run: one
   episode per task, the first ``EAGER_UPDATES`` updates. All updates of all episodes: marked ``slow``.
   This is not true for each episode. The sine and the cosine of JAX (CPU) and of NumPy differ by
   1 ulp (unit in the last place) in about 0.15 % of the arguments (1,451 and 1,374 of 1,000,000
@@ -26,7 +29,9 @@ Limits: about 10 times the largest value measured on the laptop CPU, rounded up 
 approved limits in ``results/p4_extended40_limits.json`` and ``results/p4_extended40_approved.json``.
 The rule is applied to each key again when an episode is added (15 limits of sector_cr were not,
 and a check on DAIC found it). The old limits were approved on 2026-12-27; the merge
-limits were applied in D28 and approved in D29 (``docs/DECISIONS.md``).
+limits were applied in D28 and approved in D29 (``docs/DECISIONS.md``). Five merge observation
+limits come from a later episode, seed 364 with the policy random (D37,
+``results/p4_seed364_limits.json``).
 
 The track of an intruder (``cos_track``, ``sin_track``) has no fixed limit. It is the angle of the
 relative velocity, so its round-off grows as 1 / relative speed (1.1e-11 at 0.27 m/s in the
@@ -44,7 +49,7 @@ Merge also checks intruder heading error times the waypoint distance frozen at t
 update, and post-route position error times that distance divided by the distance flown since
 route end (``gym_replay.MergeRouteChecks``). The position error of the last LNAV-on row is removed.
 On a GPU a float difference below ``backend.GPU_LIMIT`` passes (``backend.at_least``). End flags,
-counts and the scenario of the generator (NumPy) stay exact. Not run on a GPU yet.
+counts and the scenario of the generator (NumPy) stay exact.
 """
 import jax
 import numpy as np
@@ -63,7 +68,7 @@ FAST = [f"{env}_seed0_random" for env in gym_cases.ENVS] + ["merge_seed0_runway"
 EAGER_UPDATES = 300
 
 # Largest permitted difference to BlueSky with ``jit``, per value. A key that is not here must be 0.
-# Old limits approved on 2026-12-27; merge limits applied in D28, approved in D29.
+# Old limits approved on 2026-12-27; merge limits applied in D28, approved in D29 and D37.
 FLIGHT_LIMIT = {
     "plan_waypoint": {"lat": 8e-13, "lon": 2e-13, "hdg": 5e-12, "ap_trk": 5e-12, "tgt_hdg": 5e-12,
                       "drag": 8e-11, "max_thrust": 3e-10, "thrust": 2e-10, "fuelflow": 2e-15},
@@ -126,8 +131,10 @@ STEP_LIMIT = {
                       "average_drift_times_distance": 7e-9,
                       "end_lat": 8e-13, "end_lon": 9e-14, "end_hdg": 3e-12, "end_ap_trk": 3e-12},
     "merge": {"obs_airspeed": 4e-11, "obs_waypoint_distance": 2e-13,
-              "obs_x_r": 9e-14, "obs_y_r": 4e-13, "obs_vx_r": 5e-11, "obs_vy_r": 6e-11,
-              "obs_intruder_distance": 7e-13, "obs_track_times_speed": 1e-8,
+              # The next five: R2 on seed 364, policy random (D37). An intruder is 25.9 m from its
+              # waypoint when its route ends, where the round-off of the bearing is large.
+              "obs_x_r": 2e-12, "obs_y_r": 2e-12, "obs_vx_r": 3e-10, "obs_vy_r": 4e-10,
+              "obs_intruder_distance": 5e-12, "obs_track_times_speed": 1e-8,
               "obs_drift_times_distance": 7e-8, "reward_times_distance": 7e-9,
               "total_reward_times_distance": 4e-9, "average_drift_times_distance": 4e-8,
               "end_lat": 4e-10, "end_lon": 2e-10, "end_hdg": 2e-7, "end_tas": 4e-11,
@@ -162,7 +169,11 @@ WEIGHTED = {
     "horizontal_cr": ("obs_drift_times_distance", "obs_track_times_speed") + _SUMS,
     "merge": ("obs_drift_times_distance", "obs_track_times_speed") + _SUMS,
 }
-FLIGHT_WEIGHTED = {"merge": ("intruder_heading_times_distance", "intruder_position_after_route_end")}
+# The route values that the flight replay of merge must give. The names are written here and not read
+# from the replay: a field that the replay leaves out must make a test fail.
+ROUTE_FIELDS = ("swlnav", "actwp_lat", "actwp_lon", "swlastwp", "swvnav", "turndist", "curlegdir")
+FLIGHT_REQUIRED = {"merge": ROUTE_FIELDS + ("intruder_heading_times_distance",
+                                            "intruder_position_after_route_end")}
 
 
 def test_track_times_speed_is_the_difference_times_the_recorded_speed():
@@ -256,7 +267,12 @@ def test_the_records_are_complete():
 @pytest.mark.parametrize("name", ALL_FILES)
 def test_generator_gives_the_scenario_of_bluesky(case, name):
     limit = backend.scenario_limit()                                          # NumPy only: no GPU rule
-    assert {k: v for k, v in case(name).scenario_differences().items() if v > limit} == {}
+    c = case(name)
+    assert {k: v for k, v in c.scenario_differences().items() if v > limit} == {}
+    # The two scenarios have the same type and sizes, so both use the same compiled code.
+    assert type(c.generated) is type(c.scenario) and c.generated is not c.scenario
+    kind = lambda s: [(np.asarray(v).shape, np.asarray(v).dtype) for v in s]
+    assert kind(c.generated) == kind(c.scenario)
 
 
 @pytest.mark.parametrize("name", FAST)
@@ -264,7 +280,7 @@ def test_flight_in_plain_jax_is_inside_its_limits(case, name):
     c = case(name)
     out = c.flight(False, EAGER_UPDATES)
     assert out["updates"] >= min(EAGER_UPDATES, len(c.d["simt"]) - 1)
-    assert set(FLIGHT_WEIGHTED.get(c.env, ())) <= set(out)
+    assert set(FLIGHT_REQUIRED.get(c.env, ())) <= set(out)
     assert over(out, PLAIN_FLIGHT_LIMIT.get(c.env, {})) == {}
 
 
@@ -274,7 +290,7 @@ def test_flight_in_plain_jax_is_inside_its_limits_all_updates(case, name):
     c = case(name)
     out = c.flight(False)
     assert out["updates"] == len(c.d["simt"]) - 1
-    assert set(FLIGHT_WEIGHTED.get(c.env, ())) <= set(out)
+    assert set(FLIGHT_REQUIRED.get(c.env, ())) <= set(out)
     assert over(out, PLAIN_FLIGHT_LIMIT.get(c.env, {})) == {}
 
 
@@ -283,7 +299,7 @@ def test_flight_with_jit_is_inside_the_limits(case, name):
     c = case(name)
     out = c.flight(True)
     assert out["updates"] == len(c.d["simt"]) - 1
-    assert set(FLIGHT_WEIGHTED.get(c.env, ())) <= set(out)
+    assert set(FLIGHT_REQUIRED.get(c.env, ())) <= set(out)
     assert over(out, FLIGHT_LIMIT[c.env]) == {}
 
 

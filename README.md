@@ -37,8 +37,8 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   horizontal_cr and merge. See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
   altitude changes, wind.
-- **Tests:** 452 pass on a laptop CPU (`uv run pytest`, 2026-12-27, 564.84 s, log in
-  `results/tests_laptop_cpu_2026-12-27_p4.txt`). On DAIC with the tests of commit c9bc1d4
+- **Tests:** 464 pass on a laptop CPU (2026-12-28, run in four parallel parts, log in
+  `results/tests_laptop_cpu_2026-12-28_p4_o15.txt`). On DAIC with the tests of commit c9bc1d4
   (before the drift check and the AVX-512 rule of 2026-12-27):
   CPU of the login node 364 passed, 4 skipped, 0 failed; Tesla V100 (job 328937, node cor1)
   359 passed, 5 failed, 4 skipped. With earlier versions of the tests: NVIDIA A40 (job 328506)
@@ -48,10 +48,13 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   the last place), on its CPU too. Cause: NumPy uses AVX-512 on that CPU, and its `np.arcsin`
   gives 1 ulp more for one argument than on the laptop, where the records were made. BlueSky
   on that node gives the bits of the port on that node. Since 2026-12-27 the scenario test has
-  a limit of 8e-14 where NumPy uses AVX-512 (`tests/backend.py`), and is exact elsewhere; this
-  rule has not run on that node yet. The Stable-Baselines3 tests did not
+  a limit of 8e-14 where NumPy uses AVX-512 (`tests/backend.py`), and is exact elsewhere. With
+  merge and this rule (commit 2073c27, job 333704, node gpu55, also a CPU with AVX-512):
+  NVIDIA RTX PRO 6000 442 passed, 4 skipped, 0 failed. The test suite has not run on a CPU with
+  AVX-512 since then (O15 in `docs/DECISIONS.md`). The Stable-Baselines3 tests did not
   run on DAIC (the package is not in that environment).
-  65 tests marked slow are not in the default run (`uv run pytest -m "slow or not slow"`).
+  65 tests marked slow are not in the default run (`uv run pytest -m "slow or not slow"`); they
+  passed on the laptop in the same run.
   The all-update plain-JAX replays are covered by `scripts/measure_gym_tasks.py`; the default run
   includes the fast replay and decision tests. BlueSky is not necessary.
 
@@ -163,9 +166,9 @@ Checked against 46 recorded BlueSky episodes (`tests/golden/gym_*.npz`: 36 P3 + 
 and the old-36 comparison in `results/p4_measurement_compare.json`):
 
 - Scenario: `task.generate(seed)` gives the scenario of the reference environment after
-  `np.random.seed(seed)`, same bits, 36 of 36 old and 10 of 10 merge (on a CPU without AVX-512, see
+  `np.random.seed(seed)` (merge: after `random.seed(seed)` and `np.random.seed(seed)`), same bits, 36 of 36 old and 10 of 10 merge (on a CPU without AVX-512, see
   "Tests" above). BlueSky takes one random number of the global NumPy generator at each aircraft
-  creation; the generators take it too.
+  creation; the generators take it too. The checks below start from the recorded scenario.
 - Flight in plain JAX (no `jit`): position, heading, speeds, targets and performance values of
   each update have the same bits as BlueSky in all updates of the old 36 episodes. This is not true
   for each episode: the sine and the cosine of JAX on a CPU differ from those of NumPy by 1 ulp
@@ -173,8 +176,8 @@ and the old-36 comparison in `results/p4_measurement_compare.json`):
   position update rounds most of these differences away. An independent check on DAIC found it in
   2 of 248 new episodes (horizontal_cr seed 33): the longitude of one aircraft differs by 1 ulp
   (8.9e-16 deg) from update 265 on.
-- With `jit`: all end flags and all integer values are equal. Largest float differences:
-  position 7.8e-14 deg, heading 3.6e-12 deg, TAS 6.2e-12 m/s, distance flown 7.9e-10 m,
+- With `jit`: all end flags and all integer values are equal. Largest float differences of the
+  old 36 episodes (merge: see below): position 7.8e-14 deg, heading 3.6e-12 deg, TAS 6.2e-12 m/s, distance flown 7.9e-10 m,
   observation 1.1e-11, reward 3.4e-14. The observation value is the track of an intruder with a
   relative speed of 0.27 m/s. The track is the angle of the relative velocity, so its round-off
   grows as 1 / relative speed; the reference formula has the same property. The tests check
@@ -185,12 +188,16 @@ and the old-36 comparison in `results/p4_measurement_compare.json`):
   values, and of the reward values that take the drift, times the distance to the waypoint
   (largest 1.1e-8 m for the observation). The decisions, the rules for the limits and the
   results of the independent checks are in `docs/DECISIONS.md`.
-- The observation in plain JAX is not bit-identical (largest difference 3.5e-15): BlueSky
-  computes its bearings with a compiled function. The reward in plain JAX has the same bits in
-  the four single-agent tasks; in the multi-agent sector_cr it differs by 4.4e-16 at most.
+- The observation in plain JAX is not bit-identical (largest difference 3.5e-15, in merge 4.4e-14
+  for the track of an intruder): BlueSky computes its bearings with a compiled function. The
+  reward in plain JAX has the same bits in the five single-agent tasks; in the multi-agent sector_cr it differs by 4.4e-16 at most.
 
 Merge has its own rules and known differences:
 
+- With `jit`, largest differences of the 10 merge episodes: position 3.6e-11 deg, heading 1.9e-8 deg,
+  TAS 3.7e-13 m/s, distance flown 1.2e-10 m, observation 5.7e-13, reward 2.2e-16. The heading value
+  comes from one intruder near its waypoint: the round-off of the bearing grows as 1 / distance. The
+  heading error times the distance to the waypoint is at most 1.5e-7 m.
 - The fix, runway and intrusion tests use strict NM thresholds: 10, 20 and 4 NM. They do not use
   the km value of `obs.drift`.
 - Intruders use wrapped FIX/RWY route waypoints; the ownship observation uses the raw values. LNAV
@@ -203,9 +210,12 @@ Merge has its own rules and known differences:
   a frozen waypoint distance and the distance flown after route end.
 - `faf_reached` is float64 in the declared port space. BlueSky gives int64; the record metadata
   keeps that dtype difference.
-- Two resets with no update are excluded (C1). The cases are `main.py` with `TRAIN = False`, and
-  an SB3 evaluation after an automatic reset. BlueSky can retain a queued third waypoint there;
-  the port starts a fresh two-waypoint route.
+- Two resets with no update between them are excluded (C1), wherever they occur. BlueSky keeps the
+  queued route commands of the first reset, so an intruder can have a third waypoint in the
+  second episode; the port starts a fresh two-waypoint route. Examples: the first episode of
+  `main.py` with `TRAIN = False`; the first training episode of `main.py` with `TRAIN = True`
+  (`env.reset()` comes before `model.learn()`, which resets again); an SB3 evaluation after an
+  automatic reset.
 - The first zero-40 scratch check covered 300 updates and reported six plain-JAX failures. The
   extended check covers all recorded updates and reports nine zero-seed plain-flight failures over
   500 updates (seeds 12, 16, 18, 20, 23, 26, 30, 34 and 35), including `lat`, `lon` and `turndist`.
@@ -214,6 +224,13 @@ Merge has its own rules and known differences:
   applied (D28) and approved (D29); all 90 raw episodes pass against them
   (`results/p4_extended40_approved.json`). The first check is retained in
   `results/p4_zero40_limits.json`.
+
+Known difference for very small headings, in each environment that sends the heading command: BlueSky
+receives the target heading as text. Python writes a value other than 0 between -1e-4 and 1e-4 deg
+with an exponent (`5e-05`), and BlueSky does not accept this text: it rejects the command and keeps the
+old target heading. The port turns to the new target. Measured in `MergeEnv-v0` (for a target of 5e-05 deg
+BlueSky keeps the old target; for 0.0002 deg both agree). It is very rare: about 6 in 10 million
+decisions, if the headings are uniform (an estimate). The port does not copy it (D38 in `docs/DECISIONS.md`).
 
 The tasks copy the reference, also where it is unusual (text at the top of each module):
 plan_waypoint and horizontal_cr fly at 0 m, where BlueSky limits the speed to 89 m/s;

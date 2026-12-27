@@ -243,6 +243,128 @@ def test_route_weighted_check_masks_only_undefined_weights():
     assert measure(np.array([np.nan, 1.0]), np.array([1.0, 2.0])) == float("inf")
 
 
+# --------------------------------------------------------------------------
+# The helper of the replay (``gym_replay.MergeRouteChecks``) with known errors
+# --------------------------------------------------------------------------
+EARTH = 6371000.0             # m, written here again: the test does not take it from the helper
+ROUTE_END = 4                 # first update with LNAV off
+
+
+def _route_record():
+    """Two aircraft, 8 updates at 60 deg N. The intruder flies 1000 m per update to the east.
+
+    Its waypoint is 370 km ahead at row 0. The distance of update u is that from row u - 1. The
+    route ends at update 4, so the frozen distance is that of update 3 (from row 2): 368 km.
+    """
+    rows = 8
+    metres_east = np.array([1000.0 * u for u in range(rows)])
+    degrees = np.degrees(metres_east / (EARTH * np.cos(np.radians(60.0))))
+    d = {"lat": np.full((rows, 2), 60.0), "lon": np.stack([degrees, degrees], axis=1),
+         "hdg": np.full((rows, 2), 90.0), "actwp_lat": np.full((rows, 2), 60.0),
+         "distflown": np.stack([metres_east, metres_east], axis=1),
+         "swlnav": np.ones((rows, 2))}
+    d["actwp_lon"] = np.full((rows, 2), np.degrees(370e3 / (EARTH * np.cos(np.radians(60.0)))))
+    d["swlnav"][ROUTE_END:, 1] = 0.0
+    d["swlnav"][:, 0] = 0.0                                  # the ownship has no route
+    return d
+
+
+def _route_checks(north=None, east=None, hdg=None, aircraft=1):
+    """Give the two checks for known errors per update: north, east [m] and heading [deg]."""
+    import types
+
+    import gym_replay
+    d = _route_record()
+    lat, lon, heading = d["lat"].copy(), d["lon"].copy(), d["hdg"].copy()
+    if north is not None:
+        lat[:, aircraft] += np.degrees(np.asarray(north) / EARTH)
+    if east is not None:
+        lon[:, aircraft] += np.degrees(np.asarray(east) / (EARTH * np.cos(np.radians(60.0))))
+    if hdg is not None:
+        heading[:, aircraft] += hdg
+    ac = lambda u: types.SimpleNamespace(lat=lat[u], lon=lon[u], hdg=heading[u])
+    checks, out = gym_replay.MergeRouteChecks(d, 2), {}
+    checks.capture(0, ac(0))
+    for u in range(1, len(lat)):
+        checks.update(out, u, ac(u))
+    return out["intruder_heading_times_distance"], out["intruder_position_after_route_end"]
+
+
+def _at(update, value, rows=8):
+    return np.where(np.arange(rows) == update, value, 0.0)
+
+
+def test_route_checks_give_zero_without_an_error():
+    assert _route_checks() == (0.0, 0.0)
+
+
+@pytest.mark.parametrize("update, distance", [(1, 370e3), (3, 368e3), (4, 368e3), (7, 368e3)])
+def test_route_heading_check_is_the_error_times_the_frozen_distance(update, distance):
+    """1e-6 deg at 370 km is 6.46e-3 m. After the route end the distance of the last LNAV-on update stays."""
+    heading, position = _route_checks(hdg=_at(update, 1e-6))
+    assert heading == pytest.approx(np.radians(1e-6) * distance, rel=1e-6)
+    assert position == 0.0
+
+
+def test_route_heading_check_takes_the_short_way_round():
+    heading, _ = _route_checks(hdg=_at(2, 360.0 - 1e-6))
+    assert heading == pytest.approx(np.radians(1e-6) * 369e3, rel=1e-6)
+
+
+@pytest.mark.parametrize("axis", ["north", "east"])
+def test_route_position_check_gives_the_heading_error_at_the_route_end(axis):
+    """An error of angle * distance flown since the route end gives angle * frozen distance.
+
+    A larger constant error starts before the route end. The check must remove it: it comes from
+    the flight with LNAV on, which the ordinary limits cover.
+    """
+    angle, since = 1e-6, np.maximum(1000.0 * (np.arange(8) - (ROUTE_END - 1)), 0.0)
+    heading, position = _route_checks(**{axis: 5.0 + angle * since})
+    assert position == pytest.approx(angle * 368e3, rel=1e-6)
+    assert heading == 0.0
+
+
+def test_route_position_check_removes_the_error_of_the_last_lnav_update():
+    """The error of update 3 (last with LNAV on) is the base, not that of update 2 or 4."""
+    error = np.array([0.0, 0.0, 0.0, 2.0, 2.5, 2.5, 2.5, 2.5])
+    _, position = _route_checks(north=error)
+    assert position == pytest.approx(0.5 * 368e3 / 1000.0, rel=1e-6)     # largest at 1000 m
+    assert _route_checks(north=np.full(8, 5.0))[1] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_route_checks_do_not_use_the_ownship():
+    assert _route_checks(north=np.arange(8.0), hdg=_at(5, 1.0), aircraft=0) == (0.0, 0.0)
+
+
+def test_replay_sees_a_wrong_value_of_each_route_field():
+    """A record with one changed value per route field gives that difference for each field."""
+    import gym_cases
+    fields = ("swlnav", "actwp_lat", "actwp_lon", "swlastwp", "swvnav", "turndist", "curlegdir")
+    c = gym_cases.Case("merge_seed0_runway")
+    good = c.flight(True, 1)
+    c.d = dict(c.d, **{field: c.d[field].astype(float) for field in fields})
+    for field in fields:
+        c.d[field][3, 2] += 0.5                              # update 3, intruder 2
+    bad = c.flight(True, 1)
+    for field in fields:
+        assert good[field] < 1e-9 and bad[field] == pytest.approx(0.5, abs=1e-9), field
+
+
+def test_merge_drift_weight_is_in_metres():
+    """The weight of the drift checks is the distance to the target of the ownship, in m."""
+    import gym_cases
+    import gym_replay
+    c = gym_cases.Case("merge_seed0_runway")
+    d = c.d
+    rows = np.r_[0, np.asarray(d["decision_end_update"], dtype=int)]
+    before = np.flatnonzero(d["info_faf_reach"] == 0)        # the target is the fix
+    want = gym_replay.distance_m(d["lat"][rows[before], 0], d["lon"][rows[before], 0],
+                                 d["env_wpt_lat"], d["env_wpt_lon"])
+    got = np.asarray(c.drift().distance)[before].reshape(-1)
+    assert len(before) > 5 and want.max() > 5e4              # more than 50 km: not a value in km
+    assert np.allclose(got, want.reshape(-1), rtol=5e-3, atol=0)
+
+
 def test_merge_records_have_vnav_off_and_reference_faf_dtype():
     import gym_cases
     import gym_replay

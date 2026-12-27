@@ -1,0 +1,8 @@
+{
+ "before": "gym_tasks_laptop_cpu_2026-12-27_p4.json (flight from the generated scenario)",
+ "after": "gym_tasks_laptop_cpu_2026-12-27_p4_recorded_scenario.json (flight from the recorded scenario)",
+ "episodes": 46,
+ "values_compared": 5752,
+ "different": [],
+ "in_one_file_only": []
+}

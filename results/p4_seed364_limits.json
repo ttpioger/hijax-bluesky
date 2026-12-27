@@ -1,0 +1,61 @@
+{
+ "decision": "D37 (user, 2026-12-27)",
+ "source": "merge, seed 364, policy random; BlueSky episode of the P4 final judge, recorded again on the laptop by Claude with the same values",
+ "machine": "laptop CPU, jit, float64",
+ "rule": "R2: 10 times the measured value, rounded up to one digit",
+ "limits": {
+  "obs_x_r": {
+   "measured": 1.1632361740510078e-13,
+   "old": 9e-14,
+   "new": 2e-12
+  },
+  "obs_y_r": {
+   "measured": 1.7263968032921184e-13,
+   "old": 4e-13,
+   "new": 2e-12
+  },
+  "obs_vx_r": {
+   "measured": 2.5672908243734582e-11,
+   "old": 5e-11,
+   "new": 3e-10
+  },
+  "obs_vy_r": {
+   "measured": 3.8234082566646066e-11,
+   "old": 6e-11,
+   "new": 4e-10
+  },
+  "obs_intruder_distance": {
+   "measured": 4.4836356849486947e-13,
+   "old": 7e-13,
+   "new": 5e-12
+  }
+ },
+ "check": {
+  "episodes": 320,
+  "seeds": "300-339 with five policies, 340-459 random (recorded by the P4 final judge, not in git)",
+  "over_a_limit": 0,
+  "wrong_end_flags": 0,
+  "largest_value_per_decision_key": {
+   "obs_airspeed": 5.314859663485549e-12,
+   "obs_waypoint_distance": 8.548717289613705e-15,
+   "obs_x_r": 1.1632361740510078e-13,
+   "obs_y_r": 1.7263968032921184e-13,
+   "obs_vx_r": 2.5672908243734582e-11,
+   "obs_vy_r": 3.8234082566646066e-11,
+   "obs_intruder_distance": 4.4836356849486947e-13,
+   "obs_track_times_speed": 6.147926140440808e-10,
+   "obs_drift_times_distance": 4.148953482243334e-09,
+   "reward_times_distance": 4.210454503074763e-10,
+   "total_reward_times_distance": 8.730914160805604e-11,
+   "average_drift_times_distance": 8.754825189198962e-10,
+   "end_lat": 2.9842794901924208e-12,
+   "end_lon": 2.540190280342358e-13,
+   "end_hdg": 2.362469331274042e-09,
+   "end_tas": 5.314859663485549e-12,
+   "end_cas": 3.410605131648481e-12,
+   "end_selspd": 3.126388037344441e-12,
+   "end_ap_trk": 2.362469331274042e-09,
+   "end_distflown": 4.48198989033699e-09
+  }
+ }
+}
