@@ -77,7 +77,9 @@ def test_atmosphere(prim, run):
 @pytest.mark.parametrize("name", ["vtas2cas", "vcas2tas", "vtas2mach", "vcasormach2tas"])
 def test_speed_conversions(prim, run, name):
     h = float(prim["aero_h"])
-    got = run(getattr(aero, name))(prim["aero_spd"], h)
+    # A JAX array, as in the simulator. With a NumPy array, NumPy computes the power in ``vcas2tas``,
+    # and its AVX-512 version differs from the records (4.3e-12 m/s, job 334300).
+    got = run(getattr(aero, name))(jnp.asarray(prim["aero_spd"]), h)
     run.check(got, prim[f"aero_{name}"], name, 0.0 if name == "vtas2mach" else JIT_LIMIT["speed"])
 
 

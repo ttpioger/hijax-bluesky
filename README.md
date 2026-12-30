@@ -50,8 +50,9 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   on that node gives the bits of the port on that node. Since 2026-12-27 the scenario test has
   a limit of 8e-14 where NumPy uses AVX-512 (`tests/backend.py`), and is exact elsewhere. With
   merge and this rule (commit 2073c27, job 333704, node gpu55, also a CPU with AVX-512):
-  NVIDIA RTX PRO 6000 442 passed, 4 skipped, 0 failed. The test suite has not run on a CPU with
-  AVX-512 since then (O15 in `docs/DECISIONS.md`). The Stable-Baselines3 tests did not
+  NVIDIA RTX PRO 6000 442 passed, 4 skipped, 0 failed. On the CPU of
+  that node (commit c8f2bf6, job 334300): 452 passed, 2 failed, 4 skipped. The 2 failures are
+  speed conversion tests with NumPy input, 4.3e-12 m/s (O15 in `docs/DECISIONS.md`). The Stable-Baselines3 tests did not
   run on DAIC (the package is not in that environment).
   65 tests marked slow are not in the default run (`uv run pytest -m "slow or not slow"`); they
   passed on the laptop in the same run.
