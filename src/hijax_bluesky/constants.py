@@ -13,6 +13,7 @@ KTS = 0.514444        # m/s of 1 knot (BlueSky value)
 NM = 1852.0           # m of 1 nautical mile
 NM2KM = 1.852
 FT = 0.3048           # m of 1 foot
+FPM = FT / 60.0       # m/s of 1 foot per minute
 MPS2KT = 1.94384      # the factor of the competition action code (core/actions.py)
 
 # atmosphere
@@ -62,6 +63,22 @@ AXMAX_GROUND = 2.0                    # m/s2, maximum acceleration on the ground
 BANK_DEFAULT_DEG = 25.0    # bank angle of a turn
 TAS_EPS = 0.01             # m/s, lower limit of the speed in the turn rate
 AXMAX_MIN = 0.5            # m/s2, lower limit of the maximum acceleration
+
+# vertical motion of the A320 (golden file ``primitives2.npz``, keys ``perf_*``)
+A320_VMINAP_CAS = 67.0                # m/s CAS, approach
+A320_VMAXAP_CAS = 77.0
+A320_CD0_LD = 0.023749550672667687    # drag polar, landing configuration
+A320_K_LD = 0.0344613704952352
+A320_VMINTO = 74.5                    # m/s, TAS below which an aircraft on the ground does not climb
+A320_VSMAX = 16.04                    # m/s, maximum climb rate
+A320_HMAX = 11060.0                   # m, ceiling
+
+# vertical motion of all types (``autopilot.py``, ``traffic.py``)
+VS_DEFAULT = 1500.0 * FPM  # m/s, vertical speed of the autopilot when no speed is selected
+SELVS_MIN = 0.1            # m/s, a smaller selected vertical speed counts as "not selected"
+VS_CHANGE = 300.0 * FPM    # threshold [m/s] and size [m/s2] of a change of the vertical speed
+CAPTURE_FACTOR = 1.05      # margin of the altitude capture
+SELALT_HORIZON = 3600.0    # s, target altitude of a vertical speed action (``core/actions.py``)
 
 # competition action code (``core/actions.py`` of the reference repo)
 D_HEADING = 45.0           # deg, heading change for action 1

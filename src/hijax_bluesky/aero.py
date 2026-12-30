@@ -5,8 +5,20 @@ Speeds are in m/s, altitudes in m. All functions are pure and work with
 """
 
 import jax.numpy as jnp
+from jax import lax
 
 from .constants import CASMACH_THRESHOLD, GAMMA, P0, R_AIR, RHO0, T_STRAT
+
+
+def divide(x, c):
+    """Give ``x / c`` for a constant ``c``, with a real division in ``jit`` too.
+
+    XLA changes a division by a constant into a multiplication with ``1 / c``, and the last bit can
+    change. Then 3048 m is not 10,000 ft. The barrier hides the constant. Use this function where a
+    comparison or a rounding follows the division.
+    """
+    x = jnp.asarray(x)
+    return x / lax.optimization_barrier(jnp.asarray(c, x.dtype))
 
 
 def vtemp(h):

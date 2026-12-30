@@ -2,8 +2,9 @@
 
 ``scripts/fingerprint.py`` checks the flight of the competition environment, and
 ``scripts/wrapper_fingerprint.py`` its wrappers. This script checks the task interface
-(``hijax_bluesky.tasks``) for the seven task configurations that existed before the merge task,
-and the generic wrappers on the BlueSky Gym tasks. Seeds and actions are fixed. Float64.
+(``hijax_bluesky.tasks``) for the eight task configurations that existed before the vertical motion
+(plan step P5; merge was added on 2026-12-30), and the generic wrappers on the BlueSky Gym tasks.
+Seeds and actions are fixed. Float64.
 
     uv run python scripts/task_fingerprint.py --record new.npz
     # the same script on the files of an older commit:
@@ -39,7 +40,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 TASKS = ("competition_sa", "competition_ma", "plan_waypoint", "static_obstacle", "sector_cr",
-         "sector_cr_ma", "horizontal_cr")
+         "sector_cr_ma", "horizontal_cr", "merge")
 GYM_TASKS = TASKS[2:]
 JIT_DECISIONS = 40
 PLAIN_DECISIONS = 3
@@ -100,12 +101,14 @@ def make_tasks():
     from hijax_bluesky.scenario_gen import agent_callsigns
     from hijax_bluesky.tasks.competition import make_task
     from hijax_bluesky.tasks.horizontal_cr import HorizontalCRTask
+    from hijax_bluesky.tasks.merge import MergeTask
     from hijax_bluesky.tasks.plan_waypoint import PlanWaypointTask
     from hijax_bluesky.tasks.sector_cr import SectorCRTask, SectorCRZooTask
     from hijax_bluesky.tasks.static_obstacle import StaticObstacleTask
     return dict(zip(TASKS, (
         make_task("sa", 11), make_task("ma", 10, agents=agent_callsigns(10)), PlanWaypointTask(),
-        StaticObstacleTask(), SectorCRTask(), SectorCRZooTask(), HorizontalCRTask())))
+        StaticObstacleTask(), SectorCRTask(), SectorCRZooTask(), HorizontalCRTask(),
+        MergeTask()), strict=True))
 
 
 class Store:

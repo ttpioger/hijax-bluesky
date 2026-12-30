@@ -668,9 +668,9 @@ gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 
 
 ## Golden data
 
-`scripts/record_golden.py` and `scripts/record_golden_gym.py` record the data in `tests/golden/`
-from BlueSky. They need the reference repo and its environment. The ten merge files are 4,404,740
-bytes (4.40474 MB); the golden directory has 91 files and 36,020,521 bytes. See the text at the top
+`scripts/record_golden.py`, `scripts/record_golden_gym.py` and `scripts/record_vertical.py` record the
+data in `tests/golden/` from BlueSky. They need the reference repo and its environment. The ten merge files are 4,404,740
+bytes (4.40474 MB); the golden directory has 92 `.npz` files and 36,602,286 bytes. See the text at the top
 of each script.
 
 ## License

@@ -1,0 +1,658 @@
+[
+ {
+  "name": "none",
+  "result": "SURVIVED",
+  "failed": [],
+  "note": "control: a copy with no change"
+ },
+ {
+  "name": "r1 75 ft exclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r1 low limit 1000 exclusive",
+  "result": "SURVIVED",
+  "failed": [],
+  "note": "equivalent: at exactly 1,000 ft the later rules CL and DE replace IC and AP, so no output changes"
+ },
+ {
+  "name": "r1 middle limit 1000 exclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]"
+  ]
+ },
+ {
+  "name": "r1 10000 ft exclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r1 climb limit exclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]"
+  ]
+ },
+ {
+  "name": "r1 descent limit exclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]"
+  ]
+ },
+ {
+  "name": "r1 cruise replaces nothing at 150",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]"
+  ]
+ },
+ {
+  "name": "r2 IC with its own limits",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r2 AP en-route limit",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r2 GD lowest speed",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]",
+   "test_level_flight_is_that_of_substep[ground-plain]",
+   "test_level_flight_is_that_of_substep[ground-jit]"
+  ]
+ },
+ {
+  "name": "r3 IC with gear",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r3 AP clean",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r3 k of AP",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r4 thrust climb rate 0",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r4 thrust climb rate signed",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r4 35000 ft inclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]"
+  ]
+ },
+ {
+  "name": "r4 10000 ft inclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt5-plain]"
+  ]
+ },
+ {
+  "name": "r4 no segment 3",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r4 no 10 m/s in flight",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]"
+  ]
+ },
+ {
+  "name": "r4 axmax ground",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]",
+   "test_level_flight_is_that_of_substep[ground-plain]",
+   "test_level_flight_is_that_of_substep[ground-jit]"
+  ]
+ },
+ {
+  "name": "r4 axmax no lower limit",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]",
+   "test_level_flight_is_that_of_substep[350 m-plain]",
+   "test_level_flight_is_that_of_substep[350 m-jit]",
+   "test_level_flight_is_that_of_substep[10,000 m-plain]",
+   "test_level_flight_is_that_of_substep[10,000 m-jit]"
+  ]
+ },
+ {
+  "name": "r5 0.1 inclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r5 no ceiling",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r5 selalt capped in the state",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r6 ap_tas at the target",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r6 limits at the present altitude",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r6 CAS at the target",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r7 plain vsmax",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r7 vsmax inclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r7 no vminto",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r7 vminto inclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r7 vminto in all phases",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r7 new ax",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r8 no second abs",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r9 factor 1",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r9 inclusive capture",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]",
+   "test_level_flight_is_that_of_substep[ground-plain]",
+   "test_level_flight_is_that_of_substep[ground-jit]"
+  ]
+ },
+ {
+  "name": "r9 only the limited speed",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r9 only the speed before",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r9 autopilot speed",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r9 no dt",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r9 zero is +0.0",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r10 inclusive",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r10 threshold with dt",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r10 change without dt",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r11 no rounding",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]"
+  ]
+ },
+ {
+  "name": "r11 jnp.round",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-plain]",
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-plain]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]",
+   "test_divide_and_round[plain]",
+   "test_divide_and_round[jit]"
+  ]
+ },
+ {
+  "name": "r12 0.1 exclusive",
+  "result": "caught",
+  "failed": [
+   "test_vertical_speed_command[plain]",
+   "test_vertical_speed_command[jit]"
+  ]
+ },
+ {
+  "name": "r12 no floor",
+  "result": "caught",
+  "failed": [
+   "test_vertical_speed_command[plain]",
+   "test_vertical_speed_command[jit]"
+  ]
+ },
+ {
+  "name": "r12 clipped action",
+  "result": "caught",
+  "failed": [
+   "test_vertical_speed_command[plain]",
+   "test_vertical_speed_command[jit]"
+  ]
+ },
+ {
+  "name": "barrier off",
+  "result": "caught",
+  "failed": [
+   "test_one_update_against_bluesky[dt1-jit]",
+   "test_one_update_against_bluesky[dt1-vmap]",
+   "test_one_update_against_bluesky[dt1-scan]",
+   "test_one_update_against_bluesky[dt5-jit]",
+   "test_one_update_against_bluesky[dt5-vmap]",
+   "test_one_update_against_bluesky[dt5-scan]",
+   "test_divide_and_round[jit]"
+  ]
+ },
+ {
+  "name": "weak float64",
+  "result": "caught",
+  "failed": [
+   "test_float32_stays_float32"
+  ]
+ }
+]
