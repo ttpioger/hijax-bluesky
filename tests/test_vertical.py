@@ -32,7 +32,7 @@ MODES = ("plain", "jit", "vmap", "scan")
 # 1e3 to 1e9 in the cases (the drag at 0.5 m/s is very large), and the thrust goes through 0.
 FLOOR = {"p": 0.0, "rho": 0.0, "drag": 0.0, "max_thrust": 0.0, "thrust": 1e4, "fuelflow": 0.1}
 
-# PROPOSED limits (2026-12-30), not approved by the user yet. Rule R2: 10 times the largest value
+# Limits approved by the user on 2026-12-30 (D43). Rule R2: 10 times the largest value
 # measured with ``jit``, ``vmap`` and ``scan``, rounded up to one digit (jax 0.12.1, laptop CPU).
 # Measured on the record and on 70,000 more random cases of the same recorder, because the record
 # alone has few turns and few speed changes (``results/p5a_vertical_measure.txt``).
@@ -43,7 +43,7 @@ LIMIT = {
     "max_thrust": 4e-13, "thrust": 2e-13, "fuelflow": 2e-13, "axmax": 3e-13, "ap_tas": 4e-11,
     "tgt_tas": 4e-11, "tgt_vs": 2e-11, "command": 2e-10}
 
-# PROPOSED exception of plain JAX, only above 35,000 ft: ``jnp.log`` differs from ``np.log`` by 1 ulp
+# Exception of plain JAX, approved by the user on 2026-12-30 (D42), only above 35,000 ft: ``jnp.log`` differs from ``np.log`` by 1 ulp
 # for some arguments (thrust segment 3). Measured: 1 case of the record, 2.6e-16 relative. In the
 # 70,000 other cases ``jnp.exp`` above 11,000 m also moves the last bit of the atmosphere.
 PLAIN_HIGH = {"max_thrust": 3e-15}
@@ -169,7 +169,7 @@ def test_divide_and_round(mode):
 # level flight: the function for vertical motion against ``substep``
 # --------------------------------------------------------------------------
 LEVEL = {"ground": (0.0, dict(ground=True)), "350 m": (350.0, {}), "10,000 m": (10000.0, dict(phase=perf.CR))}
-# PROPOSED. Measured 2026-12-30: plain JAX 0 (same bits), ``jit`` 8.4e-14 (CAS on the ground).
+# Approved by the user on 2026-12-30 (D43). Measured: plain JAX 0 (same bits), ``jit`` 8.4e-14 (CAS on the ground).
 LEVEL_LIMIT = {"plain": 0.0, "jit": 9e-13}
 
 

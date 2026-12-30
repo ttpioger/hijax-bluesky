@@ -1,0 +1,78 @@
+collected 587, different 587, in the parts 587, 500 s
+part 0: 84 passed in 118.13s (0:01:58) exit 0 
+part 1: 84 passed in 122.33s (0:02:02) exit 0 
+part 2: 131 passed in 169.72s (0:02:49) exit 0 
+part 3: 186 passed in 233.13s (0:03:53) exit 0 
+part 4: 20 passed, 2 warnings in 170.80s (0:02:50) exit 0 
+part 5: 82 passed, 2 warnings in 139.03s (0:02:19) exit 0 
+== flight
+counters and end flags equal: 21 of 21
+state bits equal at each decision: 21 of 21
+strict: each value of each episode is equal
+== wrap
+source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+A: source /home/symphony/PycharmProjects/hijax-bluesky/scratch/p5/base_src/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+B: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+total: 23060 arrays in both files, 0 not the same bits, largest absolute difference 0.000e+00
+strict: all arrays are equal
+== task
+source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; numpy 2.5.5; backend cpu
+A: source /home/symphony/PycharmProjects/hijax-bluesky/scratch/p5/base_src/src/hijax_bluesky/__init__.py; jax 0.12.1; numpy 2.5.5; backend cpu
+B: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; numpy 2.5.5; backend cpu
+total: 44700 and 44700 arrays, 0 differences
+src unchanged during the checks: dcab6f6995646400
+768 s
+
+slow tests of tests/test_vertical_tasks.py (3 parts, run before, same src):
+12 passed, 113 deselected in 215.39s (0:03:35)
+6 passed, 119 deselected in 221.82s (0:03:41)
+6 passed, 119 deselected in 205.49s (0:03:25)
+
+recorded 44700 arrays in 176 s -> scratch/p5/fp/task_p5b.npz
+competition_ma/jit                         5568 arrays, 0 different
+competition_ma/plain                        536 arrays, 0 different
+competition_ma/program                       21 arrays, 0 different
+competition_ma/scenario_generator            20 arrays, 0 different
+competition_ma/scenario_seed                 20 arrays, 0 different
+competition_sa/jit                         5568 arrays, 0 different
+competition_sa/plain                        536 arrays, 0 different
+competition_sa/program                       21 arrays, 0 different
+competition_sa/scenario_generator            20 arrays, 0 different
+competition_sa/scenario_seed                 20 arrays, 0 different
+horizontal_cr/jit                          3190 arrays, 0 different
+horizontal_cr/plain                         304 arrays, 0 different
+horizontal_cr/program                        21 arrays, 0 different
+horizontal_cr/scenario_generator              6 arrays, 0 different
+horizontal_cr/scenario_seed                   6 arrays, 0 different
+horizontal_cr/wrappers                     1929 arrays, 0 different
+merge/jit                                  4092 arrays, 0 different
+merge/plain                                 392 arrays, 0 different
+merge/program                                21 arrays, 0 different
+merge/scenario_generator                     12 arrays, 0 different
+merge/scenario_seed                          12 arrays, 0 different
+merge/wrappers                             2293 arrays, 0 different
+plan_waypoint/jit                          2370 arrays, 0 different
+plan_waypoint/plain                         224 arrays, 0 different
+plan_waypoint/program                        21 arrays, 0 different
+plan_waypoint/scenario_generator              2 arrays, 0 different
+plan_waypoint/scenario_seed                   2 arrays, 0 different
+plan_waypoint/wrappers                     1300 arrays, 0 different
+sector_cr/jit                              3190 arrays, 0 different
+sector_cr/plain                             304 arrays, 0 different
+sector_cr/program                            21 arrays, 0 different
+sector_cr/scenario_generator                  8 arrays, 0 different
+sector_cr/scenario_seed                       8 arrays, 0 different
+sector_cr/wrappers                         1929 arrays, 0 different
+sector_cr_ma/jit                           2534 arrays, 0 different
+sector_cr_ma/plain                          240 arrays, 0 different
+sector_cr_ma/program                         21 arrays, 0 different
+sector_cr_ma/scenario_generator               8 arrays, 0 different
+sector_cr_ma/scenario_seed                    8 arrays, 0 different
+sector_cr_ma/wrappers                      2697 arrays, 0 different
+static_obstacle/jit                        3026 arrays, 0 different
+static_obstacle/plain                       288 arrays, 0 different
+static_obstacle/program                      21 arrays, 0 different
+static_obstacle/scenario_generator            7 arrays, 0 different
+static_obstacle/scenario_seed                 7 arrays, 0 different
+static_obstacle/wrappers                   1856 arrays, 0 different
+total: 44700 and 44700 arrays, 0 differences

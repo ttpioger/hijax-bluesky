@@ -1,0 +1,536 @@
+[
+ {
+  "name": "none",
+  "result": "SURVIVED",
+  "first_failed": [
+   "........................................................................ [ 69%]",
+   "...............................                                          [100%]",
+   "103 passed, 24 deselected in 203.48s (0:03:23)"
+  ]
+ },
+ {
+  "name": "rule 1 phase climb limit",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[vertical_cr_seed0_random]"
+  ]
+ },
+ {
+  "name": "rule 1 10000 ft exclusive",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_with_jit_is_inside_the_limits[descent_seed5724_zero]"
+  ]
+ },
+ {
+  "name": "rule 2 AP limit",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "rule 3 AP clean",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "rule 4 climb rate signed",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "rule 5 no ceiling",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[vertical_cr_seed0_random]"
+  ]
+ },
+ {
+  "name": "rule 6 limits at present altitude",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "rule 7 plain vsmax",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_with_jit_is_inside_the_limits[descent_seed0_double]"
+  ]
+ },
+ {
+  "name": "rule 8 no second abs",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_with_jit_is_inside_the_limits[descent_seed0_double]"
+  ]
+ },
+ {
+  "name": "rule 9 factor 1",
+  "result": "caught",
+  "first_failed": [
+   "test_one_update_against_bluesky[dt1-plain]"
+  ]
+ },
+ {
+  "name": "rule 9 zero is +0.0",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_with_jit_is_inside_the_limits[descent_seed0_land]"
+  ]
+ },
+ {
+  "name": "rule 10 no limit of the change",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "rule 11 no rounding",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "rule 12 clipped action",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_with_jit_is_inside_the_limits[descent_seed0_double]"
+  ]
+ },
+ {
+  "name": "rule 12 no floor",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "rule 13 vs 0 at the start",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[vertical_cr_seed0_random]"
+  ]
+ },
+ {
+  "name": "rule 13 selvs 0 at the start",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[vertical_cr_seed0_random]"
+  ]
+ },
+ {
+  "name": "rule 13 sign of vs",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "rule 13 pzh",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "rule 14 end at the reset",
+  "result": "caught",
+  "first_failed": [
+   "test_vertical_cr_starts_past_the_end_rule_and_does_not_end"
+  ]
+ },
+ {
+  "name": "runway inclusive",
+  "result": "caught",
+  "first_failed": [
+   "test_end_rule_and_its_order"
+  ]
+ },
+ {
+  "name": "altitude 0 flies",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "landing before crash",
+  "result": "caught",
+  "first_failed": [
+   "test_end_rule_and_its_order"
+  ]
+ },
+ {
+  "name": "altitude scale",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_zero]"
+  ]
+ },
+ {
+  "name": "runway scale",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_zero]"
+  ]
+ },
+ {
+  "name": "no abs in the reward",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed1_zero]"
+  ]
+ },
+ {
+  "name": "crash penalty",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "intrusion 5 NM inclusive",
+  "result": "caught",
+  "first_failed": [
+   "test_intrusion_rule_is_strict_on_both_limits"
+  ]
+ },
+ {
+  "name": "intrusion 1000 ft inclusive",
+  "result": "caught",
+  "first_failed": [
+   "test_intrusion_rule_is_strict_on_both_limits"
+  ]
+ },
+ {
+  "name": "intrusion only from above",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[vertical_cr_seed5724_zero]"
+  ]
+ },
+ {
+  "name": "intrusion without altitude",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "one penalty for all",
+  "result": "caught",
+  "first_failed": [
+   "test_each_close_intruder_counts_and_costs_50[3--300.0-3]"
+  ]
+ },
+ {
+  "name": "total of the last decision only",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "final altitude of a crash",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "final altitude while flying",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_zero]"
+  ]
+ },
+ {
+  "name": "limit 301",
+  "result": "caught",
+  "first_failed": [
+   "test_step_limit_truncates_and_does_not_terminate[descent]"
+  ]
+ },
+ {
+  "name": "limit terminates",
+  "result": "caught",
+  "first_failed": [
+   "test_step_limit_truncates_and_does_not_terminate[descent]"
+  ]
+ },
+ {
+  "name": "active after the end",
+  "result": "caught",
+  "first_failed": [
+   "test_step_limit_truncates_and_does_not_terminate[descent]"
+  ]
+ },
+ {
+  "name": "29 updates",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_zero]"
+  ]
+ },
+ {
+  "name": "command for all",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[vertical_cr_seed0_random]"
+  ]
+ },
+ {
+  "name": "selalt for all",
+  "result": "caught",
+  "first_failed": [
+   "test_only_the_agent_takes_the_action"
+  ]
+ },
+ {
+  "name": "no draw of a new aircraft",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "no draw of the agent",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "start altitude maximum",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_at_the_edges_of_its_random_ranges"
+  ]
+ },
+ {
+  "name": "speed at 0 m",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "top of descent",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "late dh",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_at_the_edges_of_its_random_ranges"
+  ]
+ },
+ {
+  "name": "early dh",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "CAS at the altitude of the agent",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "start heading",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "start bearing",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "altitude difference sign",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "speed difference sign",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "altitude norm of the intruders",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[vertical_cr_seed0_zero]"
+  ]
+ },
+ {
+  "name": "vz norm",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_random]"
+  ]
+ },
+ {
+  "name": "runway mean",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_zero]"
+  ]
+ },
+ {
+  "name": "runway distance sign",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_zero]"
+  ]
+ },
+ {
+  "name": "info key order",
+  "result": "caught",
+  "first_failed": [
+   "test_gymnasium_wrapper_gives_the_recorded_episode[vertical_cr_seed0_random]"
+  ]
+ },
+ {
+  "name": "helper: no phase",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "helper: no capture flag",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "helper: no alt and vs",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "helper: no start values",
+  "result": "caught",
+  "first_failed": [
+   "test_flight_in_plain_jax[descent_seed0_down]"
+  ]
+ },
+ {
+  "name": "helper: first aircraft only",
+  "result": "caught",
+  "first_failed": [
+   "test_replay_sees_a_wrong_value_of_each_vertical_field"
+  ]
+ },
+ {
+  "name": "helper: signs 0",
+  "result": "caught",
+  "first_failed": [
+   "test_replay_sees_a_wrong_value_of_each_vertical_field"
+  ]
+ },
+ {
+  "name": "helper: row 0 not checked",
+  "result": "caught",
+  "first_failed": [
+   "test_replay_sees_a_wrong_value_of_each_vertical_field"
+  ]
+ },
+ {
+  "name": "helper: decisions without alt",
+  "result": "caught",
+  "first_failed": [
+   "test_decisions_with_jit_are_those_of_bluesky[descent_seed0_zero]"
+  ]
+ },
+ {
+  "name": "helper: scenario of the generator",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[descent_seed0_zero]"
+  ]
+ },
+ {
+  "name": "helper: an episode less",
+  "result": "caught",
+  "first_failed": [
+   "test_the_records_are_complete"
+  ]
+ },
+ {
+  "name": "helper: power not watched",
+  "result": "caught",
+  "first_failed": [
+   "test_avx512_is_read_from_numpy"
+  ]
+ },
+ {
+  "name": "late dh 99",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_at_the_edges_of_its_random_ranges"
+  ]
+ },
+ {
+  "name": "early dh 501",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_at_the_edges_of_its_random_ranges"
+  ]
+ },
+ {
+  "name": "target 501",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_at_the_edges_of_its_random_ranges"
+  ]
+ },
+ {
+  "name": "dpsi 316",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_at_the_edges_of_its_random_ranges"
+  ]
+ },
+ {
+  "name": "cpa 6",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_gives_the_scenario_of_bluesky[vertical_cr_seed1_zero]"
+  ]
+ },
+ {
+  "name": "tlosh 1 s more",
+  "result": "caught",
+  "first_failed": [
+   "test_generator_at_the_edges_of_its_random_ranges"
+  ]
+ }
+]

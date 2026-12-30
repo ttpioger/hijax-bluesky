@@ -16,6 +16,8 @@ Output:
   plan step, and the size decision comes first.
 - ``results/<name>.json``: per file the updates, the aircraft, the bytes per
   array group, and the size with a stronger lossless compression (LZMA).
+- ``tests/golden/resets_vertical_cr.npz`` (only with ``--reset-seeds``): the start state of
+  vertical_cr for seeds where a random draw is at the edge of its range.
 - ``tests/golden/primitives2.npz`` (only with ``--primitives2``): the compiled
   ``geo.qdrdist``, ``geo.kwikdist`` and ``geo.kwikpos`` of BlueSky on point
   pairs, and the A320 values of OpenAP (``perf_*``).
@@ -32,7 +34,13 @@ Episode rules:
   aircraft to the nearest waypoint that it did not reach; the other values are random),
   ``turn`` (single agent: the first action value is 1 and the others are 0, so the aircraft
   flies circles; in sector_cr it stays in the sector until the step limit), and, for merge
-  only, ``runway`` (fix, then runway, full speed) and ``slow`` (full deceleration).
+  only, ``runway`` (fix, then runway, full speed) and ``slow`` (full deceleration). For descent
+  and vertical_cr only: ``down`` and ``up`` (action -1 and +1), ``land`` (target altitude, descent
+  below 1,000 ft, go-around, then a descent to the end; an even seed aims at 0 m before the runway,
+  an odd seed at 40 m at the runway) and ``double`` (each decision +2 or -2, random sign: above the
+  action space, the reference does not clip).
+- The records of descent and vertical_cr hold one more field, ``swaltsel`` (False: the aircraft
+  captures or holds the selected altitude). BlueSky computes it in the update, so row 0 is NaN.
 - ``sector_cr_ma`` is the PettingZoo environment ``bluesky_zoo/sector_cr``. It has no time
   limit, so its episodes stop after ``--zoo-decisions`` decisions (or when all agents are out).
   Its arrays: ``obs[decision + 1, agent, 24]``, ``rewards[decision, agent]``,
@@ -95,6 +103,12 @@ MERGE_FIELDS = {
     "turndist": lambda bs: bs.traf.actwp.turndist,
     "curlegdir": lambda bs: bs.traf.actwp.curlegdir,
 }
+# The capture flag, only for the two tasks with vertical motion. It has no value before the first
+# update (``AFTER_UPDATE``): row 0 is NaN.
+VERTICAL_ENVS = ("descent", "vertical_cr")
+VERTICAL_POLICIES = ("down", "up", "land", "double")
+ALTSEL_FIELDS = {"swaltsel": lambda bs: bs.traf.swaltsel}
+AFTER_UPDATE = tuple(ALTSEL_FIELDS)
 GROUPS = {
     "state": {"alive", *STATE_FIELDS},
     "perf": set(PERF_FIELDS),
@@ -124,7 +138,9 @@ class UpdateRecorder:
     def begin(self, ids, fields=None):
         self.ids = list(ids)
         self.fields = FIELDS if fields is None else fields
-        self.snaps = [snapshot(self.bs, self.ids, self.fields)]
+        first = {k: get for k, get in self.fields.items() if k not in AFTER_UPDATE}
+        self.snaps = [snapshot(self.bs, self.ids, first)]
+        self.snaps[0].update({k: np.full(len(self.ids), np.nan) for k in self.fields if k in AFTER_UPDATE})
         self.simt = [float(self.bs.sim.simt)]
         self.simdt = [np.nan]
         self.new_ids = set()
@@ -267,6 +283,41 @@ def merge_action(bs, base, policy, rng, shape):
     return act
 
 
+class VerticalPolicy:
+    """The recorder policies of descent and vertical_cr. ``land`` has a memory: one object per episode."""
+
+    LOW, HIGH = 250.0, 700.0         # m: go around below LOW (1,000 ft is 304.8 m), stop the climb above HIGH
+    DECISION = 30.0                  # s
+    SCALE = 12.5                     # m/s of action 1
+
+    def __init__(self, policy, seed):
+        self.policy, self.aim = policy, 0.0 if seed % 2 == 0 else 40.0
+        self.stage, self.k = "target", 0
+
+    def value(self, bs, base, rng):
+        if self.policy in ("down", "up"):
+            return -1.0 if self.policy == "down" else 1.0
+        if self.policy == "double":
+            return 2.0 if rng.uniform() < 0.5 else -2.0
+        alt, tas = bs.traf.alt[0], bs.traf.tas[0]
+        self.k += 1
+        if self.stage == "target" and self.k > 8:
+            self.stage = "descent"
+        if self.stage == "descent" and alt < self.LOW:
+            self.stage = "climb"
+        if self.stage == "climb" and alt > self.HIGH:
+            self.stage = "final"
+        if self.stage == "target":
+            return float(np.clip((base.target_alt - alt) / self.DECISION / self.SCALE, -1.0, 1.0))
+        if self.stage == "descent":
+            return -0.7
+        if self.stage == "climb":
+            return 0.6
+        # final: the vertical speed that gives the aim altitude at the runway (0 m: a little before it)
+        seconds = max(base.runway_distance * 1000.0 / tas - (0.0 if self.aim else 60.0), self.DECISION)
+        return float(np.clip((self.aim - alt) / seconds / self.SCALE, -1.0, 1.0))
+
+
 def record_zoo_episode(bs, rec, env, seed, policy, max_decisions):
     """Record one episode of the PettingZoo environment sector_cr."""
     bs.traf.reset()
@@ -304,7 +355,8 @@ def record_zoo_episode(bs, rec, env, seed, policy, max_decisions):
     return arrays, meta
 
 
-def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True, merge=False):
+def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True, merge=False,
+                   vertical=False):
     if traf_reset:
         bs.traf.reset()
     np.random.seed(seed)
@@ -312,7 +364,9 @@ def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True, m
     obs, info = env.reset(seed=seed)
     base = env.unwrapped
     attrs, left_out = env_attributes(base)
-    rec.begin(bs.traf.id, {**FIELDS, **MERGE_FIELDS} if merge else None)
+    more = MERGE_FIELDS if merge else ALTSEL_FIELDS if vertical else {}
+    rec.begin(bs.traf.id, {**FIELDS, **more})
+    vertical_policy = VerticalPolicy(policy, seed) if policy in VERTICAL_POLICIES else None
     rng = np.random.default_rng(30_000 + seed)
     shape = env.action_space.shape
     obs_records, info_records = [obs], [info]
@@ -323,6 +377,8 @@ def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True, m
             act = goal_action(bs, base, rng, shape)
         elif policy in ("runway", "slow") and merge:
             act = merge_action(bs, base, policy, rng, shape)
+        elif vertical_policy is not None:
+            act = np.full(shape, vertical_policy.value(bs, base, rng))
         elif policy == "turn":
             act = np.zeros(shape)
             act[0] = 1.0
@@ -363,6 +419,33 @@ def record_episode(bs, rec, env, seed, policy, max_decisions, traf_reset=True, m
             "action_low": np.asarray(env.action_space.low, dtype=float).tolist(),
             "action_high": np.asarray(env.action_space.high, dtype=float).tolist()}
     return arrays, meta
+
+
+def record_resets(args):
+    """Write ``resets_vertical_cr.npz``: the start of vertical_cr for ``--reset-seeds``, with no flight.
+
+    ``next_draw``: the next ``np.random.rand()`` after the reset.
+    """
+    bs = start_bluesky(args.ref)
+    import gymnasium as gym
+    import bluesky_gym
+    bluesky_gym.register_envs()
+    env = gym.make(ENV_IDS["vertical_cr"], disable_env_checker=True)
+    rows = []
+    for seed in args.reset_seeds:
+        bs.traf.reset()
+        np.random.seed(seed)
+        random.seed(seed)
+        env.reset(seed=seed)
+        rows.append({**{k: np.array(getattr(bs.traf, k)) for k in ("lat", "lon", "hdg", "cas", "alt", "vs")},
+                     "target_alt": np.array([env.unwrapped.target_alt], dtype=float),
+                     "next_draw": np.random.rand()})
+    arrays = {k: np.array([row[k] for row in rows]) for k in rows[0]}
+    path = args.golden / "resets_vertical_cr.npz"
+    save(path, {"kind": "resets", "env": "vertical_cr", "versions": versions(args.ref)},
+         {"seeds": np.array(args.reset_seeds), **arrays})
+    print(f"{path}: {len(rows)} resets, {path.stat().st_size} bytes")
+    return 0
 
 
 # --------------------------------------------------------------------------
@@ -439,6 +522,8 @@ def work_env(name, args):
                 continue
             if policy in ("runway", "slow") and name != "merge":
                 raise ValueError(f"policy {policy!r} is only for merge")
+            if policy in VERTICAL_POLICIES and name not in VERTICAL_ENVS:
+                raise ValueError(f"policy {policy!r} is only for {VERTICAL_ENVS}")
             t0 = time.perf_counter()
             if zoo:
                 arrays, meta = record_zoo_episode(bs, rec, env, seed, policy,
@@ -447,7 +532,8 @@ def work_env(name, args):
                             traf_reset_before_episode=True, versions=ver)
             else:
                 arrays, meta = record_episode(bs, rec, env, seed, policy, args.max_decisions,
-                                              not args.no_traf_reset, merge=name == "merge")
+                                              not args.no_traf_reset, merge=name == "merge",
+                                              vertical=name in VERTICAL_ENVS)
                 meta.update(kind="gym", env=name, env_id=ENV_IDS[name], seed=seed, policy=policy,
                             traf_reset_before_episode=not args.no_traf_reset, versions=ver)
             seconds = time.perf_counter() - t0
@@ -558,11 +644,13 @@ def main():
                     help="decisions of one episode of sector_cr_ma (it has no time limit)")
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--policies", nargs="+", default=["zero", "random"],
-                    choices=["zero", "random", "goal", "turn", "runway", "slow"])
+                    choices=["zero", "random", "goal", "turn", "runway", "slow", *VERTICAL_POLICIES])
     ap.add_argument("--max-decisions", type=int, default=10**9,
                     help="stop an episode after this number of decisions (for a smoke run)")
     ap.add_argument("--no-traf-reset", action="store_true",
                     help="do not call bs.traf.reset() before each reset (the plain reference flow)")
+    ap.add_argument("--reset-seeds", nargs="+", type=int, default=None,
+                    help="only write tests/golden/resets_vertical_cr.npz for these seeds")
     ap.add_argument("--primitives2", action="store_true", help="write tests/golden/primitives2.npz")
     ap.add_argument("--measure-present", action="store_true",
                     help="also give the LZMA size of the present files in --golden")
@@ -571,6 +659,8 @@ def main():
     ap.add_argument("--worker", default=None, help=argparse.SUPPRESS)
     args = ap.parse_args()
 
+    if args.reset_seeds:
+        return record_resets(args)
     if args.worker == "primitives2":
         return work_primitives2(args)
     if args.worker:

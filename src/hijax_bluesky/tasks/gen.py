@@ -23,6 +23,7 @@ R_AIR = 287.05287      # J/(kg K)
 P0 = 101325.0          # Pa
 RHO0 = 1.225           # kg/m3
 ASAS_PZR_NM = 5.0      # NM, radius of the protected zone (BlueSky default ``asas_pzr``)
+ASAS_PZH = 1000.0 * 0.3048    # m, half height of the protected zone (BlueSky default ``asas_pzh``, 1,000 ft)
 
 
 def legacy(rng):
@@ -219,9 +220,10 @@ def kwikpos(latd1, lond1, qdr, dist):
 def creconfs(latref, lonref, trkref_deg, gsref, altref, dpsi, dcpa, tlosh):
     """Give ``lat, lon, hdg, cas`` of a new aircraft in conflict with a target aircraft.
 
-    Mirror of ``Traffic.creconfs`` of BlueSky with no altitude difference, no
-    speed argument and no wind: the new aircraft has the ground speed and the
-    altitude of the target.
+    Mirror of ``Traffic.creconfs`` of BlueSky with no speed argument and no wind:
+    the new aircraft has the ground speed of the target. For an aircraft with an
+    altitude difference give ``altref + dH`` as ``altref``: BlueSky uses the altitude
+    only to convert the speed. Its vertical speed: ``conflict_vertical_speed``.
 
     latref, lonref, trkref_deg, gsref, altref: position [deg], track [deg],
     ground speed [m/s] and altitude [m] of the target. dpsi: angle between the
@@ -255,3 +257,12 @@ def creconfs(latref, lonref, trkref_deg, gsref, altref, dpsi, dcpa, tlosh):
     acspd = tas2cas(sqrt(tasn * tasn + tase * tase), acalt)
     achdg = degrees(atan2(tase, tasn))
     return aclat, aclon, achdg, acspd
+
+
+def conflict_vertical_speed(vsref, dh, tlosv):
+    """Give the vertical speed [m/s] of a new aircraft that ``creconfs`` puts ``dh`` m above the target.
+
+    Mirror of the same line of ``Traffic.creconfs``. vsref: vertical speed of the target [m/s].
+    tlosv: time to the vertical loss of separation [s].
+    """
+    return vsref - np.sign(dh) * (abs(dh) - ASAS_PZH) / tlosv

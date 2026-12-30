@@ -29,7 +29,7 @@ def at_least(limit):
 # User decision, 2026-12-27: the scenario test is exact where NumPy does not use AVX-512; with
 # AVX-512 the limit is 10 times the measured value, rounded up to one digit.
 SCENARIO_LIMIT_AVX512 = 8e-14
-GENERATOR_FUNCTIONS = "^(arcsin|arctan2|sin|cos|exp)$"
+GENERATOR_FUNCTIONS = "^(arcsin|arctan2|sin|cos|exp|power)$"
 
 
 def numpy_uses_avx512(info=None):

@@ -1,0 +1,1092 @@
+{
+ "note": "24 golden episodes of plan step P5b (descent, vertical_cr). Four calls of scripts/record_golden_gym.py, one per policy group.",
+ "calls": {
+  "zero": {
+   "args": {
+    "ref": "/home/symphony/PycharmProjects/bluesky-gym",
+    "out": "scratch/p5/rec24/p5b_rec_zero",
+    "golden": "/home/symphony/PycharmProjects/hijax-bluesky/tests/golden",
+    "envs": "['descent', 'vertical_cr']",
+    "prefix": "gym_",
+    "zoo_decisions": "60",
+    "seeds": "[0, 1, 5724]",
+    "policies": "['zero']",
+    "max_decisions": "1000000000",
+    "no_traf_reset": "False",
+    "primitives2": "False",
+    "measure_present": "False",
+    "name": "p5b_rec_zero",
+    "workers": "6",
+    "worker": "None"
+   },
+   "failed": {},
+   "files": [
+    {
+     "file": "gym_descent_seed0_zero.npz",
+     "bytes": 31279,
+     "raw_bytes": 390221,
+     "group_bytes": {
+      "other": 4236,
+      "state": 17548,
+      "perf": 641,
+      "vertical": 974,
+      "obs": 658
+     },
+     "group_raw_bytes": {
+      "other": 36572,
+      "state": 225257,
+      "perf": 48680,
+      "vertical": 77888,
+      "obs": 1824
+     },
+     "lzma_bytes": 28633,
+     "lzma_seconds": 0.09382848301902413,
+     "updates": 1200,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 0,
+     "policy": "zero",
+     "decisions": 40,
+     "record_seconds": 1.7127789289224893,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -48.568333333333335
+    },
+    {
+     "file": "gym_descent_seed1_zero.npz",
+     "bytes": 31365,
+     "raw_bytes": 381029,
+     "group_bytes": {
+      "other": 4392,
+      "state": 17214,
+      "perf": 644,
+      "vertical": 972,
+      "obs": 651
+     },
+     "group_raw_bytes": {
+      "other": 36082,
+      "state": 219707,
+      "perf": 47480,
+      "vertical": 75968,
+      "obs": 1792
+     },
+     "lzma_bytes": 28949,
+     "lzma_seconds": 0.07642043801024556,
+     "updates": 1170,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 1,
+     "policy": "zero",
+     "decisions": 39,
+     "record_seconds": 1.8351056107785553,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -67.8
+    },
+    {
+     "file": "gym_descent_seed5724_zero.npz",
+     "bytes": 31422,
+     "raw_bytes": 381041,
+     "group_bytes": {
+      "other": 4433,
+      "state": 17242,
+      "perf": 634,
+      "vertical": 972,
+      "obs": 649
+     },
+     "group_raw_bytes": {
+      "other": 36094,
+      "state": 219707,
+      "perf": 47480,
+      "vertical": 75968,
+      "obs": 1792
+     },
+     "lzma_bytes": 29024,
+     "lzma_seconds": 0.07800123211927712,
+     "updates": 1170,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 5724,
+     "policy": "zero",
+     "decisions": 39,
+     "record_seconds": 1.794585581170395,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -51.94
+    },
+    {
+     "file": "gym_vertical_cr_seed0_zero.npz",
+     "bytes": 313425,
+     "raw_bytes": 4313488,
+     "group_bytes": {
+      "other": 7271,
+      "state": 279929,
+      "perf": 2125,
+      "vertical": 2966,
+      "obs": 11652
+     },
+     "group_raw_bytes": {
+      "other": 164414,
+      "state": 2634882,
+      "perf": 569680,
+      "vertical": 911488,
+      "obs": 33024
+     },
+     "lzma_bytes": 261558,
+     "lzma_seconds": 0.2818866651505232,
+     "updates": 2370,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 0,
+     "policy": "zero",
+     "decisions": 79,
+     "record_seconds": 3.610343541018665,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -152.40333333333334
+    },
+    {
+     "file": "gym_vertical_cr_seed1_zero.npz",
+     "bytes": 305654,
+     "raw_bytes": 4259106,
+     "group_bytes": {
+      "other": 7389,
+      "state": 272308,
+      "perf": 2025,
+      "vertical": 2957,
+      "obs": 11493
+     },
+     "group_raw_bytes": {
+      "other": 162444,
+      "state": 2601582,
+      "perf": 562480,
+      "vertical": 899968,
+      "obs": 32632
+     },
+     "lzma_bytes": 238071,
+     "lzma_seconds": 0.20304878102615476,
+     "updates": 2340,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 1,
+     "policy": "zero",
+     "decisions": 78,
+     "record_seconds": 3.4265588249545544,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -285.0250000000001
+    },
+    {
+     "file": "gym_vertical_cr_seed5724_zero.npz",
+     "bytes": 312630,
+     "raw_bytes": 4259118,
+     "group_bytes": {
+      "other": 7484,
+      "state": 279064,
+      "perf": 2135,
+      "vertical": 2948,
+      "obs": 11517
+     },
+     "group_raw_bytes": {
+      "other": 162456,
+      "state": 2601582,
+      "perf": 562480,
+      "vertical": 899968,
+      "obs": 32632
+     },
+     "lzma_bytes": 246387,
+     "lzma_seconds": 0.19119426794350147,
+     "updates": 2340,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 5724,
+     "policy": "zero",
+     "decisions": 78,
+     "record_seconds": 2.519396628951654,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -203.11
+    }
+   ],
+   "per_env": {
+    "descent": {
+     "files": 3,
+     "bytes": 94066,
+     "lzma_bytes": 86606,
+     "raw_bytes": 1152291,
+     "updates": [
+      1200,
+      1170,
+      1170
+     ],
+     "aircraft": [
+      1,
+      1,
+      1
+     ],
+     "group_bytes": {
+      "state": 52004,
+      "perf": 1919,
+      "vertical": 2918,
+      "obs": 1958,
+      "other": 13061
+     },
+     "record_seconds": 5.34247012087144
+    },
+    "vertical_cr": {
+     "files": 3,
+     "bytes": 931709,
+     "lzma_bytes": 746016,
+     "raw_bytes": 12831712,
+     "updates": [
+      2370,
+      2340,
+      2340
+     ],
+     "aircraft": [
+      6,
+      6,
+      6
+     ],
+     "group_bytes": {
+      "state": 831301,
+      "perf": 6285,
+      "vertical": 8871,
+      "obs": 34662,
+      "other": 22144
+     },
+     "record_seconds": 9.556298994924873
+    }
+   },
+   "seconds": 17.233347886009142
+  },
+  "random": {
+   "args": {
+    "ref": "/home/symphony/PycharmProjects/bluesky-gym",
+    "out": "scratch/p5/rec24/p5b_rec_random",
+    "golden": "/home/symphony/PycharmProjects/hijax-bluesky/tests/golden",
+    "envs": "['descent', 'vertical_cr']",
+    "prefix": "gym_",
+    "zoo_decisions": "60",
+    "seeds": "[0, 1, 2]",
+    "policies": "['random']",
+    "max_decisions": "1000000000",
+    "no_traf_reset": "False",
+    "primitives2": "False",
+    "measure_present": "False",
+    "name": "p5b_rec_random",
+    "workers": "6",
+    "worker": "None"
+   },
+   "failed": {},
+   "files": [
+    {
+     "file": "gym_descent_seed0_random.npz",
+     "bytes": 116646,
+     "raw_bytes": 399693,
+     "group_bytes": {
+      "other": 5055,
+      "state": 73943,
+      "perf": 24526,
+      "vertical": 4573,
+      "obs": 1327
+     },
+     "group_raw_bytes": {
+      "other": 37342,
+      "state": 230807,
+      "perf": 49880,
+      "vertical": 79808,
+      "obs": 1856
+     },
+     "lzma_bytes": 101930,
+     "lzma_seconds": 0.10278656193986535,
+     "updates": 1230,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 0,
+     "policy": "random",
+     "decisions": 41,
+     "record_seconds": 1.7457899749279022,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -69.510293755
+    },
+    {
+     "file": "gym_descent_seed1_random.npz",
+     "bytes": 119395,
+     "raw_bytes": 399965,
+     "group_bytes": {
+      "other": 5318,
+      "state": 74787,
+      "perf": 25878,
+      "vertical": 4562,
+      "obs": 1358
+     },
+     "group_raw_bytes": {
+      "other": 37614,
+      "state": 230807,
+      "perf": 49880,
+      "vertical": 79808,
+      "obs": 1856
+     },
+     "lzma_bytes": 104379,
+     "lzma_seconds": 0.08681017998605967,
+     "updates": 1230,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 1,
+     "policy": "random",
+     "decisions": 41,
+     "record_seconds": 1.8276279380079359,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -78.42175400166667
+    },
+    {
+     "file": "gym_descent_seed2_random.npz",
+     "bytes": 126022,
+     "raw_bytes": 381037,
+     "group_bytes": {
+      "other": 5183,
+      "state": 82195,
+      "perf": 25339,
+      "vertical": 4511,
+      "obs": 1302
+     },
+     "group_raw_bytes": {
+      "other": 36090,
+      "state": 219707,
+      "perf": 47480,
+      "vertical": 75968,
+      "obs": 1792
+     },
+     "lzma_bytes": 110941,
+     "lzma_seconds": 0.08559157489798963,
+     "updates": 1170,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 2,
+     "policy": "random",
+     "decisions": 39,
+     "record_seconds": 1.7184765860438347,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -152.46497952833334
+    },
+    {
+     "file": "gym_vertical_cr_seed0_random.npz",
+     "bytes": 426486,
+     "raw_bytes": 3606530,
+     "group_bytes": {
+      "other": 7922,
+      "state": 335756,
+      "perf": 43363,
+      "vertical": 9889,
+      "obs": 20074
+     },
+     "group_raw_bytes": {
+      "other": 138812,
+      "state": 2201982,
+      "perf": 476080,
+      "vertical": 761728,
+      "obs": 27928
+     },
+     "lzma_bytes": 348356,
+     "lzma_seconds": 0.5816157979425043,
+     "updates": 1980,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 0,
+     "policy": "random",
+     "decisions": 66,
+     "record_seconds": 3.056688163196668,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -216.09548734333333
+    },
+    {
+     "file": "gym_vertical_cr_seed1_random.npz",
+     "bytes": 510785,
+     "raw_bytes": 4422260,
+     "group_bytes": {
+      "other": 9268,
+      "state": 403216,
+      "perf": 54696,
+      "vertical": 11930,
+      "obs": 22193
+     },
+     "group_raw_bytes": {
+      "other": 168362,
+      "state": 2701482,
+      "perf": 584080,
+      "vertical": 934528,
+      "obs": 33808
+     },
+     "lzma_bytes": 419153,
+     "lzma_seconds": 0.524266738910228,
+     "updates": 2430,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 1,
+     "policy": "random",
+     "decisions": 81,
+     "record_seconds": 3.6147375509608537,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -255.52833531333334
+    },
+    {
+     "file": "gym_vertical_cr_seed2_random.npz",
+     "bytes": 513282,
+     "raw_bytes": 4095968,
+     "group_bytes": {
+      "other": 8934,
+      "state": 407322,
+      "perf": 53466,
+      "vertical": 11536,
+      "obs": 22542
+     },
+     "group_raw_bytes": {
+      "other": 156542,
+      "state": 2501682,
+      "perf": 540880,
+      "vertical": 865408,
+      "obs": 31456
+     },
+     "lzma_bytes": 418386,
+     "lzma_seconds": 0.529040320077911,
+     "updates": 2250,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 2,
+     "policy": "random",
+     "decisions": 75,
+     "record_seconds": 2.432252246188,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -275.5728225183333
+    }
+   ],
+   "per_env": {
+    "descent": {
+     "files": 3,
+     "bytes": 362063,
+     "lzma_bytes": 317250,
+     "raw_bytes": 1180695,
+     "updates": [
+      1230,
+      1230,
+      1170
+     ],
+     "aircraft": [
+      1,
+      1,
+      1
+     ],
+     "group_bytes": {
+      "state": 230925,
+      "perf": 75743,
+      "vertical": 13646,
+      "obs": 3987,
+      "other": 15556
+     },
+     "record_seconds": 5.291894498979673
+    },
+    "vertical_cr": {
+     "files": 3,
+     "bytes": 1450553,
+     "lzma_bytes": 1185895,
+     "raw_bytes": 12124758,
+     "updates": [
+      1980,
+      2430,
+      2250
+     ],
+     "aircraft": [
+      6,
+      6,
+      6
+     ],
+     "group_bytes": {
+      "state": 1146294,
+      "perf": 151525,
+      "vertical": 33355,
+      "obs": 64809,
+      "other": 26124
+     },
+     "record_seconds": 9.103677960345522
+    }
+   },
+   "seconds": 17.821217133896425
+  },
+  "land": {
+   "args": {
+    "ref": "/home/symphony/PycharmProjects/bluesky-gym",
+    "out": "scratch/p5/rec24/p5b_rec_land",
+    "golden": "/home/symphony/PycharmProjects/hijax-bluesky/tests/golden",
+    "envs": "['descent', 'vertical_cr']",
+    "prefix": "gym_",
+    "zoo_decisions": "60",
+    "seeds": "[0, 1, 2]",
+    "policies": "['land']",
+    "max_decisions": "1000000000",
+    "no_traf_reset": "False",
+    "primitives2": "False",
+    "measure_present": "False",
+    "name": "p5b_rec_land",
+    "workers": "6",
+    "worker": "None"
+   },
+   "failed": {},
+   "files": [
+    {
+     "file": "gym_descent_seed0_land.npz",
+     "bytes": 118414,
+     "raw_bytes": 437541,
+     "group_bytes": {
+      "other": 5091,
+      "state": 78331,
+      "perf": 24333,
+      "vertical": 2201,
+      "obs": 1236
+     },
+     "group_raw_bytes": {
+      "other": 40382,
+      "state": 253007,
+      "perf": 54680,
+      "vertical": 87488,
+      "obs": 1984
+     },
+     "lzma_bytes": 103235,
+     "lzma_seconds": 0.11592008103616536,
+     "updates": 1350,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 0,
+     "policy": "land",
+     "decisions": 45,
+     "record_seconds": 1.9114467760082334,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -227.48618328
+    },
+    {
+     "file": "gym_descent_seed1_land.npz",
+     "bytes": 125347,
+     "raw_bytes": 447277,
+     "group_bytes": {
+      "other": 5474,
+      "state": 82666,
+      "perf": 26022,
+      "vertical": 2391,
+      "obs": 1302
+     },
+     "group_raw_bytes": {
+      "other": 41416,
+      "state": 258557,
+      "perf": 55880,
+      "vertical": 89408,
+      "obs": 2016
+     },
+     "lzma_bytes": 109764,
+     "lzma_seconds": 0.08264556201174855,
+     "updates": 1380,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 1,
+     "policy": "land",
+     "decisions": 46,
+     "record_seconds": 2.0246731971856207,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -132.24020592500005
+    },
+    {
+     "file": "gym_descent_seed2_land.npz",
+     "bytes": 111694,
+     "raw_bytes": 418885,
+     "group_bytes": {
+      "other": 5107,
+      "state": 72825,
+      "perf": 23080,
+      "vertical": 2025,
+      "obs": 1165
+     },
+     "group_raw_bytes": {
+      "other": 39130,
+      "state": 241907,
+      "perf": 52280,
+      "vertical": 83648,
+      "obs": 1920
+     },
+     "lzma_bytes": 97706,
+     "lzma_seconds": 0.08786873100325465,
+     "updates": 1290,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 2,
+     "policy": "land",
+     "decisions": 43,
+     "record_seconds": 2.283715599216521,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -235.61587466666668
+    },
+    {
+     "file": "gym_vertical_cr_seed0_land.npz",
+     "bytes": 537515,
+     "raw_bytes": 4911690,
+     "group_bytes": {
+      "other": 9471,
+      "state": 435667,
+      "perf": 50151,
+      "vertical": 6725,
+      "obs": 26019
+     },
+     "group_raw_bytes": {
+      "other": 186084,
+      "state": 3001182,
+      "perf": 648880,
+      "vertical": 1038208,
+      "obs": 37336
+     },
+     "lzma_bytes": 442828,
+     "lzma_seconds": 0.6541020639706403,
+     "updates": 2700,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 0,
+     "policy": "land",
+     "decisions": 90,
+     "record_seconds": 4.090555094880983,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -415.857166105
+    },
+    {
+     "file": "gym_vertical_cr_seed1_land.npz",
+     "bytes": 526548,
+     "raw_bytes": 4748544,
+     "group_bytes": {
+      "other": 9615,
+      "state": 423665,
+      "perf": 50870,
+      "vertical": 6790,
+      "obs": 26126
+     },
+     "group_raw_bytes": {
+      "other": 180174,
+      "state": 2901282,
+      "perf": 627280,
+      "vertical": 1003648,
+      "obs": 36160
+     },
+     "lzma_bytes": 441196,
+     "lzma_seconds": 0.5231495760381222,
+     "updates": 2610,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 1,
+     "policy": "land",
+     "decisions": 87,
+     "record_seconds": 3.6140620219521224,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -352.0617580583334
+    },
+    {
+     "file": "gym_vertical_cr_seed2_land.npz",
+     "bytes": 539781,
+     "raw_bytes": 4857308,
+     "group_bytes": {
+      "other": 9600,
+      "state": 438085,
+      "perf": 50354,
+      "vertical": 6542,
+      "obs": 25718
+     },
+     "group_raw_bytes": {
+      "other": 184114,
+      "state": 2967882,
+      "perf": 641680,
+      "vertical": 1026688,
+      "obs": 36944
+     },
+     "lzma_bytes": 434429,
+     "lzma_seconds": 0.43024628795683384,
+     "updates": 2670,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 2,
+     "policy": "land",
+     "decisions": 89,
+     "record_seconds": 2.8004166099708527,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -507.14019021666667
+    }
+   ],
+   "per_env": {
+    "descent": {
+     "files": 3,
+     "bytes": 355455,
+     "lzma_bytes": 310705,
+     "raw_bytes": 1303703,
+     "updates": [
+      1350,
+      1380,
+      1290
+     ],
+     "aircraft": [
+      1,
+      1,
+      1
+     ],
+     "group_bytes": {
+      "state": 233822,
+      "perf": 73435,
+      "vertical": 6617,
+      "obs": 3703,
+      "other": 15672
+     },
+     "record_seconds": 6.219835572410375
+    },
+    "vertical_cr": {
+     "files": 3,
+     "bytes": 1603844,
+     "lzma_bytes": 1318453,
+     "raw_bytes": 14517542,
+     "updates": [
+      2700,
+      2610,
+      2670
+     ],
+     "aircraft": [
+      6,
+      6,
+      6
+     ],
+     "group_bytes": {
+      "state": 1297417,
+      "perf": 151375,
+      "vertical": 20057,
+      "obs": 77863,
+      "other": 28686
+     },
+     "record_seconds": 10.505033726803958
+    }
+   },
+   "seconds": 19.0009423031006
+  },
+  "one": {
+   "args": {
+    "ref": "/home/symphony/PycharmProjects/bluesky-gym",
+    "out": "scratch/p5/rec24/p5b_rec_one",
+    "golden": "/home/symphony/PycharmProjects/hijax-bluesky/tests/golden",
+    "envs": "['descent', 'vertical_cr']",
+    "prefix": "gym_",
+    "zoo_decisions": "60",
+    "seeds": "[0]",
+    "policies": "['down', 'up', 'double']",
+    "max_decisions": "1000000000",
+    "no_traf_reset": "False",
+    "primitives2": "False",
+    "measure_present": "False",
+    "name": "p5b_rec_one",
+    "workers": "6",
+    "worker": "None"
+   },
+   "failed": {},
+   "files": [
+    {
+     "file": "gym_descent_seed0_down.npz",
+     "bytes": 32382,
+     "raw_bytes": 87373,
+     "group_bytes": {
+      "other": 2630,
+      "state": 15647,
+      "perf": 5601,
+      "vertical": 842,
+      "obs": 440
+     },
+     "group_raw_bytes": {
+      "other": 12188,
+      "state": 47657,
+      "perf": 10280,
+      "vertical": 16448,
+      "obs": 800
+     },
+     "lzma_bytes": 30298,
+     "lzma_seconds": 0.06013838085345924,
+     "updates": 240,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 0,
+     "policy": "down",
+     "decisions": 8,
+     "record_seconds": 0.23529224004596472,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -117.66174666666667
+    },
+    {
+     "file": "gym_descent_seed0_up.npz",
+     "bytes": 70246,
+     "raw_bytes": 305309,
+     "group_bytes": {
+      "other": 4070,
+      "state": 42095,
+      "perf": 14672,
+      "vertical": 1249,
+      "obs": 668
+     },
+     "group_raw_bytes": {
+      "other": 29978,
+      "state": 175307,
+      "perf": 37880,
+      "vertical": 60608,
+      "obs": 1536
+     },
+     "lzma_bytes": 61457,
+     "lzma_seconds": 0.057678065029904246,
+     "updates": 930,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 0,
+     "policy": "up",
+     "decisions": 31,
+     "record_seconds": 0.8758347879629582,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -449.5333466666667
+    },
+    {
+     "file": "gym_descent_seed0_double.npz",
+     "bytes": 87693,
+     "raw_bytes": 399965,
+     "group_bytes": {
+      "other": 4821,
+      "state": 54500,
+      "perf": 15820,
+      "vertical": 4152,
+      "obs": 908
+     },
+     "group_raw_bytes": {
+      "other": 37614,
+      "state": 230807,
+      "perf": 49880,
+      "vertical": 79808,
+      "obs": 1856
+     },
+     "lzma_bytes": 77126,
+     "lzma_seconds": 0.07132311980240047,
+     "updates": 1230,
+     "aircraft": 1,
+     "env": "descent",
+     "seed": 0,
+     "policy": "double",
+     "decisions": 41,
+     "record_seconds": 1.1996316078584641,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -74.56604653000001
+    },
+    {
+     "file": "gym_vertical_cr_seed0_down.npz",
+     "bytes": 66565,
+     "raw_bytes": 452366,
+     "group_bytes": {
+      "other": 3588,
+      "state": 42099,
+      "perf": 6223,
+      "vertical": 1482,
+      "obs": 3691
+     },
+     "group_raw_bytes": {
+      "other": 24544,
+      "state": 270582,
+      "perf": 58480,
+      "vertical": 93568,
+      "obs": 5192
+     },
+     "lzma_bytes": 58819,
+     "lzma_seconds": 0.0947625779081136,
+     "updates": 240,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 0,
+     "policy": "down",
+     "decisions": 8,
+     "record_seconds": 0.2804109149146825,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -117.66174666666667
+    },
+    {
+     "file": "gym_vertical_cr_seed0_up.npz",
+     "bytes": 292954,
+     "raw_bytes": 3280222,
+     "group_bytes": {
+      "other": 6477,
+      "state": 244910,
+      "perf": 16768,
+      "vertical": 3235,
+      "obs": 12082
+     },
+     "group_raw_bytes": {
+      "other": 126976,
+      "state": 2002182,
+      "perf": 432880,
+      "vertical": 692608,
+      "obs": 25576
+     },
+     "lzma_bytes": 249362,
+     "lzma_seconds": 0.24020033096894622,
+     "updates": 1800,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 0,
+     "policy": "up",
+     "decisions": 60,
+     "record_seconds": 1.8202621079981327,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -851.5216800000001
+    },
+    {
+     "file": "gym_vertical_cr_seed0_double.npz",
+     "bytes": 463151,
+     "raw_bytes": 4367878,
+     "group_bytes": {
+      "other": 8366,
+      "state": 375490,
+      "perf": 39877,
+      "vertical": 11743,
+      "obs": 18193
+     },
+     "group_raw_bytes": {
+      "other": 166392,
+      "state": 2668182,
+      "perf": 576880,
+      "vertical": 923008,
+      "obs": 33416
+     },
+     "lzma_bytes": 370284,
+     "lzma_seconds": 0.4241759681608528,
+     "updates": 2400,
+     "aircraft": 6,
+     "env": "vertical_cr",
+     "seed": 0,
+     "policy": "double",
+     "decisions": 80,
+     "record_seconds": 2.331339469179511,
+     "simdt_min": 1.0,
+     "simdt_max": 1.0,
+     "terminated": true,
+     "truncated": false,
+     "total_reward": -512.87386093
+    }
+   ],
+   "per_env": {
+    "descent": {
+     "files": 3,
+     "bytes": 190321,
+     "lzma_bytes": 168881,
+     "raw_bytes": 792647,
+     "updates": [
+      240,
+      930,
+      1230
+     ],
+     "aircraft": [
+      1,
+      1,
+      1
+     ],
+     "group_bytes": {
+      "state": 112242,
+      "perf": 36093,
+      "vertical": 6243,
+      "obs": 2016,
+      "other": 11521
+     },
+     "record_seconds": 2.310758635867387
+    },
+    "vertical_cr": {
+     "files": 3,
+     "bytes": 822670,
+     "lzma_bytes": 678465,
+     "raw_bytes": 8100466,
+     "updates": [
+      240,
+      1800,
+      2400
+     ],
+     "aircraft": [
+      6,
+      6,
+      6
+     ],
+     "group_bytes": {
+      "state": 662499,
+      "perf": 62868,
+      "vertical": 16460,
+      "obs": 33966,
+      "other": 18431
+     },
+     "record_seconds": 4.432012492092326
+    }
+   },
+   "seconds": 10.21285660401918
+  }
+ },
+ "files": 24,
+ "bytes": 5810681,
+ "failed": {}
+}

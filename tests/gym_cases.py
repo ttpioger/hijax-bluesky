@@ -12,7 +12,7 @@
 import numpy as np
 
 import gym_replay as replay
-from hijax_bluesky.tasks import horizontal_cr, merge, plan_waypoint, sector_cr, static_obstacle
+from hijax_bluesky.tasks import horizontal_cr, merge, plan_waypoint, sector_cr, static_obstacle, vertical
 from hijax_bluesky.tasks.horizontal_cr import HorizontalCRTask
 from hijax_bluesky.tasks.merge import MergeTask
 from hijax_bluesky.tasks.plan_waypoint import PlanWaypointTask
@@ -44,14 +44,20 @@ MERGE_EPISODES = (
     "merge_seed0_random", "merge_seed1_random",
     "merge_seed0_runway", "merge_seed1_runway", "merge_seed2_runway", "merge_seed0_slow",
 )
+# The tasks with vertical motion (plan step P5b), 12 episodes per task.
+VERTICAL_ENVS = ("descent", "vertical_cr")
+VERTICAL_POLICIES = ("seed0_zero", "seed1_zero", "seed5724_zero", "seed0_random", "seed1_random", "seed2_random",
+                     "seed0_down", "seed0_up", "seed0_land", "seed1_land", "seed2_land", "seed0_double")
+VERTICAL_EPISODES = tuple(f"{env}_{episode}" for env in VERTICAL_ENVS for episode in VERTICAL_POLICIES)
 FILES = OLD_GYM_EPISODES
 MERGE_FILES = MERGE_EPISODES
+VERTICAL_FILES = VERTICAL_EPISODES
 
 
 def env_of(name):
     if name.startswith("merge_seed"):
         return "merge"
-    return next(env for env in ENVS if name.startswith(env + "_seed"))
+    return next(env for env in ENVS + VERTICAL_ENVS if name.startswith(env + "_seed"))
 
 
 class Case:
@@ -67,6 +73,11 @@ class Case:
                 d["lat"][0], d["lon"][0], d["hdg"][0], d["cas"][0],
                 wpt_lat=d["env_wpt_lat"], wpt_lon=d["env_wpt_lon"],
                 rwy_lat=d["env_rwy_lat"], rwy_lon=d["env_rwy_lon"])
+        elif self.env in VERTICAL_ENVS:
+            self.task = {"descent": vertical.DescentTask, "vertical_cr": vertical.VerticalCRTask}[self.env]()
+            self.scenario = vertical.Scenario(
+                *(np.array(d[f][0], dtype=float) for f in ("lat", "lon", "hdg", "cas", "alt", "vs")),
+                np.array([d["env_target_alt"]], dtype=float))
         elif self.env == "plan_waypoint":
             self.task = PlanWaypointTask()
             self.scenario = self.task.scenario(d["env_wpt_lat"], d["env_wpt_lon"])
@@ -104,8 +115,13 @@ class Case:
                 for f, rec in self.scenario._asdict().items()}
 
     def drift(self):
-        """Give the ``DriftSums`` of the episode: the recorded distance to the waypoint per observation."""
+        """Give the ``DriftSums`` of the episode: the recorded distance to the waypoint per observation.
+
+        None for the tasks with vertical motion: they have no waypoint.
+        """
         d = self.d
+        if self.env in VERTICAL_ENVS:
+            return None
         if self.env == "merge":
             # waypoint_distance is d_NM / 250; DriftSums weighs in metres.
             return replay.DriftSums(d["obs_waypoint_distance"] * (250 * merge.NM2KM * 1000.0), 1)
@@ -123,6 +139,9 @@ class Case:
         if self.env == "merge":
             return replay.flight_merge(self.task, self.scenario, self.d, self.n, self.action_rows(),
                                        compiled=compiled, max_updates=max_updates)
+        if self.env in VERTICAL_ENVS:
+            return replay.flight_vertical(self.task, self.scenario, self.d, self.n, self.action_rows(),
+                                          compiled=compiled, max_updates=max_updates)
         return replay.flight(self.task, self.scenario, self.d, self.n, self.action_rows(),
                              compiled=compiled, max_updates=max_updates)
 

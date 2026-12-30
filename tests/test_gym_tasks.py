@@ -230,6 +230,8 @@ def test_avx512_is_read_from_numpy():
     assert backend.numpy_uses_avx512({"cos": {"dd": {"current": "AVX512_SKX", "available": ""}}})
     assert backend.scenario_limit() in (0.0, backend.SCENARIO_LIMIT_AVX512)
     assert isinstance(backend.numpy_uses_avx512(), bool)             # NumPy answers on this machine
+    watched = np.lib.introspect.opt_func_info(func_name=backend.GENERATOR_FUNCTIONS, signature="d")
+    assert set(watched) == {"arcsin", "arctan2", "sin", "cos", "exp", "power"}
 
 
 @pytest.fixture(scope="module")
@@ -257,9 +259,10 @@ def test_the_records_are_complete():
     assert len(FILES) == 36
     assert {gym_cases.env_of(f) for f in FILES} == set(gym_cases.ENVS)
     assert len(gym_cases.MERGE_FILES) == 10
-    expected = {f"gym_{name}.npz" for name in ALL_FILES}
+    assert len(gym_cases.VERTICAL_FILES) == 24             # tests in test_vertical_tasks.py
+    expected = {f"gym_{name}.npz" for name in ALL_FILES + gym_cases.VERTICAL_FILES}
     actual = {path.name for path in gym_replay.GOLDEN.glob("gym_*.npz")}
-    assert len(actual) == 46
+    assert len(actual) == 70
     # Compare names, not just counts: an absent or extra golden file fails here.
     assert actual == expected
 

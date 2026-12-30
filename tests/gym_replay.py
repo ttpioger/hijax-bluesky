@@ -21,6 +21,10 @@ STATE = ("lat", "lon", "hdg", "tas", "cas", "ax", "selspd", "ap_trk", "distflown
 AUX = ("ap_tas", "tgt_hdg", "tgt_tas")
 PERF = ("drag", "max_thrust", "thrust", "fuelflow", "axmax")
 MERGE_VERTICAL_STATE = ("alt", "vs", "selalt", "selvs")
+# record field -> field of ``kinematics.VerticalAux`` (descent and vertical_cr)
+VERTICAL_AUX = {"ap_tas": "ap_tas", "tgt_hdg": "tgt_hdg", "tgt_tas": "tgt_tas", "phase": "phase",
+                "vmin": "vmin_cas", "vmax": "vmax_cas", "ap_vs": "ap_vs", "tgt_alt": "tgt_alt",
+                "tgt_vs": "tgt_vs", "swaltsel": "altsel"}
 
 
 def load(name):
@@ -44,6 +48,19 @@ def worst(a, b):
 
 def add(out, key, value):
     out[key] = max(out.get(key, 0.0), value)
+
+
+_COMPILED = {}
+
+
+def function(task, name, compiled):
+    """Give the method ``name`` of a task, plain or with ``jit``. Tasks with the same ``jit_key`` share it."""
+    if not compiled:
+        return getattr(task, name)
+    key = (type(task), task.jit_key(), name)
+    if key not in _COMPILED:
+        _COMPILED[key] = jax.jit(getattr(task, name))
+    return _COMPILED[key]
 
 
 def track_times_speed(cos, sin, rec_cos, rec_sin, rec_vx, rec_vy, norm_x=150.0, norm_y=150.0):
@@ -139,9 +156,9 @@ def flight(task, scenario, d, n, action_rows, compiled=False, max_updates=None):
     action_rows(k): the action array ``[N, ...]`` of decision ``k``. Give the
     largest difference per field over all updates (``reset_<field>`` for row 0).
     """
-    fly = jax.jit(task.fly) if compiled else task.fly
-    command = jax.jit(task.command) if compiled else task.command
-    reset = jax.jit(task.reset) if compiled else task.reset
+    fly = function(task, "fly", compiled)
+    command = function(task, "command", compiled)
+    reset = function(task, "reset", compiled)
     state, _, _ = reset(scenario)
     ac = state.ac
     out = {}
@@ -161,6 +178,46 @@ def flight(task, scenario, d, n, action_rows, compiled=False, max_updates=None):
                 add(out, f, worst(np.asarray(getattr(aux, f))[:n], d[f][update, :n]))
             for f in PERF:
                 add(out, f, worst(np.asarray(getattr(aux.perf, f))[:n], d[f][update, :n]))
+    out["updates"] = update
+    return out
+
+
+def signs(a, b):
+    """Give the count of values with another sign bit: 0.0 and -0.0 are not the same."""
+    return int(np.sum(np.signbit(np.asarray(a, dtype=float)) != np.signbit(np.asarray(b, dtype=float))))
+
+
+def flight_vertical(task, scenario, d, n, action_rows, compiled=False, max_updates=None):
+    """Replay descent or vertical_cr update by update, with the vertical state and its targets.
+
+    As ``flight``, with ``alt``, ``vs``, ``selalt``, ``selvs`` and the fields of ``VERTICAL_AUX``.
+    ``vs_signs`` counts the vertical speeds with another sign bit (-0.0). The record has no
+    ``swaltsel`` at the reset (row 0 is NaN).
+    """
+    fly = function(task, "fly", compiled)
+    command = function(task, "command", compiled)
+    reset = function(task, "reset", compiled)
+    if not np.all(np.isnan(d["swaltsel"][0])):
+        raise AssertionError("row 0 of swaltsel has a value")
+    ac = reset(scenario)[0].ac
+    out = {}
+    for f in STATE + MERGE_VERTICAL_STATE:
+        add(out, f"reset_{f}", worst(np.asarray(getattr(ac, f))[:n], d[f][0, :n]))
+    update = 0
+    for k, end in enumerate(d["decision_end_update"]):
+        if max_updates is not None and update >= max_updates:
+            break
+        ac = command(ac, action_rows(k))
+        while update < end:
+            ac, aux = fly(ac)
+            update += 1
+            for f in STATE + MERGE_VERTICAL_STATE:
+                add(out, f, worst(np.asarray(getattr(ac, f))[:n], d[f][update, :n]))
+            for f, name in VERTICAL_AUX.items():
+                add(out, f, worst(np.asarray(getattr(aux, name))[:n], d[f][update, :n]))
+            for f in PERF:
+                add(out, f, worst(np.asarray(getattr(aux.perf, f))[:n], d[f][update, :n]))
+            out["vs_signs"] = out.get("vs_signs", 0) + signs(np.asarray(ac.vs)[:n], d["vs"][update, :n])
     out["updates"] = update
     return out
 
@@ -267,9 +324,9 @@ def flight_merge(task, scenario, d, n, action_rows, compiled=False, max_updates=
     vertical-autopilot outputs ``ap_vs`` and ``tgt_vs`` belong to P5 and are not
     modeled by this task.
     """
-    reset = jax.jit(task.reset) if compiled else task.reset
-    command = jax.jit(task.command_state) if compiled else task.command_state
-    fly = jax.jit(task.flight_update) if compiled else task.flight_update
+    reset = function(task, "reset", compiled)
+    command = function(task, "command_state", compiled)
+    fly = function(task, "flight_update", compiled)
     state, _, _ = reset(scenario)
     out = {}
     route_checks = MergeRouteChecks(d, n)
@@ -317,11 +374,12 @@ def decisions(task, scenario, d, action_rows, compiled=True, state_rows=None, dr
     state_rows: the number of aircraft rows to compare (default: all of the record).
     drift: a ``DriftSums`` (it adds the weighted drift values), or None.
     """
-    reset = jax.jit(task.reset) if compiled else task.reset
-    step = jax.jit(task.step) if compiled else task.step
+    reset = function(task, "reset", compiled)
+    step = function(task, "step", compiled)
     n = d["lat"].shape[1] if state_rows is None else state_rows
     state, obs, info = reset(scenario)
     out = {"terminated": 0, "truncated": 0}
+    fields = STATE + (MERGE_VERTICAL_STATE if "altitude" in task.obs_spec else ())
 
     def check(k, obs, info):
         for key in task.obs_spec:
@@ -350,7 +408,7 @@ def decisions(task, scenario, d, action_rows, compiled=True, state_rows=None, dr
                          float(np.asarray(s.info["average_drift"])[0]), float(d["info_average_drift"][k + 1]))
         out["terminated"] += int(bool(np.asarray(s.terminated)[0]) != bool(d["terminated"][k]))
         out["truncated"] += int(bool(np.asarray(s.truncated)[0]) != bool(d["truncated"][k]))
-        for f in STATE:
+        for f in fields:
             add(out, f"end_{f}", worst(np.asarray(getattr(state.ac, f))[:n], d[f][end, :n]))
         if bool(np.asarray(s.done)) != (k == len(d["rewards"]) - 1):
             raise AssertionError(f"the episode end is at decision {k}, the record has {len(d['rewards'])}")
@@ -383,8 +441,8 @@ def decisions_zoo(task, scenario, d, compiled=True, drift=None):
     vx, vy = slice(3 + 2 * m, 3 + 3 * m), slice(3 + 3 * m, 3 + 4 * m)       # divided by 32 and by 66
     cos, sin = slice(3 + 4 * m, 3 + 5 * m), slice(3 + 5 * m, 3 + 6 * m)
     other = np.r_[2:3 + 4 * m, 3 + 6 * m:3 + 7 * m]
-    reset = jax.jit(task.reset) if compiled else task.reset
-    step = jax.jit(task.step) if compiled else task.step
+    reset = function(task, "reset", compiled)
+    step = function(task, "step", compiled)
     state, obs, info = reset(scenario)
     out = {"terminated": 0, "truncated": 0}
 

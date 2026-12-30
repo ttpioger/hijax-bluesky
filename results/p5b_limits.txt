@@ -1,0 +1,130 @@
+104 episodes 669 s
+== descent updates 63840 decisions 2128
+  scenario all zero
+  flight_jit 
+     reset_tas                    3.13e-13 (descent_seed100_land) golden 2.84e-14  R2 4e-12
+     lat                          7.11e-15 (descent_seed103_random) golden 0  R2 8e-14
+     tas                          1.59e-12 (descent_seed107_land) golden 1.56e-12  R2 2e-11
+     cas                          1.85e-12 (descent_seed1_random) golden 1.85e-12  R2 2e-11
+     ax                           1.49e-14 (descent_seed101_random) golden 1.19e-14  R2 2e-13
+     distflown                    1.16e-10 (descent_seed107_land) golden 5.82e-11  R2 2e-09
+     vs                           2.14e-14 (descent_seed0_double) golden 2.14e-14  R2 3e-13
+     selalt                       7.28e-12 (descent_seed1_random) golden 7.28e-12  R2 8e-11
+     ap_tas                       4.55e-13 (descent_seed0_land) golden 4.55e-13  R2 5e-12
+     tgt_tas                      1.62e-12 (descent_seed108_land) golden 1.56e-12  R2 2e-11
+     tgt_alt                      1.82e-12 (descent_seed1_random) golden 1.82e-12  R2 2e-11
+     tgt_vs                       5.68e-14 (descent_seed0_double) golden 5.68e-14  R2 6e-13
+     drag                         5.24e-10 (descent_seed108_land) golden 4.51e-10  R2 6e-09
+     max_thrust                   6.26e-10 (descent_seed105_land) golden 5.53e-10  R2 7e-09
+     thrust                       1.28e-09 (descent_seed107_random) golden 1.03e-09  R2 2e-08
+     fuelflow                     1.06e-14 (descent_seed107_random) golden 8.56e-15  R2 2e-13
+     axmax                        1.87e-14 (descent_seed108_land) golden 1.67e-14  R2 2e-13
+  steps_jit 
+     obs_altitude                 2.22e-16 (descent_seed2_random) golden 2.22e-16  R2 3e-15
+     obs_vz                       3.11e-15 (descent_seed0_double) golden 3.11e-15  R2 4e-14
+     obs_target_altitude          1.11e-16 (descent_seed106_random) golden 0  R2 2e-15
+     obs_runway_distance          7.16e-15 (descent_seed103_random) golden 1.67e-16  R2 8e-14
+     end_lat                      7.11e-15 (descent_seed103_random) golden 0  R2 8e-14
+     end_tas                      1.42e-12 (descent_seed107_random) golden 1.34e-12  R2 2e-11
+     end_cas                      1.28e-12 (descent_seed107_random) golden 8.53e-13  R2 2e-11
+     end_ax                       5.77e-15 (descent_seed105_land) golden 1.78e-15  R2 6e-14
+     end_distflown                1.16e-10 (descent_seed107_land) golden 5.82e-11  R2 2e-09
+     end_vs                       1.42e-14 (descent_seed0_double) golden 1.42e-14  R2 2e-13
+     end_selalt                   7.28e-12 (descent_seed1_random) golden 7.28e-12  R2 8e-11
+  flight_plain all zero
+== vertical_cr updates 121740 decisions 4058
+  scenario all zero
+  flight_jit 
+     reset_tas                    3.69e-13 (vertical_cr_seed105_land) golden 2.84e-14  R2 4e-12
+     lon                          2.31e-14 (vertical_cr_seed116_land) golden 1.55e-15  R2 3e-13
+     tas                          1.59e-12 (vertical_cr_seed107_land) golden 1.56e-12  R2 2e-11
+     cas                          1.85e-12 (vertical_cr_seed1_random) golden 1.85e-12  R2 2e-11
+     ax                           1.49e-14 (vertical_cr_seed101_random) golden 1.19e-14  R2 2e-13
+     distflown                    4.07e-10 (vertical_cr_seed105_land) golden 8.73e-11  R2 5e-09
+     vs                           4.27e-14 (vertical_cr_seed0_double) golden 4.27e-14  R2 5e-13
+     selalt                       7.28e-12 (vertical_cr_seed1_random) golden 7.28e-12  R2 8e-11
+     ap_tas                       4.55e-13 (vertical_cr_seed0_land) golden 4.55e-13  R2 5e-12
+     tgt_tas                      1.62e-12 (vertical_cr_seed108_land) golden 1.56e-12  R2 2e-11
+     tgt_alt                      1.82e-12 (vertical_cr_seed1_random) golden 1.82e-12  R2 2e-11
+     tgt_vs                       5.68e-14 (vertical_cr_seed0_double) golden 5.68e-14  R2 6e-13
+     drag                         5.24e-10 (vertical_cr_seed108_land) golden 4.51e-10  R2 6e-09
+     max_thrust                   6.11e-10 (vertical_cr_seed108_land) golden 5.53e-10  R2 7e-09
+     thrust                       1.28e-09 (vertical_cr_seed107_random) golden 1.03e-09  R2 2e-08
+     fuelflow                     1.06e-14 (vertical_cr_seed107_random) golden 8.56e-15  R2 2e-13
+     axmax                        1.87e-14 (vertical_cr_seed108_land) golden 1.67e-14  R2 2e-13
+  steps_jit 
+     obs_altitude                 2.22e-16 (vertical_cr_seed2_random) golden 2.22e-16  R2 3e-15
+     obs_vz                       3.11e-15 (vertical_cr_seed0_double) golden 3.11e-15  R2 4e-14
+     obs_target_altitude          1.11e-16 (vertical_cr_seed106_land) golden 0  R2 2e-15
+     obs_runway_distance          9.99e-16 (vertical_cr_seed111_land) golden 6.11e-16  R2 1e-14
+     obs_x_r                      1.67e-15 (vertical_cr_seed116_land) golden 4.44e-16  R2 2e-14
+     obs_y_r                      6.11e-16 (vertical_cr_seed5724_zero) golden 6.11e-16  R2 7e-15
+     obs_vx_r                     9.99e-15 (vertical_cr_seed107_random) golden 8.88e-15  R2 1e-13
+     obs_vy_r                     4.66e-15 (vertical_cr_seed105_land) golden 2.22e-16  R2 5e-14
+     obs_cos_track                7.49e-15 (vertical_cr_seed106_random) golden 6e-15
+     obs_sin_track                3.89e-15 (vertical_cr_seed106_random) golden 3.44e-15
+     obs_intruder_distance        3.33e-15 (vertical_cr_seed116_land) golden 4.44e-16  R2 4e-14
+     obs_altitude_difference      4.44e-16 (vertical_cr_seed0_up) golden 4.44e-16  R2 5e-15
+     obs_vz_difference            1.42e-14 (vertical_cr_seed0_double) golden 1.42e-14  R2 2e-13
+     obs_track_times_speed        1.17e-12 (vertical_cr_seed112_random) golden 1.02e-12  R2 2e-11
+     end_lon                      2.31e-14 (vertical_cr_seed116_land) golden 1.55e-15  R2 3e-13
+     end_tas                      1.42e-12 (vertical_cr_seed107_random) golden 1.34e-12  R2 2e-11
+     end_cas                      1.28e-12 (vertical_cr_seed0_land) golden 1.28e-12  R2 2e-11
+     end_ax                       7.33e-15 (vertical_cr_seed2_random) golden 7.33e-15  R2 8e-14
+     end_distflown                4.07e-10 (vertical_cr_seed105_land) golden 8.73e-11  R2 5e-09
+     end_vs                       1.42e-14 (vertical_cr_seed0_double) golden 1.42e-14  R2 2e-13
+     end_selalt                   7.28e-12 (vertical_cr_seed1_random) golden 7.28e-12  R2 8e-11
+  flight_plain 
+     lon                          1.67e-15 (vertical_cr_seed2_land) golden 1.67e-15  R2 2e-14
+vertical_cr_seed0_double | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed0_down | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 6 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed0_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 14 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed0_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed0_up | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed0_zero | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed100_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 16 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed100_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 16 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed101_land | plain differs: True | formula=record: True | sin 1ulp cases 0 cos 11 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (1, [4], [1556])
+vertical_cr_seed101_random | plain differs: True | formula=record: True | sin 1ulp cases 0 cos 9 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (1, [4], [1556])
+vertical_cr_seed102_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed102_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed103_land | plain differs: True | formula=record: True | sin 1ulp cases 0 cos 21 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (1, [5], [2041])
+vertical_cr_seed103_random | plain differs: True | formula=record: True | sin 1ulp cases 0 cos 20 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (1, [5], [2041])
+vertical_cr_seed104_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 16 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed104_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 14 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed105_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 10 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed105_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 10 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed106_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 13 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed106_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed107_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 19 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed107_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 15 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed108_land | plain differs: True | formula=record: True | sin 1ulp cases 0 cos 13 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (1, [1], [1864])
+vertical_cr_seed108_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 7 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed109_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed109_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 11 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed110_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 20 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed110_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 5 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed111_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 13 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed111_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed112_land | plain differs: True | formula=record: True | sin 1ulp cases 0 cos 23 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (1, [5], [1959])
+vertical_cr_seed112_random | plain differs: True | formula=record: True | sin 1ulp cases 0 cos 22 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (1, [5], [1959])
+vertical_cr_seed113_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 11 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed113_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 11 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed114_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 11 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed114_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 11 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed115_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 13 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed115_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed116_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed116_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 11 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed117_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 3 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed117_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 12 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed118_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 20 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed118_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 20 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed119_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 14 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed119_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 13 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed1_land | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 18 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed1_random | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 18 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed1_zero | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 17 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])
+vertical_cr_seed2_land | plain differs: True | formula=record: True | sin 1ulp cases 2670 cos 16 | lon moved by JAX sin (count, aircraft, first update): (28, [2], [162]) by cos: (0, [], [])
+vertical_cr_seed2_random | plain differs: True | formula=record: True | sin 1ulp cases 2250 cos 13 | lon moved by JAX sin (count, aircraft, first update): (26, [2], [162]) by cos: (0, [], [])
+vertical_cr_seed5724_zero | plain differs: False | formula=record: True | sin 1ulp cases 0 cos 18 | lon moved by JAX sin (count, aircraft, first update): (0, [], []) by cos: (0, [], [])

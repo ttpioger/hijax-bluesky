@@ -3,11 +3,11 @@
 A simulator in JAX for the BlueSky competition task (single agent and multi agent).
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
-**Status (2026-12-27): the port of the competition task is complete (2026-12-03). The port of the
+**Status (2026-12-30): the port of the competition task is complete (2026-12-03). The port of the
 other BlueSky Gym environments is in progress: plan_waypoint, static_obstacle, sector_cr (single
-agent and multi agent), horizontal_cr and merge are ported as tasks (see "Tasks"). descent and
-vertical_cr are not ported. The names `register_envs()` and the ids of BlueSky Gym do not exist
-here yet.** The simulator (multi agent, and single agent
+agent and multi agent), horizontal_cr, merge, descent and vertical_cr are ported as tasks (see
+"Tasks"; descent and vertical_cr are checked on the laptop CPU only). The names `register_envs()`
+and the ids of BlueSky Gym do not exist here yet.** The simulator (multi agent, and single agent
 with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
 batched environment with observation and reward exist. Checked against BlueSky in float64 on
 a CPU and on a GPU. License: GNU LGPL v3 (see "License").
@@ -34,10 +34,11 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
 - **Tasks:** a task (`tasks/base.py`) is one environment as a scenario generator in NumPy and
   pure JAX functions with fixed array sizes. The wrappers work with each task. Tasks today: the
   competition, plan_waypoint, static_obstacle, sector_cr (single agent, multi agent),
-  horizontal_cr and merge. See "Tasks".
-- **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types,
-  altitude changes, wind.
-- **Tests:** 464 pass on a laptop CPU (2026-12-28, run in four parallel parts, log in
+  horizontal_cr, merge, descent and vertical_cr. See "Tasks".
+- **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types, wind.
+  Altitude changes exist in descent and vertical_cr only.
+- **Tests:** 587 pass on a laptop CPU with descent and vertical_cr (2026-12-30, run in parallel parts,
+  `results/p5b_final_check.txt`); the 24 slow tests of these two tasks pass too. Before them: 464 passed on a laptop CPU (2026-12-28, run in four parallel parts, log in
   `results/tests_laptop_cpu_2026-12-28_p4_o15.txt`). On DAIC with the tests of commit c9bc1d4
   (before the drift check and the AVX-512 rule of 2026-12-27):
   CPU of the login node 364 passed, 4 skipped, 0 failed; Tesla V100 (job 328937, node cor1)
@@ -161,8 +162,10 @@ example `TaskEnv(PlanWaypointTask())` or `TaskParallelEnv(SectorCRZooTask(n_agen
 | `SectorCRZooTask` (`sector_cr.py`) | `bluesky_zoo/sector_cr` (PettingZoo) | `n_agents` (default 10) | 5 updates of 1 s | 350 m |
 | `HorizontalCRTask` (`horizontal_cr.py`) | `HorizontalCREnv-v0` | 6 | 10 updates of 5 s | 0 m, phase "ground" |
 | `MergeTask` (`merge.py`) | `MergeEnv-v0` | 20 (ownship + 19 intruders) | 10 updates of 5 s | 10,000 m, phase "cruise" |
+| `DescentTask` (`vertical.py`) | `DescentEnv-v0` | 1 | 30 updates of 1 s | 0 to 11,060 m, all phases |
+| `VerticalCRTask` (`vertical.py`) | `VerticalCREnv-v0` | 6 (agent + 5 intruders) | 30 updates of 1 s | 0 to 11,060 m, all phases |
 
-Checked against 46 recorded BlueSky episodes (`tests/golden/gym_*.npz`: 36 P3 + 10 merge,
+Without descent and vertical_cr (see below), checked against 46 recorded BlueSky episodes (`tests/golden/gym_*.npz`: 36 P3 + 10 merge,
 46,527 simulator updates in all, laptop CPU, float64; `results/gym_tasks_laptop_cpu_2026-12-27_p4.json`
 and the old-36 comparison in `results/p4_measurement_compare.json`):
 
@@ -204,7 +207,7 @@ Merge has its own rules and known differences:
 - Intruders use wrapped FIX/RWY route waypoints; the ownship observation uses the raw values. LNAV
   ends at the route end and the aircraft flies on. VNAV stays off.
 - The static CR phase requires a Python scalar altitude. Array altitudes raise `ValueError`;
-  runtime altitude is P5.
+  tasks with a changing altitude use `kinematics.substep_vertical`.
 - Plain JAX has measured last-bit differences in `hdg`, `ap_trk`, `tgt_hdg`, `curlegdir`, `lat`,
   `lon`, `turndist` and the post-route position check; the tests use R2 limits. The user
   approved these exceptions and the limits (D23, D29 in `docs/DECISIONS.md`). The two route checks use
@@ -225,6 +228,27 @@ Merge has its own rules and known differences:
   applied (D28) and approved (D29); all 90 raw episodes pass against them
   (`results/p4_extended40_approved.json`). The first check is retained in
   `results/p4_zero40_limits.json`.
+
+Descent and vertical_cr climb and descend (`kinematics.substep_vertical`), so each aircraft has its own
+altitude and flight phase. Checked against 104 BlueSky episodes: the 24 in `tests/golden/` and 80 more
+(seeds 100 to 119, policies `random` and `land`), 185,580 updates, laptop CPU, float64
+(`results/p5b_measure104.json`):
+
+- Scenario: the same bits in all 104 episodes, and in 4,060 more resets of BlueSky (1,000 descent,
+  3,060 vertical_cr). The random stream is then at the same place.
+- With `jit`: the flight phase, the speed limits, the capture of an altitude, the altitude itself, the
+  reward, the end flags, the intrusions and `final_altitude` are equal at each update or decision.
+  Largest float differences: position 2.3e-14 deg, vertical speed 4.3e-14 m/s, TAS 1.6e-12 m/s,
+  distance flown 4.1e-10 m, observation 1.4e-14.
+- Plain JAX: the same bits, with one exception. In 9 of the 52 vertical_cr episodes the longitude of
+  one intruder differs, by 1.7e-15 deg at most. The cause is one sine or cosine that differs by 1 ulp
+  (see above). The test has a limit of 2e-14 deg for it (D49 in `docs/DECISIONS.md`).
+- `DescentTask` starts each episode with a new aircraft. The reference does not remove the aircraft of
+  an episode that stopped before its end, so there the next episode starts with the old aircraft.
+- An action outside -1 to 1 is not clipped, as in the reference: an action of 2 asks for 25 m/s.
+- In vertical_cr the agent flies TO the runway point, and the runway distance is 200 km minus the
+  distance to that point. So the episode ends about 200 km after the point, as in the reference.
+- `final_altitude` is a float here. The reference gives the integer 0 before the end and -100 after a crash.
 
 Known difference for very small headings, in each environment that sends the heading command: BlueSky
 receives the target heading as text. Python writes a value other than 0 between -1e-4 and 1e-4 deg
@@ -250,7 +274,7 @@ equal tasks use the same compiled functions. Limits of this version:
   BlueSky Gym.
 - An observation is a dict of arrays. A task with `flat_obs = True` (sector_cr multi agent) gives
   one flat array per agent.
-- The flight model is level flight. The competition task flies between 75 ft and 10,000 ft
+- The flight model of all tasks but descent and vertical_cr is level flight. The competition task flies between 75 ft and 10,000 ft
   (limits not included); another `altitude` is an error there. `kinematics.substep(ground=True)`
   is the flight phase "ground" of OpenAP (an altitude of 75 ft or less; plan_waypoint and
   horizontal_cr fly at 0 m). The aircraft state holds the altitude, the vertical speed and their
@@ -670,7 +694,7 @@ gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 
 
 `scripts/record_golden.py`, `scripts/record_golden_gym.py` and `scripts/record_vertical.py` record the
 data in `tests/golden/` from BlueSky. They need the reference repo and its environment. The ten merge files are 4,404,740
-bytes (4.40474 MB); the golden directory has 92 `.npz` files and 36,602,286 bytes. See the text at the top
+bytes (4.40474 MB), the 24 files of descent and vertical_cr 5,810,681 bytes; the golden directory has 117 `.npz` files and 42,416,965 bytes. See the text at the top
 of each script.
 
 ## License

@@ -55,6 +55,8 @@ def main():
     ap.add_argument("--golden", type=Path, default=REPO / "tests" / "golden",
                     help="golden directory; use scratch/ for a pre-integration measurement")
     ap.add_argument("--merge", action="store_true", help="include the ten merge episodes in the default manifest")
+    ap.add_argument("--vertical", action="store_true",
+                    help="include the 24 episodes of descent and vertical_cr in the default manifest")
     ap.add_argument("--eager-updates", type=int, default=None,
                     help="updates of the plain JAX flight per file (default: all)")
     ap.add_argument("--eager-steps", action="store_true", help="also replay the decisions in plain JAX")
@@ -65,6 +67,8 @@ def main():
         names = list(gym_cases.FILES)
         if args.merge:
             names += list(gym_cases.MERGE_FILES)
+        if args.vertical:
+            names += list(gym_cases.VERTICAL_FILES)
     else:
         names = args.files
     golden = args.golden.resolve()

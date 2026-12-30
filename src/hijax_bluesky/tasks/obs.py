@@ -58,6 +58,28 @@ def airspeed_obs(tas, spd_mean, spd_std):
     return {"airspeed": ((tas - spd_mean) / spd_std)[None]}
 
 
+def altitude_obs(alt, vs, alt_mean, alt_std, vz_mean, vz_std):
+    """Mirror of ``OwnAltitudeObservation``."""
+    return {"altitude": ((alt - alt_mean) / alt_std)[None], "vz": ((vs - vz_mean) / vz_std)[None]}
+
+
+def target_altitude_obs(target_alt, alt_mean, alt_std):
+    """Mirror of ``TargetAltitudeObservation``."""
+    return {"target_altitude": ((target_alt - alt_mean) / alt_std)[None]}
+
+
+def runway_distance(lat, lon, rwy_lat, rwy_lon, default_distance):
+    """Give ``default_distance`` minus the distance to the runway point [km]. Negative: past it."""
+    _, dist = geo.kwikqdrdist_compiled(rwy_lat, rwy_lon, lat, lon)
+    return default_distance - dist * NM2KM
+
+
+def runway_obs(lat, lon, rwy_lat, rwy_lon, default_distance, dist_mean, dist_std):
+    """Mirror of ``RunwayDistanceObservation``."""
+    remaining = runway_distance(lat, lon, rwy_lat, rwy_lon, default_distance)
+    return {"runway_distance": ((remaining - dist_mean) / dist_std)[None]}
+
+
 def waypoint_obs(lat, lon, hdg, wpt_lat, wpt_lon, n, distance_norm, reached=None):
     """Mirror of ``WaypointObservation``: the ``n`` nearest waypoints.
 
@@ -76,11 +98,13 @@ def waypoint_obs(lat, lon, hdg, wpt_lat, wpt_lon, n, distance_norm, reached=None
     return out
 
 
-def intruder_obs(i, lat, lon, hdg, tas, valid, n, pos_norm=1_000_000, spd_norm=150, dist_norm=250):
+def intruder_obs(i, lat, lon, hdg, tas, valid, n, pos_norm=1_000_000, spd_norm=150, dist_norm=250,
+                 alt=None, vs=None, alt_norm=3000):
     """Mirror of ``IntruderObservation`` (body frame, sorted by distance) for aircraft ``i``.
 
     lat, lon, hdg, tas: ``[N]``, all aircraft. valid: ``[N]`` bool, the aircraft that exist.
-    x = ahead, y = right.
+    x = ahead, y = right. alt, vs: ``[N]`` or None; they add the keys ``altitude_difference`` and
+    ``vz_difference`` (``include_vertical`` of the reference).
     """
     brg, d_nm = geo.kwikqdrdist_compiled(lat[i], lon[i], lat, lon)
     order, filled = _nearest(d_nm, valid & (jnp.arange(lat.shape[0]) != i), n)
@@ -96,7 +120,7 @@ def intruder_obs(i, lat, lon, hdg, tas, valid, n, pos_norm=1_000_000, spd_norm=1
     vy = -vn_r * jnp.sin(own) + ve_r * jnp.cos(own)
     track = jnp.arctan2(vy, vx)
     pick = lambda values: _slots(values, order, filled, n)
-    return {
+    out = {
         "x_r": pick(dist_m * jnp.cos(rel_rad)) / pos_norm,
         "y_r": pick(dist_m * jnp.sin(rel_rad)) / pos_norm,
         "vx_r": pick(vx) / spd_norm,
@@ -105,6 +129,10 @@ def intruder_obs(i, lat, lon, hdg, tas, valid, n, pos_norm=1_000_000, spd_norm=1
         "sin_track": pick(jnp.sin(track)),
         "intruder_distance": pick(d_nm) / dist_norm,
     }
+    if alt is not None:
+        out["altitude_difference"] = pick(alt - alt[i]) / alt_norm
+        out["vz_difference"] = pick(vs - vs[i])
+    return out
 
 
 def obstacle_obs(lat, lon, hdg, obs_lat, obs_lon, obs_radius, n, distance_norm, radius_norm):
