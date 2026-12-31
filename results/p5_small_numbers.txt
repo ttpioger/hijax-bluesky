@@ -1,0 +1,93 @@
+Numbers of docs/DECISIONS.md that had no file in results/ (judge of P5, finding 4). Laptop CPU, float64.
+
+== D41, computed again 2026-12-31: zeros of the vertical speed, plain JAX, tests/golden/primitives3.npz
+  select + copysign (the code): 0 of 4734 (1 s) and 0 of 2468 (5 s) have another sign than BlueSky
+  product with the bool: 316 of 4734 (1 s) and 313 of 2468 (5 s)
+
+== D45, computed again 2026-12-31: generator against resets of BlueSky (bytes of each value, next random draw)
+  DescentTask seeds 0 to 999: 1000 resets, 0 with other bytes, 0 with another next draw
+  VerticalCRTask seeds 0 to 2999 and 5700 to 5759: 3060 resets, 0 with other bytes, 0 with another next draw
+  gen.creconfs against 25ed8c4: 100000 random inputs, 0 with other bytes
+
+== D46, output of the run of 2026-12-30 (not repeated: the computer was busy on 2026-12-31)
+  scan    B=1: compile 2.8 s, 761 decisions/s, check 14994.923290000
+  scan    B=256: compile 3.1 s, 10277 decisions/s, check 4274336.421700000
+  unroll  B=1: compile 10.8 s, 2376 decisions/s, check 14994.923290000
+  unroll  B=256: compile 10.7 s, 13703 decisions/s, check 4274336.421700000
+
+== D48, output of the run of 2026-12-30: seeds that a changed range of the vertical_cr generator changes
+  alt max 4001       2 of 3000 seeds differ, first [1534, 2014], in the 6 record seeds: []
+  alt min 1999    3000 of 3000 seeds differ, first [0, 1, 2, 3], in the 6 record seeds: [0, 1, 2]
+  late +101          4 of 3000 seeds differ, first [377, 1082, 1507, 2350], in the 6 record seeds: []
+  late +99           0 of 3000 seeds differ, first [], in the 6 record seeds: []
+  late 501        2619 of 3000 seeds differ, first [0, 1, 2, 3], in the 6 record seeds: [0, 1, 2]
+  early +501         5 of 3000 seeds differ, first [485, 521, 617, 1465], in the 6 record seeds: []
+  target 501         1 of 3000 seeds differ, first [1988], in the 6 record seeds: []
+  dpsi 316          66 of 3000 seeds differ, first [40, 63, 91, 111], in the 6 record seeds: []
+  cpa 6           1776 of 3000 seeds differ, first [1, 3, 4, 6], in the 6 record seeds: [1]
+  tlosh             23 of 3000 seeds differ, first [12, 250, 281, 500], in the 6 record seeds: []
+
+== Judge finding 1, 2026-12-31: runway distance, kwikqdrdist (Python) against kwikqdrdist_compiled
+  185684 recorded agent positions, 183010 with other bits, largest 6.2e-13 NM
+
+== Judge finding 2, 2026-12-31: jnp.exp against np.exp, density formula, 11000 to 11060 m
+  400000 random altitudes: 0.514 % with other bits. 60000 altitudes at 1 mm steps: 0.510 %
+
+== D42, output of 2026-12-30: 70,000 random one-step cases against BlueSky, all modes
+constants True True
+== dt1 plain
+  p               4/50000 abs 3.6e-12 rel 1.6e-16 zero-sign 0 >11km 4/2546 35kft-11km 0/14346
+  rho             5/50000 abs 5.6e-17 rel 1.5e-16 zero-sign 0 >11km 5/2546 35kft-11km 0/14346
+  drag            2/50000 abs 1.2e-10 rel 3.9e-16 zero-sign 0 >11km 2/2546 35kft-11km 0/14346
+  max_thrust      9/50000 abs 1.5e-11 rel 2.7e-16 zero-sign 0 >11km 2/2546 35kft-11km 7/14346
+  thrust          1/50000 abs 1.2e-10 rel 7.4e-16 zero-sign 0 >11km 1/2546 35kft-11km 0/14346
+  fuelflow        1/50000 abs 1.1e-15 rel 7.4e-16 zero-sign 0 >11km 1/2546 35kft-11km 0/14346
+  ap_tas          2/50000 abs 1.4e-14 rel 1.6e-16 zero-sign 0 >11km 2/2546 35kft-11km 0/14346
+  tgt_tas         1/50000 abs 1.4e-14 rel 1.2e-16 zero-sign 0 >11km 0/2546 35kft-11km 1/14346
+== dt1 jit
+  lat             1/50000 abs 7.1e-15 rel 1.4e-16 zero-sign 0 >11km 0/2546 35kft-11km 0/14346
+  lon            56/50000 abs 1.8e-15 rel 2.2e-16 zero-sign 0 >11km 4/2546 35kft-11km 16/14346
+  hdg            34/50000 abs 5.7e-14 rel 1.4e-14 zero-sign 0 >11km 0/2546 35kft-11km 1/14346
+  tas           467/50000 abs 1.4e-12 rel 1.5e-14 zero-sign 0 >11km 0/2546 35kft-11km 10/14346
+  cas          1304/50000 abs 5.1e-12 rel 4.0e-13 zero-sign 0 >11km 12/2546 35kft-11km 270/14346
+  ax          10657/50000 abs 2.4e-14 rel 4.1e-14 zero-sign 0 >11km 0/2546 35kft-11km 0/14346
+  distflown     467/50000 abs 1.4e-12 rel 1.5e-14 zero-sign 0 >11km 0/2546 35kft-11km 10/14346
+  vs             31/50000 abs 2.2e-14 rel 6.3e-14 zero-sign 0 >11km 0/2546 35kft-11km 0/14346
+  p           16414/50000 abs 1.6e-10 rel 2.0e-15 zero-sign 0 >11km 5/2546 35kft-11km 5742/14346
+  rho         15621/50000 abs 1.8e-15 rel 1.6e-15 zero-sign 0 >11km 6/2546 35kft-11km 5250/14346
+  temp         5857/50000 abs 5.7e-14 rel 2.2e-16 zero-sign 0 >11km 0/2546 35kft-11km 3496/14346
+  drag        20221/50000 abs 2.1e-09 rel 1.9e-15 zero-sign 0 >11km 561/2546 35kft-11km 6670/14346
+  max_thrust  33417/50000 abs 2.1e-09 rel 3.2e-14 zero-sign 0 >11km 1290/2546 35kft-11km 9900/14346
+  thrust      22658/50000 abs 2.1e-09 rel 2.5e-11 zero-sign 0 >11km 767/2546 35kft-11km 7063/14346
+  fuelflow    33575/50000 abs 5.3e-14 rel 7.1e-13 zero-sign 0 >11km 1506/2546 35kft-11km 9766/14346
+  axmax       10805/50000 abs 2.4e-14 rel 4.1e-14 zero-sign 0 >11km 0/2546 35kft-11km 0/14346
+  ap_tas       8254/50000 abs 2.4e-12 rel 3.2e-14 zero-sign 0 >11km 23/2546 35kft-11km 3374/14346
+  tgt_tas      6426/50000 abs 3.2e-12 rel 6.4e-14 zero-sign 0 >11km 91/2546 35kft-11km 2292/14346
+  tgt_vs       1343/50000 abs 1.9e-12 rel 2.6e-13 zero-sign 0 >11km 0/2546 35kft-11km 0/14346
+== dt5 plain
+  p               2/20000 abs 3.6e-12 rel 1.6e-16 zero-sign 0 >11km 2/1111 35kft-11km 0/5689
+  rho             3/20000 abs 5.6e-17 rel 1.5e-16 zero-sign 0 >11km 3/1111 35kft-11km 0/5689
+  drag            3/20000 abs 2.3e-10 rel 3.7e-16 zero-sign 0 >11km 3/1111 35kft-11km 0/5689
+  max_thrust      5/20000 abs 1.5e-11 rel 3.0e-16 zero-sign 0 >11km 3/1111 35kft-11km 2/5689
+  thrust          2/20000 abs 2.3e-10 rel 5.2e-16 zero-sign 0 >11km 2/1111 35kft-11km 0/5689
+  fuelflow        2/20000 abs 3.6e-15 rel 7.2e-16 zero-sign 0 >11km 2/1111 35kft-11km 0/5689
+  ap_tas          1/20000 abs 2.3e-13 rel 9.4e-16 zero-sign 0 >11km 1/1111 35kft-11km 0/5689
+== dt5 jit
+  lon            96/20000 abs 8.9e-16 rel 4.4e-16 zero-sign 0 >11km 5/1111 35kft-11km 25/5689
+  hdg           125/20000 abs 2.8e-13 rel 9.2e-15 zero-sign 0 >11km 0/1111 35kft-11km 4/5689
+  tas           846/20000 abs 1.1e-12 rel 1.4e-14 zero-sign 0 >11km 0/1111 35kft-11km 18/5689
+  cas           519/20000 abs 4.2e-12 rel 1.9e-13 zero-sign 0 >11km 5/1111 35kft-11km 110/5689
+  ax           3974/20000 abs 1.6e-14 rel 2.3e-14 zero-sign 0 >11km 0/1111 35kft-11km 0/5689
+  distflown     741/20000 abs 5.2e-12 rel 1.4e-14 zero-sign 0 >11km 0/1111 35kft-11km 13/5689
+  vs             10/20000 abs 1.1e-14 rel 9.2e-14 zero-sign 0 >11km 0/1111 35kft-11km 0/5689
+  p            6589/20000 abs 1.5e-10 rel 1.9e-15 zero-sign 0 >11km 3/1111 35kft-11km 2316/5689
+  rho          6267/20000 abs 1.6e-15 rel 1.7e-15 zero-sign 0 >11km 4/1111 35kft-11km 2135/5689
+  temp         2386/20000 abs 5.7e-14 rel 2.2e-16 zero-sign 0 >11km 0/1111 35kft-11km 1368/5689
+  drag         8003/20000 abs 1.4e-09 rel 1.7e-15 zero-sign 0 >11km 228/1111 35kft-11km 2686/5689
+  max_thrust  13449/20000 abs 1.6e-09 rel 2.1e-14 zero-sign 0 >11km 573/1111 35kft-11km 3953/5689
+  thrust       8881/20000 abs 1.4e-09 rel 9.0e-13 zero-sign 0 >11km 319/1111 35kft-11km 2788/5689
+  fuelflow    13268/20000 abs 3.2e-14 rel 4.4e-12 zero-sign 0 >11km 636/1111 35kft-11km 3882/5689
+  axmax        4253/20000 abs 1.6e-14 rel 2.3e-14 zero-sign 0 >11km 0/1111 35kft-11km 0/5689
+  ap_tas       3362/20000 abs 3.4e-12 rel 4.6e-14 zero-sign 0 >11km 12/1111 35kft-11km 1417/5689
+  tgt_tas      2586/20000 abs 3.4e-12 rel 3.2e-14 zero-sign 0 >11km 42/1111 35kft-11km 887/5689
+  tgt_vs        502/20000 abs 4.5e-13 rel 3.0e-13 zero-sign 0 >11km 0/1111 35kft-11km 0/5689

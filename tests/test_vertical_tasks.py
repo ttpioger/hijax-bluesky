@@ -11,6 +11,8 @@ simulator update (``scripts/record_golden_gym.py``). The helpers are those of ``
   updates. All updates of all episodes: marked ``slow``.
 - Flight and decisions with ``jit``: phase, speed limits, capture flag, end flags and counts are
   equal. The float values are inside the limits below. A value with no limit must be equal.
+- Decisions in plain JAX, on the recorded flight: the same bits, except the values of the intruders that
+  use an angle (``PLAIN_STEP_LIMIT``).
 - Rules that an episode cannot show at the exact limit have a small test of their own.
 
 Limits: rule R2, 10 times the largest value measured on the laptop CPU, rounded up to one digit, on
@@ -51,6 +53,14 @@ FLIGHT_LIMIT = {
 # agent). Two of the 9 are records: seed 2 with ``random`` and with ``land``.
 PLAIN_FLIGHT_LIMIT = {
     "vertical_cr": {"lon": 2e-14},
+}
+# Plain JAX, the values of a decision on the recorded flight. Only the angles to the intruders and the values made
+# with them differ: a sine, cosine or arctangent of JAX and of NumPy or C++ differs by 1 ulp for some arguments.
+# Measured on 136 episodes, 7,852 decisions (``results/p5b_plain_decisions.json``), rule R2. PROPOSED, the user
+# has not approved it yet (O23). Descent and each other value: equal.
+PLAIN_STEP_LIMIT = {
+    "vertical_cr": {"obs_x_r": 2e-15, "obs_y_r": 1e-15, "obs_vx_r": 5e-15, "obs_intruder_distance": 3e-15,
+                    "obs_track_times_speed": 2e-12},
 }
 STEP_LIMIT = {
     "descent": {"obs_altitude": 3e-15, "obs_vz": 4e-14, "obs_target_altitude": 2e-15, "obs_runway_distance":
@@ -162,6 +172,16 @@ def test_decisions_with_jit_are_those_of_bluesky(case, name):
     assert out["terminated"] == 0 and out["truncated"] == 0 and out["decisions"] == len(c.d["rewards"])
     assert out.get("info_total_intrusions", 0) == 0
     assert over(out, STEP_LIMIT[c.env], skip=NO_LIMIT) == {}
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_decisions_in_plain_jax_on_the_recorded_flight(case, name):
+    """The flight has its own plain test. Here ``step`` gets the recorded aircraft, so each decision is fast."""
+    c = case(name)
+    out = gym_replay.decisions_on_record(c.task, c.scenario, c.d, c.n)
+    assert set(STEP_REQUIRED[c.env]) <= set(out)
+    assert out["terminated"] == 0 and out["truncated"] == 0 and out["decisions"] == len(c.d["rewards"])
+    assert over(out, PLAIN_STEP_LIMIT.get(c.env, {}), skip=NO_LIMIT) == {}
 
 
 def test_the_records_reach_the_rules():

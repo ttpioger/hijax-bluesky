@@ -9,10 +9,12 @@ per field. ``decisions`` replays the task step by step and gives the largest
 difference per output. A difference of 0 means the same bits.
 """
 
+import dataclasses
 import json
 from pathlib import Path
 
 import jax
+import jax.numpy as jnp
 import numpy as np
 
 GOLDEN = Path(__file__).parent / "golden"
@@ -414,6 +416,25 @@ def decisions(task, scenario, d, action_rows, compiled=True, state_rows=None, dr
             raise AssertionError(f"the episode end is at decision {k}, the record has {len(d['rewards'])}")
     out["decisions"] = len(d["rewards"])
     return out
+
+
+def decisions_on_record(task, scenario, d, n):
+    """The decisions of a vertical task in plain JAX, with the flight taken from the record.
+
+    ``task.step`` runs as it is, but its flight gives the recorded aircraft at the end of the decision.
+    So the observation, the reward, the end flags and the info are checked in plain JAX at each decision,
+    without the slow plain flight (it has its own test).
+    """
+    class OnRecord(type(task)):
+        def command(self, ac, action):
+            return ac._replace(**action)
+
+        def fly(self, ac):
+            return ac, None
+
+    fields, end = STATE + MERGE_VERTICAL_STATE, d["decision_end_update"]
+    return decisions(OnRecord(**dataclasses.asdict(task)), scenario, d,
+                     lambda k: {f: jnp.asarray(d[f][end[k], :n]) for f in fields}, compiled=False, state_rows=n)
 
 
 def agent_actions(d, n_slots):

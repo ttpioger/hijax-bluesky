@@ -242,9 +242,13 @@ altitude and flight phase. Checked against 104 BlueSky episodes: the 24 in `test
   reward, the end flags, the intrusions and `final_altitude` are equal at each update or decision.
   Largest float differences: position 2.3e-14 deg, vertical speed 4.3e-14 m/s, TAS 1.6e-12 m/s,
   distance flown 4.1e-10 m, observation 1.4e-14.
-- Plain JAX: the same bits, with one exception. In 9 of the 52 vertical_cr episodes the longitude of
+- Plain JAX, flight: the same bits, with one exception. In 9 of the 52 vertical_cr episodes the longitude of
   one intruder differs, by 1.7e-15 deg at most. The cause is one sine or cosine that differs by 1 ulp
   (see above). The test has a limit of 2e-14 deg for it (D49 in `docs/DECISIONS.md`).
+  Above 11,000 m the exponential can also differ by 1 ulp (at 0.5 % of the altitudes; in none of these episodes).
+- Plain JAX, decisions (136 episodes, on the recorded flight): the reward, the end flags and the descent
+  observation have the same bits. In vertical_cr a few values of the intruders (`x_r`, `y_r`, `vx_r`, `cos_track`,
+  `sin_track`, `intruder_distance`) differ, by 4.4e-16 at most (`results/p5b_plain_decisions.json`).
 - `DescentTask` starts each episode with a new aircraft. The reference does not remove the aircraft of
   an episode that stopped before its end, so there the next episode starts with the old aircraft.
 - An action outside -1 to 1 is not clipped, as in the reference: an action of 2 asks for 25 m/s.
