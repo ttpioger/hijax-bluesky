@@ -466,8 +466,9 @@ single-agent episode. The Gym tasks (section 3) were not measured in float32.
 
 ## 7. Not measured
 
-- The change to `lax.scan` (D57) on a CPU with AVX-512. (On the laptop it passes, with the slow tests; 136 episodes
-  are inside the limits: `results/p5b_scan_decisions.json`.)
+- The plain JAX decisions of `descent` and `vertical_cr` on a GPU. (The change to `lax.scan`, D57, is measured on the laptop,
+  `results/p5b_scan_decisions.json`, and on a CPU with AVX-512, `results/p5b_daic_cpu_353496.json`: there each value is
+  exactly that of job 348045, before the change.)
 - Multi agent with a trained policy. A policy trained in float32 and tested in float64.
 
 ## 8. Sources
@@ -475,5 +476,5 @@ single-agent episode. The Gym tasks (section 3) were not measured in float32.
 `results/`: `gym_tasks_laptop_cpu_2026-12-27_p4.json`, `gym_tasks_daic_cpu_333704.json`, `gym_tasks_daic_gpu_333704.json`,
 `gym_tasks_daic_cpu_352992.json`, `gym_tasks_daic_gpu_352992.json`, `fingerprint_compare_352992.txt`,
 `p4_zero40_extended.json`, `p4_random40_extended.json`, `p4_seed364_limits.json` (320 merge episodes, maxima only),
-`p5b_measure104.json`, `p5b_daic_cpu_348045.json`, `fingerprint_compare_333704.txt`,
+`p5b_measure104.json`, `p5b_daic_cpu_348045.json`, `p5b_daic_cpu_353496.json`, `fingerprint_compare_333704.txt`,
 `cross_sim_straight_{sa,ma}_seed42.json`. Also `README.md`, `docs/DECISIONS.md` and `tests/test_float32.py`.
