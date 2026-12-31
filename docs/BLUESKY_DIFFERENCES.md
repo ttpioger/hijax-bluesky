@@ -92,7 +92,8 @@ no upper limit when the distance or the relative speed goes to 0.
 
 Decisions of `descent` and `vertical_cr` in plain JAX, on the recorded flight (136 episodes): reward, end flags and the
 `descent` observation are equal. In `vertical_cr` a few intruder values differ by at most 4.4e-16
-(`results/p5b_plain_decisions.json`). The tables below do not contain this check.
+(`results/p5b_plain_decisions.json`). The tables below do not contain this check. A whole `step` without `jit` has
+round-off too, because JAX compiles its `lax.scan`: TAS 1.3e-12 m/s, observation 1.4e-14 at most (D57).
 
 ### horizontal_cr (6 episodes)
 
@@ -457,7 +458,8 @@ single-agent episode. The Gym tasks (section 3) were not measured in float32.
 
 ## 7. Not measured
 
-- The slow tests of `descent` and `vertical_cr` after the change to `lax.scan` (D57), and that change on the laptop.
+- The change to `lax.scan` (D57) on a CPU with AVX-512. (On the laptop it passes, with the slow tests; 136 episodes
+  are inside the limits: `results/p5b_scan_decisions.json`.)
 - Multi agent with a trained policy. A policy trained in float32 and tested in float64.
 
 ## 8. Sources

@@ -249,6 +249,9 @@ altitude and flight phase. Checked against 104 BlueSky episodes: the 24 in `test
 - Plain JAX, decisions (136 episodes, on the recorded flight): the reward, the end flags and the descent
   observation have the same bits. In vertical_cr a few values of the intruders (`x_r`, `y_r`, `vx_r`, `cos_track`,
   `sin_track`, `intruder_distance`) differ, by 4.4e-16 at most (`results/p5b_plain_decisions.json`).
+  A whole `step` of these two tasks without `jit` has round-off, because JAX compiles its `lax.scan` (D57):
+  TAS 1.3e-12 m/s, observation 1.4e-14 at most. The reward, the end flags and the altitude stay equal.
+- GPU (NVIDIA A40, job 352992) and CPU with AVX-512 (job 348045, before D57): 576 passed, 5 skipped, 0 failed each.
 - `DescentTask` starts each episode with a new aircraft. The reference does not remove the aircraft of
   an episode that stopped before its end, so there the next episode starts with the old aircraft.
 - An action outside -1 to 1 is not clipped, as in the reference: an action of 2 asks for 25 m/s.
