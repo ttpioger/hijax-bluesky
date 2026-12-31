@@ -1,0 +1,63 @@
+== gym tasks on the GPU ==
+backend: gpu cuda:0
+horizontal_cr
+  scenario      {'wpt_lat': 7.1e-15}
+  flight_eager  {'lon': 1.8e-15, 'updates': 300}
+  flight_jit    {'lon': 3.6e-15, 'max_thrust': 2.9e-11, 'fuelflow': 1.1e-16, 'updates': 3000}
+  steps_jit     {'obs_x_r': 2.1e-15, 'obs_y_r': 2.1e-15, 'obs_vx_r': 6.7e-16, 'obs_vy_r': 3.3e-16, 'obs_cos_track': 2.8e-14, 'obs_sin_track': 4.6e-16, 'obs_intruder_distance': 8.9e-16, 'obs_cos_drift': 3.7e-14, 'obs_sin_drift': 1.5e-13, 'obs_waypoint_distance': 3.6e-15, 'obs_track_times_speed': 1.3e-13, 'info_average_drift': 2.7e-14, 'reward': 1.6e-14, 'total_reward': 5.9e-14, 'end_lon': 3.6e-15, 'decisions': 300}
+plan_waypoint
+  scenario      {}
+  flight_eager  {'lon': 8.9e-16, 'updates': 300}
+  flight_jit    {'lon': 8.9e-16, 'max_thrust': 2.9e-11, 'fuelflow': 1.1e-16, 'updates': 3000}
+  steps_jit     {'obs_cos_drift': 1.9e-14, 'obs_sin_drift': 2.1e-14, 'obs_waypoint_distance': 1.6e-15, 'end_lon': 8.9e-16, 'decisions': 300}
+sector_cr_ma
+  scenario      {}
+  flight_eager  {'lat': 3.6e-14, 'lon': 1.3e-14, 'hdg': 3.1e-12, 'tas': 6.3e-12, 'cas': 6.8e-12, 'ax': 3.6e-14, 'selspd': 5.8e-12, 'ap_trk': 3.1e-12, 'distflown': 4.2e-10, 'ap_tas': 6e-12, 'tgt_hdg': 3.1e-12, 'tgt_tas': 6.3e-12, 'drag': 2.4e-09, 'max_thrust': 2.7e-09, 'thrust': 2.4e-09, 'fuelflow': 2.3e-14, 'axmax': 5.4e-14, 'updates': 300}
+  flight_jit    {'lat': 3.6e-14, 'lon': 7.5e-15, 'hdg': 3.1e-12, 'tas': 6.3e-12, 'cas': 6.8e-12, 'ax': 6e-14, 'selspd': 6e-12, 'ap_trk': 3.1e-12, 'distflown': 7.1e-10, 'ap_tas': 6.3e-12, 'tgt_hdg': 3.1e-12, 'tgt_tas': 6.3e-12, 'drag': 2.4e-09, 'max_thrust': 2.7e-09, 'thrust': 5e-09, 'fuelflow': 4e-14, 'axmax': 6e-14, 'updates': 730}
+  steps_jit     {'obs': 1e-12, 'obs_track': 9.4e-13, 'obs_track_times_speed': 7.6e-12, 'info_total_reward': 1.1e-13, 'info_average_drift': 7.2e-16, 'reward': 5.4e-15, 'end_lat': 3.6e-14, 'end_lon': 7.5e-15, 'end_hdg': 3.1e-12, 'end_tas': 6.3e-12, 'end_cas': 6.1e-12, 'end_ax': 5.7e-14, 'end_selspd': 6e-12, 'end_ap_trk': 3.1e-12, 'end_distflown': 7.1e-10, 'decisions': 146, 'ended': 1}
+sector_cr
+  scenario      {}
+  flight_eager  {'lat': 7.1e-15, 'lon': 1.2e-14, 'hdg': 5.2e-12, 'tas': 5.5e-12, 'cas': 5.2e-12, 'ax': 2.8e-14, 'selspd': 5.2e-12, 'ap_trk': 4.9e-12, 'distflown': 4.2e-10, 'ap_tas': 5.5e-12, 'tgt_hdg': 4.9e-12, 'tgt_tas': 5.5e-12, 'drag': 1.6e-09, 'max_thrust': 1.7e-09, 'thrust': 1.9e-09, 'fuelflow': 1.5e-14, 'axmax': 5.4e-14, 'updates': 300}
+  flight_jit    {'lat': 7.1e-15, 'lon': 1.2e-14, 'hdg': 5.7e-12, 'tas': 3.1e-12, 'cas': 3.1e-12, 'ax': 2.8e-14, 'selspd': 2.7e-12, 'ap_trk': 5.8e-12, 'distflown': 5.8e-10, 'ap_tas': 3.1e-12, 'tgt_hdg': 5.8e-12, 'tgt_tas': 3.1e-12, 'drag': 8.4e-10, 'max_thrust': 1e-09, 'thrust': 2e-09, 'fuelflow': 1.6e-14, 'axmax': 3e-14, 'updates': 1000}
+  steps_jit     {'obs_cos_drift': 2.3e-13, 'obs_sin_drift': 2.5e-13, 'obs_airspeed': 5.1e-13, 'obs_x_r': 1e-14, 'obs_y_r': 1.2e-14, 'obs_vx_r': 1.1e-13, 'obs_vy_r': 1e-13, 'obs_cos_track': 1.8e-11, 'obs_sin_track': 6.8e-12, 'obs_intruder_distance': 3.1e-15, 'obs_track_times_speed': 1.2e-11, 'info_average_drift': 6.4e-15, 'reward': 3e-14, 'total_reward': 1.1e-13, 'end_lat': 7.1e-15, 'end_lon': 1.2e-14, 'end_hdg': 5.7e-12, 'end_tas': 3.1e-12, 'end_cas': 2.7e-12, 'end_selspd': 2.7e-12, 'end_ap_trk': 5.8e-12, 'end_distflown': 5.8e-10, 'decisions': 200}
+static_obstacle
+  scenario      {'wpt_lat': 7.1e-15, 'obs_lat': 7.1e-15, 'obs_vertices': 7.1e-15}
+  flight_eager  {'reset_hdg': 2.6e-13, 'reset_ap_trk': 2.6e-13, 'lon': 1.8e-15, 'hdg': 3.4e-13, 'tas': 1.6e-12, 'cas': 1.3e-12, 'ax': 8.8e-15, 'selspd': 1.3e-12, 'ap_trk': 3.4e-13, 'distflown': 3.1e-10, 'ap_tas': 1.6e-12, 'tgt_hdg': 3.4e-13, 'tgt_tas': 1.6e-12, 'drag': 4.9e-10, 'max_thrust': 4.4e-10, 'thrust': 4.9e-10, 'fuelflow': 4.2e-15, 'axmax': 1.5e-14, 'updates': 300}
+  flight_jit    {'reset_hdg': 2.6e-13, 'reset_ap_trk': 2.6e-13, 'lat': 7.1e-15, 'lon': 2.4e-14, 'hdg': 2e-12, 'tas': 3.1e-12, 'cas': 3.1e-12, 'ax': 2.8e-14, 'selspd': 2.7e-12, 'ap_trk': 2e-12, 'distflown': 6.4e-10, 'ap_tas': 3.1e-12, 'tgt_hdg': 2e-12, 'tgt_tas': 3.1e-12, 'drag': 8.4e-10, 'max_thrust': 1e-09, 'thrust': 2e-09, 'fuelflow': 1.6e-14, 'axmax': 3e-14, 'updates': 1000}
+  steps_jit     {'obs_cos_drift': 4.5e-14, 'obs_sin_drift': 2.3e-14, 'obs_waypoint_distance': 9.5e-15, 'obs_obstacle_distance': 1.2e-14, 'obs_obstacle_cos_bearing': 3.4e-14, 'obs_obstacle_sin_bearing': 3.1e-14, 'obs_obstacle_radius': 1.1e-16, 'info_average_drift': 1.2e-14, 'reward': 4.5e-16, 'total_reward': 7.1e-15, 'end_lat': 7.1e-15, 'end_lon': 2.4e-14, 'end_hdg': 2e-12, 'end_tas': 3.1e-12, 'end_cas': 2.7e-12, 'end_selspd': 2.7e-12, 'end_ap_trk': 2e-12, 'end_distflown': 6.4e-10, 'decisions': 100}
+727 s, /tudelft.net/staff-umbrella/rlml/hijax-bluesky/results/gym_tasks_daic_gpu_328937.json
+gym tasks on the GPU exit code: 0
+== gym tasks on the CPU of this node ==
+backend: cpu cpu:0
+horizontal_cr
+  scenario      {'wpt_lat': 7.1e-15}
+  flight_eager  {'updates': 3000}
+  flight_jit    {'lat': 7.1e-14, 'lon': 8.2e-15, 'hdg': 2.8e-13, 'ap_trk': 2.8e-13, 'distflown': 2.3e-13, 'tgt_hdg': 2.8e-13, 'drag': 7.3e-12, 'max_thrust': 2.9e-11, 'thrust': 1.5e-11, 'fuelflow': 2.2e-16, 'updates': 3000}
+  steps_jit     {'obs_x_r': 1.2e-14, 'obs_y_r': 1.3e-14, 'obs_vx_r': 3.4e-15, 'obs_vy_r': 3.2e-15, 'obs_cos_track': 3.3e-13, 'obs_sin_track': 2.3e-15, 'obs_intruder_distance': 1.9e-14, 'obs_cos_drift': 3.7e-14, 'obs_sin_drift': 1.5e-13, 'obs_waypoint_distance': 4e-14, 'obs_track_times_speed': 4e-13, 'info_average_drift': 2.6e-14, 'reward': 1.6e-14, 'total_reward': 9.2e-14, 'end_lat': 7.1e-14, 'end_lon': 8.2e-15, 'end_hdg': 2.8e-13, 'end_ap_trk': 2.8e-13, 'decisions': 300}
+  steps_eager   {'obs_x_r': 2.5e-16, 'obs_y_r': 2.8e-17, 'obs_vx_r': 2.2e-16, 'obs_vy_r': 5.6e-17, 'obs_cos_track': 3.3e-16, 'obs_sin_track': 3.3e-16, 'obs_intruder_distance': 1.1e-16, 'obs_cos_drift': 3.7e-14, 'obs_sin_drift': 1.5e-13, 'obs_waypoint_distance': 4e-15, 'obs_track_times_speed': 3.5e-14, 'info_average_drift': 2.7e-14, 'reward': 1.6e-14, 'total_reward': 5.9e-14, 'decisions': 300}
+plan_waypoint
+  scenario      {}
+  flight_eager  {'updates': 3000}
+  flight_jit    {'lat': 7.8e-14, 'lon': 1.1e-14, 'hdg': 4.5e-13, 'ap_trk': 4.5e-13, 'tgt_hdg': 4.5e-13, 'drag': 7.3e-12, 'max_thrust': 2.9e-11, 'thrust': 1.5e-11, 'fuelflow': 1.1e-16, 'updates': 3000}
+  steps_jit     {'obs_cos_drift': 3.2e-13, 'obs_sin_drift': 2.9e-13, 'obs_waypoint_distance': 1.2e-13, 'end_lat': 7.8e-14, 'end_lon': 1.1e-14, 'end_hdg': 4.5e-13, 'end_ap_trk': 4.5e-13, 'decisions': 300}
+  steps_eager   {'obs_cos_drift': 1.1e-16, 'obs_sin_drift': 5e-16, 'obs_waypoint_distance': 2.2e-16, 'decisions': 300}
+sector_cr_ma
+  scenario      {}
+  flight_eager  {'updates': 730}
+  flight_jit    {'lat': 7.1e-15, 'lon': 8e-15, 'hdg': 1.5e-12, 'tas': 6.2e-12, 'cas': 6.5e-12, 'ax': 6e-14, 'selspd': 5.7e-12, 'ap_trk': 1.2e-12, 'distflown': 7.9e-10, 'ap_tas': 6e-12, 'tgt_hdg': 1.2e-12, 'tgt_tas': 6.1e-12, 'drag': 1.5e-09, 'max_thrust': 2.2e-09, 'thrust': 5e-09, 'fuelflow': 4e-14, 'axmax': 6e-14, 'updates': 730}
+  steps_jit     {'obs': 1e-12, 'obs_track': 3.5e-13, 'obs_track_times_speed': 5.9e-12, 'info_total_reward': 1.1e-13, 'info_average_drift': 6.1e-16, 'reward': 2.3e-15, 'end_lat': 7.1e-15, 'end_lon': 8e-15, 'end_hdg': 1.3e-12, 'end_tas': 6.1e-12, 'end_cas': 5.7e-12, 'end_ax': 5.7e-14, 'end_selspd': 5.7e-12, 'end_ap_trk': 1.2e-12, 'end_distflown': 7.9e-10, 'decisions': 146, 'ended': 1}
+  steps_eager   {'obs': 3.5e-15, 'obs_track': 3.3e-16, 'obs_track_times_speed': 5.6e-14, 'info_total_reward': 1.1e-13, 'info_average_drift': 4.4e-16, 'reward': 4.4e-16, 'decisions': 146, 'ended': 1}
+sector_cr
+  scenario      {}
+  flight_eager  {'updates': 1000}
+  flight_jit    {'lat': 7.1e-15, 'lon': 6.2e-15, 'hdg': 3.6e-12, 'tas': 3.2e-12, 'cas': 3.6e-12, 'ax': 3.7e-14, 'selspd': 3.2e-12, 'ap_trk': 3.6e-12, 'distflown': 2.3e-10, 'ap_tas': 3.2e-12, 'tgt_hdg': 3.6e-12, 'tgt_tas': 3.2e-12, 'drag': 1.1e-09, 'max_thrust': 1.1e-09, 'thrust': 2.8e-09, 'fuelflow': 2.3e-14, 'axmax': 3.7e-14, 'updates': 1000}
+  steps_jit     {'obs_cos_drift': 3e-13, 'obs_sin_drift': 1.6e-13, 'obs_airspeed': 5.3e-13, 'obs_x_r': 6.3e-15, 'obs_y_r': 7.6e-15, 'obs_vx_r': 6.6e-14, 'obs_vy_r': 6.3e-14, 'obs_cos_track': 1.1e-11, 'obs_sin_track': 4.2e-12, 'obs_intruder_distance': 3.1e-15, 'obs_track_times_speed': 7e-12, 'info_average_drift': 6.2e-15, 'reward': 3.4e-14, 'total_reward': 5.7e-14, 'end_lat': 7.1e-15, 'end_lon': 6.2e-15, 'end_hdg': 3.6e-12, 'end_tas': 3.2e-12, 'end_cas': 3.2e-12, 'end_selspd': 3.2e-12, 'end_ap_trk': 3.6e-12, 'end_distflown': 2.3e-10, 'decisions': 200}
+  steps_eager   {'obs_sin_drift': 1.1e-16, 'obs_x_r': 1.4e-17, 'obs_y_r': 3.5e-18, 'obs_cos_track': 1.1e-16, 'obs_sin_track': 1.1e-16, 'obs_intruder_distance': 1.4e-17, 'obs_track_times_speed': 2.1e-14, 'info_average_drift': 8.9e-16, 'decisions': 200}
+static_obstacle
+  scenario      {'wpt_lat': 7.1e-15, 'obs_lat': 7.1e-15, 'obs_vertices': 7.1e-15}
+  flight_eager  {'reset_hdg': 2.6e-13, 'reset_ap_trk': 2.6e-13, 'lat': 7.1e-15, 'lon': 1.4e-14, 'hdg': 4.5e-13, 'ap_trk': 4.5e-13, 'tgt_hdg': 4.5e-13, 'updates': 1000}
+  flight_jit    {'reset_hdg': 2.6e-13, 'reset_ap_trk': 2.6e-13, 'lat': 7.1e-15, 'lon': 2.8e-14, 'hdg': 3e-12, 'tas': 3.2e-12, 'cas': 3.6e-12, 'ax': 3.7e-14, 'selspd': 3.2e-12, 'ap_trk': 3e-12, 'distflown': 2.9e-10, 'ap_tas': 3.2e-12, 'tgt_hdg': 3e-12, 'tgt_tas': 3.2e-12, 'drag': 1.1e-09, 'max_thrust': 1.1e-09, 'thrust': 2.8e-09, 'fuelflow': 2.3e-14, 'axmax': 3.7e-14, 'updates': 1000}
+  steps_jit     {'obs_cos_drift': 5.5e-14, 'obs_sin_drift': 2.5e-14, 'obs_waypoint_distance': 1.1e-14, 'obs_obstacle_distance': 1.3e-14, 'obs_obstacle_cos_bearing': 4.7e-14, 'obs_obstacle_sin_bearing': 4.6e-14, 'obs_obstacle_radius': 1.1e-16, 'info_average_drift': 1.1e-14, 'reward': 5.3e-16, 'total_reward': 9.1e-15, 'end_lat': 7.1e-15, 'end_lon': 2.8e-14, 'end_hdg': 3e-12, 'end_tas': 3.2e-12, 'end_cas': 3.2e-12, 'end_selspd': 3.2e-12, 'end_ap_trk': 3e-12, 'end_distflown': 2.9e-10, 'decisions': 100}
+  steps_eager   {'obs_cos_drift': 2e-14, 'obs_sin_drift': 7.9e-15, 'obs_waypoint_distance': 6.6e-15, 'obs_obstacle_distance': 9.9e-15, 'obs_obstacle_cos_bearing': 2.4e-14, 'obs_obstacle_sin_bearing': 1.8e-14, 'info_average_drift': 6.9e-15, 'reward': 2.1e-16, 'total_reward': 8.9e-16, 'end_lat': 7.1e-15, 'end_lon': 1.4e-14, 'end_hdg': 4.5e-13, 'end_ap_trk': 4.5e-13, 'decisions': 100}
+389 s, /tudelft.net/staff-umbrella/rlml/hijax-bluesky/results/gym_tasks_daic_cpu_328937.json
+gym tasks on the CPU exit code: 0

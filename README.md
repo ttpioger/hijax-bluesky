@@ -603,11 +603,29 @@ GPU: `results/benchmark_daic_gpu_231141.json`, `results/fingerprint_*.json`, job
 The code takes its number type from the scenario arrays (`scenario_np.to_arrays(..., dtype=np.float32)`).
 For float64, enable it before the first JAX call: `jax.config.update("jax_enable_x64", True)`.
 
-- float64 gives the flights of BlueSky (see "Fidelity to BlueSky"). Use it for each reported result.
-- float32 is faster. It is not a fidelity mode. Measured against the 21 recorded BlueSky
-  episodes (`jit`): position up to about 210 m for an agent and 2.5 km for an intruder on a
-  route, true airspeed 0.05 m/s. The counters differ in 8 of the 12 multi-agent episodes and
-  in 1 of the 9 single-agent episodes. All values stay float32 (`tests/test_float32.py`).
+**The two number types give different results.** Do not expect the flights or the score of BlueSky in float32.
+
+21 recorded BlueSky episodes of the competition task (up to 3000 s), `jit`, laptop CPU:
+
+| Largest difference to BlueSky | float64 | float32 |
+|---|---|---|
+| Position, multi agent | 3.6e-13 deg (about 0.04 micrometre) | 0.0019 deg (about 210 m) |
+| Position, single agent: the agent | 5.7e-14 deg | 0.0015 deg |
+| Position, single agent: intruders on a route | 4.8e-11 deg (about 5 micrometres) | 0.034 deg (about 2.5 km) |
+| Heading, multi agent | 1.4e-11 deg | 0.014 deg |
+| Heading, single agent: the agent | 1.1e-12 deg | 0.0055 deg |
+| Heading, single agent: intruders on a route | 1.0e-9 deg | 1.7 deg |
+| True airspeed, multi agent | 9.8e-12 m/s | 0.051 m/s |
+| Distance flown, multi agent | 1.0e-8 m | 180 m |
+| Multi-agent episodes with different counters | 0 of 12 | 8 of 12 |
+| Single-agent episodes with different counters | 0 of 9 | 1 of 9 |
+
+- float64 gives the flights of BlueSky, with round-off only. Use it to compare with BlueSky and for each
+  reported result.
+- float32 is faster, but it is not a fidelity mode. The rounding errors add up during the flight. In 3 multi-agent
+  episodes, the goal capture of one aircraft also differs. In 1 single-agent episode, the end differs. All values
+  stay float32 (`tests/test_float32.py`).
+- State the number type with each result that you publish.
 - Not measured: the score of a policy trained in float32 and tested in float64.
 
 ## Scenario generator

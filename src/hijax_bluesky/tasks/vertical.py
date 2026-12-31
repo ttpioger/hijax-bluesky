@@ -34,6 +34,7 @@ from typing import ClassVar, NamedTuple
 
 import jax.numpy as jnp
 import numpy as np
+from jax import lax
 
 from .. import geo, kinematics
 from ..constants import FT
@@ -174,8 +175,8 @@ class DescentTask(Task):
 
     def step(self, state, scenario, action):
         ac = self.command(state.ac, action)
-        for _ in range(self.action_frequency):
-            ac, _ = self.fly(ac)
+        # A loop, not 30 copies of the update: the GPU compiler does not finish with the copies.
+        ac, _ = lax.scan(lambda a, _: (self.fly(a)[0], None), ac, None, length=self.action_frequency)
         runway_km = obs.runway_distance(ac.lat[0], ac.lon[0], RWY_LAT, RWY_LON, DEFAULT_RWY_DIS)
         reward, crash, landed = end_rule(runway_km, ac.alt[0], scenario.target_alt[0])
         count = jnp.zeros((), jnp.int32)

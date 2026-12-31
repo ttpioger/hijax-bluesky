@@ -1,0 +1,105 @@
+....................................................................FF.. [ 19%]
+........................FFF............................................. [ 39%]
+................................................s....................... [ 59%]
+........................................................................ [ 78%]
+.................................................ss..................... [ 98%]
+......                                                                   [100%]
+=================================== FAILURES ===================================
+___ test_generator_gives_the_scenario_of_bluesky[horizontal_cr_seed2_random] ___
+
+case = <function case.<locals>.get at 0x1502b22e92d0>
+name = 'horizontal_cr_seed2_random'
+
+    @pytest.mark.parametrize("name", FILES)
+    def test_generator_gives_the_scenario_of_bluesky(case, name):
+>       assert over(case(name).scenario_differences(), {}, exact=True) == {}      # NumPy only
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'wpt_lat': 7...357601002e-15} == {}
+E         
+E         Left contains 1 more item:
+E         {'wpt_lat': 7.105427357601002e-15}
+E         Use -v to get more diff
+
+tests/test_gym_tasks.py:116: AssertionError
+____ test_generator_gives_the_scenario_of_bluesky[horizontal_cr_seed2_zero] ____
+
+case = <function case.<locals>.get at 0x1502b22e92d0>
+name = 'horizontal_cr_seed2_zero'
+
+    @pytest.mark.parametrize("name", FILES)
+    def test_generator_gives_the_scenario_of_bluesky(case, name):
+>       assert over(case(name).scenario_differences(), {}, exact=True) == {}      # NumPy only
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'wpt_lat': 7...357601002e-15} == {}
+E         
+E         Left contains 1 more item:
+E         {'wpt_lat': 7.105427357601002e-15}
+E         Use -v to get more diff
+
+tests/test_gym_tasks.py:116: AssertionError
+__ test_generator_gives_the_scenario_of_bluesky[static_obstacle_seed2_random] __
+
+case = <function case.<locals>.get at 0x1502b22e92d0>
+name = 'static_obstacle_seed2_random'
+
+    @pytest.mark.parametrize("name", FILES)
+    def test_generator_gives_the_scenario_of_bluesky(case, name):
+>       assert over(case(name).scenario_differences(), {}, exact=True) == {}      # NumPy only
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'wpt_lat': 7...357601002e-15} == {}
+E         
+E         Left contains 1 more item:
+E         {'wpt_lat': 7.105427357601002e-15}
+E         Use -v to get more diff
+
+tests/test_gym_tasks.py:116: AssertionError
+___ test_generator_gives_the_scenario_of_bluesky[static_obstacle_seed2_zero] ___
+
+case = <function case.<locals>.get at 0x1502b22e92d0>
+name = 'static_obstacle_seed2_zero'
+
+    @pytest.mark.parametrize("name", FILES)
+    def test_generator_gives_the_scenario_of_bluesky(case, name):
+>       assert over(case(name).scenario_differences(), {}, exact=True) == {}      # NumPy only
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'wpt_lat': 7...357601002e-15} == {}
+E         
+E         Left contains 1 more item:
+E         {'wpt_lat': 7.105427357601002e-15}
+E         Use -v to get more diff
+
+tests/test_gym_tasks.py:116: AssertionError
+___ test_generator_gives_the_scenario_of_bluesky[static_obstacle_seed5_zero] ___
+
+case = <function case.<locals>.get at 0x1502b22e92d0>
+name = 'static_obstacle_seed5_zero'
+
+    @pytest.mark.parametrize("name", FILES)
+    def test_generator_gives_the_scenario_of_bluesky(case, name):
+>       assert over(case(name).scenario_differences(), {}, exact=True) == {}      # NumPy only
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'obs_lat': 7...357601002e-15} == {}
+E         
+E         Left contains 2 more items:
+E         {'obs_lat': 7.105427357601002e-15, 'obs_vertices': 7.105427357601002e-15}
+E         Use -v to get more diff
+
+tests/test_gym_tasks.py:116: AssertionError
+=============================== warnings summary ===============================
+tests/test_gym.py::test_gymnasium_api
+  /home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/gymnasium/utils/env_checker.py:372: UserWarning: [33mWARN: A Box observation space minimum value is -infinity. This is probably too low.[0m
+    logger.warn(
+
+tests/test_gym.py::test_gymnasium_api
+  /home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/gymnasium/utils/env_checker.py:376: UserWarning: [33mWARN: A Box observation space maximum value is infinity. This is probably too high.[0m
+    logger.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_gym_tasks.py::test_generator_gives_the_scenario_of_bluesky[horizontal_cr_seed2_random]
+FAILED tests/test_gym_tasks.py::test_generator_gives_the_scenario_of_bluesky[horizontal_cr_seed2_zero]
+FAILED tests/test_gym_tasks.py::test_generator_gives_the_scenario_of_bluesky[static_obstacle_seed2_random]
+FAILED tests/test_gym_tasks.py::test_generator_gives_the_scenario_of_bluesky[static_obstacle_seed2_zero]
+FAILED tests/test_gym_tasks.py::test_generator_gives_the_scenario_of_bluesky[static_obstacle_seed5_zero]
+5 failed, 358 passed, 4 skipped, 55 deselected, 2 warnings in 1047.70s (0:17:27)
+pytest exit code: 1

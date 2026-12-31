@@ -1,0 +1,48 @@
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 37%]
+......................................s................................. [ 49%]
+........................................................................ [ 62%]
+....................................................................ss.. [ 74%]
+........................................................................ [ 86%]
+...Timeout (0:10:00)!
+Thread 0x00001507939ea740 [python] (most recent call first):
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/jax/_src/array.py", line 671 in _value
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/jax/_src/profiler.py", line 574 in wrapper
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/jax/_src/array.py", line 431 in __array__
+  File "/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/gym_replay.py", line 386 in check
+  File "/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/gym_replay.py", line 401 in decisions
+  File "/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/gym_cases.py", line 151 in steps
+  File "/tudelft.net/staff-umbrella/rlml/hijax-bluesky/tests/test_vertical_tasks.py", line 160 in test_decisions_with_jit_are_those_of_bluesky
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/python.py", line 187 in pytest_pyfunc_call
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_execution.py", line 147 in _multicall
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_manager.py", line 183 in _hookexec
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_caller.py", line 197 in __call__
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/python.py", line 1798 in runtest
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/runner.py", line 184 in pytest_runtest_call
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_execution.py", line 147 in _multicall
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_manager.py", line 183 in _hookexec
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_caller.py", line 197 in __call__
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/runner.py", line 250 in <lambda>
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/runner.py", line 361 in from_call
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/runner.py", line 249 in call_and_report
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/runner.py", line 139 in runtestprotocol
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/runner.py", line 118 in pytest_runtest_protocol
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_execution.py", line 147 in _multicall
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_manager.py", line 183 in _hookexec
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_caller.py", line 197 in __call__
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/main.py", line 411 in pytest_runtestloop
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_execution.py", line 147 in _multicall
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_manager.py", line 183 in _hookexec
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_caller.py", line 197 in __call__
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/main.py", line 387 in _main
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/main.py", line 333 in wrap_session
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/main.py", line 380 in pytest_cmdline_main
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_execution.py", line 147 in _multicall
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_manager.py", line 183 in _hookexec
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pluggy/_caller.py", line 197 in __call__
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/config/__init__.py", line 262 in _main
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/_pytest/config/__init__.py", line 286 in _console_main
+  File "/home/tpioger/linuxhome/venvs/hijax-bluesky/lib/python3.14/site-packages/pytest/__main__.py", line 9 in <module>
+  File "<frozen runpy>", line 88 in _run_code
+  File "<frozen runpy>", line 203 in _run_module_as_main
