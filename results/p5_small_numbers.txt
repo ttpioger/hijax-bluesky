@@ -91,3 +91,17 @@ constants True True
   ap_tas       3362/20000 abs 3.4e-12 rel 4.6e-14 zero-sign 0 >11km 12/1111 35kft-11km 1417/5689
   tgt_tas      2586/20000 abs 3.4e-12 rel 3.2e-14 zero-sign 0 >11km 42/1111 35kft-11km 887/5689
   tgt_vs        502/20000 abs 4.5e-13 rel 3.0e-13 zero-sign 0 >11km 0/1111 35kft-11km 0/5689
+
+== Judge 2, finding 1, 2026-12-31: vx_r and vy_r, NumPy against plain JAX, TAS 60 to 260 m/s, laptop CPU (scratch/p5/vy_headings.py)
+intruder headings in 4,000 scenarios (seeds 0 to 3999): 458
+cos differs at [(-90.00000000000001, 2.465190328815662e-32)]
+sin differs at [(-21.000000000000032, 5.551115123125783e-17)]
+values each: 1832000 | vx_r differs 972 largest 4.440892098500626e-16 | vy_r differs 2590 largest 9.860761315262648e-32
+
+== Judge 2, finding 3, 2026-12-31: decisions with jit, 32 episodes of judge 1 (seeds 201 to 206), code before (37783ea) and after lax.scan (2a9fea8), laptop CPU
+before:
+32 {('descent', 'obs_altitude'): 4.440892098500626e-16, ('descent', 'obs_vz'): 3.1086244689504383e-15, ('descent', 'end_tas'): 9.094947017729282e-13, ('vertical_cr', 'obs_altitude'): 4.440892098500626e-16, ('vertical_cr', 'obs_vz'): 5.329070518200751e-15, ('vertical_cr', 'obs_vz_difference'): 2.842170943040401e-14, ('vertical_cr', 'obs_vx_r'): 7.993605777301127e-15, ('vertical_cr', 'obs_vy_r'): 1.9984014443252818e-15, ('vertical_cr', 'end_tas'): 1.1937117960769683e-12}
+after:
+32 {('descent', 'obs_altitude'): 4.440892098500626e-16, ('descent', 'obs_vz'): 3.1086244689504383e-15, ('descent', 'end_tas'): 9.094947017729282e-13, ('vertical_cr', 'obs_altitude'): 4.440892098500626e-16, ('vertical_cr', 'obs_vz'): 5.329070518200751e-15, ('vertical_cr', 'obs_vz_difference'): 2.842170943040401e-14, ('vertical_cr', 'obs_vx_r'): 7.993605777301127e-15, ('vertical_cr', 'obs_vy_r'): 1.9984014443252818e-15, ('vertical_cr', 'end_tas'): 1.1937117960769683e-12}
+after, whole step without jit, one episode (the largest obs_vz_difference):
+no jit vertical_cr_seed201_jedge.npz {'obs_vz': 5.329070518200751e-15, 'obs_runway_distance': 2.8449465006019636e-16, 'obs_x_r': 1.1102230246251565e-16, 'obs_y_r': 1.1102230246251565e-16, 'obs_vx_r': 7.105427357601002e-15, 'obs_vy_r': 2.220446049250313e-16, 'obs_cos_track': 1.7763568394002505e-15, 'obs_sin_track': 1.9984014443252818e-15, 'obs_intruder_distance': 2.220446049250313e-16, 'obs_vz_difference': 2.842170943040401e-14, 'obs_track_times_speed': 5.115103459194574e-13, 'end_tas': 1.0231815394945443e-12}

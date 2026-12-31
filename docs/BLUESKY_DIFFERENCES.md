@@ -92,8 +92,14 @@ no upper limit when the distance or the relative speed goes to 0.
 
 Decisions of `descent` and `vertical_cr` in plain JAX, on the recorded flight (136 episodes): reward, end flags and the
 `descent` observation are equal. In `vertical_cr` a few intruder values differ by at most 4.4e-16
-(`results/p5b_plain_decisions.json`). The tables below do not contain this check. A whole `step` without `jit` has
-round-off too, because JAX compiles its `lax.scan`: TAS 1.3e-12 m/s, observation 1.4e-14 at most (D57).
+(`results/p5b_plain_decisions.json`); `obs_vy_r` differs by 1e-31 at most, only with an intruder at heading
+-90.00000000000001 deg (D58). The tables below do not contain this check. A whole `step` without `jit` has
+round-off too, because JAX compiles its `lax.scan`: TAS 1.3e-12 m/s, observation 2.8e-14 (largest measured, D57).
+
+The `jit` columns of `descent` and `vertical_cr` for the laptop are from 104 episodes, before `lax.scan`. On 136 episodes,
+with `lax.scan`, three values are larger: `obs_altitude` 4.4e-16 (both tasks), `obs_vz` 5.3e-15 and `obs_vz_difference` 2.8e-14
+(`vertical_cr`; `results/p5b_scan_decisions.json`). The cause is the 32 more episodes, not `lax.scan`: the code before it gives
+the same three values there (`results/p5_small_numbers.txt`).
 
 ### horizontal_cr (6 episodes)
 
@@ -413,8 +419,10 @@ Equal (difference 0) in each column that has the value: `reset_lat`, `reset_lon`
 | Heading and speed command formulas, 25,071 commands | 0 (plain JAX) |
 | Scenario starts, `descent` 1,000 and `vertical_cr` 3,060 resets | 0 |
 
-Plain JAX, exception above 35,000 ft: maximum thrust, 2.6e-16 relative, 1 case. `jnp.log` and `jnp.exp`
-differ from NumPy in the last bit there. Per-value results of the vertical update: `results/p5a_vertical_measure.txt`.
+Plain JAX, exception above 35,000 ft: maximum thrust, 2.6e-16 relative, 1 case of 7,202. `jnp.log` and `jnp.exp`
+differ from NumPy in the last bit there. In 70,000 random cases: maximum thrust in 14, 3.0e-16 relative at most. Also pressure,
+density, drag, thrust, fuel flow and the speed targets, in 1 to 8 cases each, nearly all above 11,000 m, 9.4e-16 relative at most
+(`results/p5_small_numbers.txt`, D42). Per-value results of the vertical update: `results/p5a_vertical_measure.txt`.
 
 ## 5. Differences in behaviour (not round-off)
 

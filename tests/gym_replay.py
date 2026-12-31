@@ -423,7 +423,8 @@ def decisions_on_record(task, scenario, d, n):
 
     ``task.step`` runs as it is, but its flight gives the recorded aircraft at the end of the decision.
     So the observation, the reward, the end flags and the info are checked in plain JAX at each decision,
-    without the slow plain flight (it has its own test).
+    without the slow plain flight (it has its own test). The ``end_`` values come from the record too, so they
+    are always equal here: only the flight tests check them.
     """
     class OnRecord(type(task)):
         def command(self, ac, action):

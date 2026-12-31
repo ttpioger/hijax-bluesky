@@ -51,7 +51,8 @@ if [ "$("$PY" -c "import jax; print(jax.default_backend())")" != "gpu" ]; then
 fi
 
 # 1. The test suite on the GPU (float64). A failure does not stop the job.
-"$PY" -m pytest -q -p no:cacheprovider 2>&1 | tee "results/gpu_tests_${JOB}.txt"
+{ hostname; git log -1 --format="commit %h"; git status --short -uno; } 2>&1 | tee "results/gpu_tests_${JOB}.txt"
+"$PY" -m pytest -q -p no:cacheprovider 2>&1 | tee -a "results/gpu_tests_${JOB}.txt"
 echo "pytest exit code: ${PIPESTATUS[0]}" | tee -a "results/gpu_tests_${JOB}.txt"
 
 # 2. Machine check: the same recorded flights on the GPU and on the CPU of this node.

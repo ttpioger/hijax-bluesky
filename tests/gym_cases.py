@@ -44,11 +44,13 @@ MERGE_EPISODES = (
     "merge_seed0_random", "merge_seed1_random",
     "merge_seed0_runway", "merge_seed1_runway", "merge_seed2_runway", "merge_seed0_slow",
 )
-# The tasks with vertical motion (plan step P5b), 12 episodes per task.
+# The tasks with vertical motion (plan step P5b), 12 episodes per task, and one episode with an intruder at
+# heading -90.00000000000001 deg, where the cosine of JAX and of NumPy differs by 1 ulp (D58).
 VERTICAL_ENVS = ("descent", "vertical_cr")
 VERTICAL_POLICIES = ("seed0_zero", "seed1_zero", "seed5724_zero", "seed0_random", "seed1_random", "seed2_random",
                      "seed0_down", "seed0_up", "seed0_land", "seed1_land", "seed2_land", "seed0_double")
-VERTICAL_EPISODES = tuple(f"{env}_{episode}" for env in VERTICAL_ENVS for episode in VERTICAL_POLICIES)
+VERTICAL_EPISODES = (*(f"{env}_{episode}" for env in VERTICAL_ENVS for episode in VERTICAL_POLICIES),
+                     "vertical_cr_seed1021_down")
 FILES = OLD_GYM_EPISODES
 MERGE_FILES = MERGE_EPISODES
 VERTICAL_FILES = VERTICAL_EPISODES

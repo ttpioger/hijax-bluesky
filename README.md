@@ -3,10 +3,10 @@
 A simulator in JAX for the BlueSky competition task (single agent and multi agent).
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
-**Status (2026-12-30): the port of the competition task is complete (2026-12-03). The port of the
+**Status (2026-12-31): the port of the competition task is complete (2026-12-03). The port of the
 other BlueSky Gym environments is in progress: plan_waypoint, static_obstacle, sector_cr (single
 agent and multi agent), horizontal_cr, merge, descent and vertical_cr are ported as tasks (see
-"Tasks"; descent and vertical_cr are checked on the laptop CPU only). The names `register_envs()`
+"Tasks"; each is also checked on a GPU and on a CPU with AVX-512). The names `register_envs()`
 and the ids of BlueSky Gym do not exist here yet.** The simulator (multi agent, and single agent
 with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
 batched environment with observation and reward exist. Checked against BlueSky in float64 on
@@ -37,8 +37,8 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   horizontal_cr, merge, descent and vertical_cr. See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types, wind.
   Altitude changes exist in descent and vertical_cr only.
-- **Tests:** 587 pass on a laptop CPU with descent and vertical_cr (2026-12-30, run in parallel parts,
-  `results/p5b_final_check.txt`); the 24 slow tests of these two tasks pass too. Before them: 464 passed on a laptop CPU (2026-12-28, run in four parallel parts, log in
+- **Tests:** 615 pass on a laptop CPU, 0 failed (2026-12-31, run in two parallel parts,
+  `results/tests_laptop_cpu_2026-12-31_judge2.txt`); the 25 slow tests of descent and vertical_cr pass too. Before these two tasks: 464 passed on a laptop CPU (2026-12-28, run in four parallel parts, log in
   `results/tests_laptop_cpu_2026-12-28_p4_o15.txt`). On DAIC with the tests of commit c9bc1d4
   (before the drift check and the AVX-512 rule of 2026-12-27):
   CPU of the login node 364 passed, 4 skipped, 0 failed; Tesla V100 (job 328937, node cor1)
@@ -241,16 +241,18 @@ altitude and flight phase. Checked against 104 BlueSky episodes: the 24 in `test
 - With `jit`: the flight phase, the speed limits, the capture of an altitude, the altitude itself, the
   reward, the end flags, the intrusions and `final_altitude` are equal at each update or decision.
   Largest float differences: position 2.3e-14 deg, vertical speed 4.3e-14 m/s, TAS 1.6e-12 m/s,
-  distance flown 4.1e-10 m, observation 1.4e-14.
+  distance flown 4.1e-10 m, observation 1.4e-14 (2.8e-14 on 136 episodes, `results/p5b_scan_decisions.json`).
 - Plain JAX, flight: the same bits, with one exception. In 9 of the 52 vertical_cr episodes the longitude of
   one intruder differs, by 1.7e-15 deg at most. The cause is one sine or cosine that differs by 1 ulp
   (see above). The test has a limit of 2e-14 deg for it (D49 in `docs/DECISIONS.md`).
   Above 11,000 m the exponential can also differ by 1 ulp (at 0.5 % of the altitudes; in none of these episodes).
 - Plain JAX, decisions (136 episodes, on the recorded flight): the reward, the end flags and the descent
   observation have the same bits. In vertical_cr a few values of the intruders (`x_r`, `y_r`, `vx_r`, `cos_track`,
-  `sin_track`, `intruder_distance`) differ, by 4.4e-16 at most (`results/p5b_plain_decisions.json`).
+  `sin_track`, `intruder_distance`) differ, by 4.4e-16 at most (`results/p5b_plain_decisions.json`). `vy_r` differs
+  by 1e-31 at most, only when an intruder flies at heading -90.00000000000001 deg (D58).
   A whole `step` of these two tasks without `jit` has round-off, because JAX compiles its `lax.scan` (D57):
-  TAS 1.3e-12 m/s, observation 1.4e-14 at most. The reward, the end flags and the altitude stay equal.
+  TAS 1.3e-12 m/s, observation 2.8e-14 (largest measured, `results/p5_small_numbers.txt`).
+  The reward, the end flags and the altitude stay equal.
 - GPU (NVIDIA A40, job 352992) and CPU with AVX-512 (job 348045, before D57): 576 passed, 5 skipped, 0 failed each.
 - `DescentTask` starts each episode with a new aircraft. The reference does not remove the aircraft of
   an episode that stopped before its end, so there the next episode starts with the old aircraft.
@@ -721,7 +723,7 @@ gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 
 
 `scripts/record_golden.py`, `scripts/record_golden_gym.py` and `scripts/record_vertical.py` record the
 data in `tests/golden/` from BlueSky. They need the reference repo and its environment. The ten merge files are 4,404,740
-bytes (4.40474 MB), the 24 files of descent and vertical_cr 5,810,681 bytes; the golden directory has 117 `.npz` files and 42,416,965 bytes. See the text at the top
+bytes (4.40474 MB), the 25 files of descent and vertical_cr 5,880,182 bytes; the golden directory has 118 `.npz` files and 42,486,466 bytes. See the text at the top
 of each script.
 
 ## License

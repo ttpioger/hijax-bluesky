@@ -259,10 +259,10 @@ def test_the_records_are_complete():
     assert len(FILES) == 36
     assert {gym_cases.env_of(f) for f in FILES} == set(gym_cases.ENVS)
     assert len(gym_cases.MERGE_FILES) == 10
-    assert len(gym_cases.VERTICAL_FILES) == 24             # tests in test_vertical_tasks.py
+    assert len(gym_cases.VERTICAL_FILES) == 25             # tests in test_vertical_tasks.py
     expected = {f"gym_{name}.npz" for name in ALL_FILES + gym_cases.VERTICAL_FILES}
     actual = {path.name for path in gym_replay.GOLDEN.glob("gym_*.npz")}
-    assert len(actual) == 70
+    assert len(actual) == 71
     # Compare names, not just counts: an absent or extra golden file fails here.
     assert actual == expected
 

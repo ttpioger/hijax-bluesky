@@ -1,6 +1,6 @@
 """The tasks descent and vertical_cr against recorded BlueSky episodes (plan step P5b).
 
-Records: 24 files ``tests/golden/gym_{descent,vertical_cr}_*.npz``, 12 per task, one state per
+Records: 25 files ``tests/golden/gym_{descent,vertical_cr}_*.npz``, 12 of descent and 13 of vertical_cr, one state per
 simulator update (``scripts/record_golden_gym.py``). The helpers are those of ``test_gym_tasks.py``:
 
 - Scenario: the generator gives the recorded scenario, same bits (AVX-512: ``backend.scenario_limit``).
@@ -16,7 +16,7 @@ simulator update (``scripts/record_golden_gym.py``). The helpers are those of ``
 - Rules that an episode cannot show at the exact limit have a small test of their own.
 
 Limits: rule R2, 10 times the largest value measured on the laptop CPU, rounded up to one digit, on
-the 24 records and 80 more episodes (seeds 100 to 119, ``random`` and ``land``):
+24 records (all but seed 1021) and 80 more episodes (seeds 100 to 119, ``random`` and ``land``):
 ``results/p5b_measure104.json``. Approved by the user on 2026-12-30: with ``jit`` D50,
 plain JAX D49 (``docs/DECISIONS.md``).
 """
@@ -58,9 +58,11 @@ PLAIN_FLIGHT_LIMIT = {
 # with them differ: a sine, cosine or arctangent of JAX and of NumPy or C++ differs by 1 ulp for some arguments.
 # Measured on 136 episodes, 7,852 decisions (``results/p5b_plain_decisions.json``), rule R2. Approved by
 # the user on 2026-12-31 (D56). Descent and each other value: equal.
+# ``obs_vy_r``: 0 in those episodes. With an intruder at heading -90.00000000000001 deg the cosine differs by 1 ulp of
+# a value near 0. Largest 9.9e-32 on the 458 headings of 4,000 scenarios with 4,000 random speeds each, rule R2 (D58).
 PLAIN_STEP_LIMIT = {
-    "vertical_cr": {"obs_x_r": 2e-15, "obs_y_r": 1e-15, "obs_vx_r": 5e-15, "obs_intruder_distance": 3e-15,
-                    "obs_track_times_speed": 2e-12},
+    "vertical_cr": {"obs_x_r": 2e-15, "obs_y_r": 1e-15, "obs_vx_r": 5e-15, "obs_vy_r": 1e-30,
+                    "obs_intruder_distance": 3e-15, "obs_track_times_speed": 2e-12},
 }
 STEP_LIMIT = {
     "descent": {"obs_altitude": 3e-15, "obs_vz": 4e-14, "obs_target_altitude": 2e-15, "obs_runway_distance":
