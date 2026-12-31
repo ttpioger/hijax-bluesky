@@ -56,8 +56,8 @@ PLAIN_FLIGHT_LIMIT = {
 }
 # Plain JAX, the values of a decision on the recorded flight. Only the angles to the intruders and the values made
 # with them differ: a sine, cosine or arctangent of JAX and of NumPy or C++ differs by 1 ulp for some arguments.
-# Measured on 136 episodes, 7,852 decisions (``results/p5b_plain_decisions.json``), rule R2. PROPOSED, the user
-# has not approved it yet (O23). Descent and each other value: equal.
+# Measured on 136 episodes, 7,852 decisions (``results/p5b_plain_decisions.json``), rule R2. Approved by
+# the user on 2026-12-31 (D56). Descent and each other value: equal.
 PLAIN_STEP_LIMIT = {
     "vertical_cr": {"obs_x_r": 2e-15, "obs_y_r": 1e-15, "obs_vx_r": 5e-15, "obs_intruder_distance": 3e-15,
                     "obs_track_times_speed": 2e-12},
