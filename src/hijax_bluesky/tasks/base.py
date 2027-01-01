@@ -32,7 +32,7 @@ import numpy as np
 from ..batch import BatchState, reset_keys, scenario_of
 
 __all__ = ["BatchState", "BatchStep", "Step", "Task", "batch_reset", "batch_step", "compiled",
-           "compiled_batch", "reset_keys", "stack"]
+           "compiled_batch", "reset_keys", "stack", "step_limit"]
 
 
 class Step(NamedTuple):
@@ -73,8 +73,17 @@ class Task:
         """
         return self
 
+    def streams(self, seed=None):
+        """Give the random streams of an environment: the argument of ``generate`` for its episodes.
+
+        The single wrappers call it for ``reset(seed=seed)``, and with None for an environment that
+        never got a seed. Each ``generate`` call continues the streams. Default: a new
+        ``numpy.random.Generator``, as the Gymnasium ``np_random`` of that seed.
+        """
+        return np.random.default_rng(seed)
+
     def generate(self, rng):
-        """Give one scenario. NumPy, outside ``jit``. rng: a ``numpy.random.Generator``."""
+        """Give one scenario. NumPy, outside ``jit``. rng: what ``streams`` gives, or a ``numpy.random.Generator``."""
         raise NotImplementedError
 
     def make_pool(self, n_scenarios, rng):
@@ -92,6 +101,11 @@ class Task:
     def active(self, state):
         """Give ``[N]`` bool: the aircraft that take an action in the next decision. Pure JAX."""
         raise NotImplementedError
+
+
+def step_limit(steps, max_steps):
+    """Tell if an episode reached its step limit. max_steps None: no limit."""
+    return jnp.zeros_like(steps, dtype=bool) if max_steps is None else steps >= max_steps
 
 
 def stack(scenarios):

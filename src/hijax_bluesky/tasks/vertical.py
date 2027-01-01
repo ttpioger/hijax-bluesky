@@ -39,7 +39,7 @@ from jax import lax
 from .. import geo, kinematics
 from ..constants import FT
 from . import gen, obs
-from .base import Step, Task
+from .base import Step, Task, step_limit
 
 RWY_LAT, RWY_LON = 52.0, 4.0        # deg
 DEFAULT_RWY_DIS = 200               # km
@@ -107,7 +107,7 @@ class DescentTask(Task):
 
     action_frequency: int = ACTION_FREQUENCY     # updates per decision
     dt: float = 1.0                              # s, time of one update
-    max_steps: int = MAX_EPISODE_STEPS           # decisions, then ``truncated``
+    max_steps: int | None = MAX_EPISODE_STEPS           # decisions, then ``truncated``. None: no limit
 
     agents = ("KL001",)
     n_intruders: ClassVar[int] = 0
@@ -127,6 +127,9 @@ class DescentTask(Task):
     def start(self):
         """Give ``lat, lon, hdg`` [deg] of the agent at the reset."""
         return RWY_LAT, RWY_LON, 0.0
+
+    def streams(self, seed=None):
+        return gen.streams(seed)
 
     def generate(self, rng):
         """Give one scenario. rng: a seed, a ``RandomState`` or a ``Generator`` (``gen.legacy``)."""
@@ -186,7 +189,7 @@ class DescentTask(Task):
             reward = reward + count * INTRUSION_PENALTY
         final = jnp.where(crash, float(CRASH_PENALTY), jnp.where(landed, ac.alt[0], state.final_altitude))
         steps = state.steps + 1
-        terminated, truncated = crash | landed, steps >= self.max_steps
+        terminated, truncated = crash | landed, step_limit(steps, self.max_steps)
         new = State(ac, steps, state.total_intrusions + count, final, terminated | truncated)
         full = lambda v: jnp.broadcast_to(v, (self.n_slots,))
         return new, Step(self.observe(new, scenario), full(reward), full(terminated), full(truncated),

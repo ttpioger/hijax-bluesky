@@ -1,0 +1,265 @@
+[
+ {
+  "name": "seed ignored, single agent",
+  "file": "extras/gymnasium_env.py",
+  "tests": "reset_with_a_seed and horizontal_cr",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert {'lat': 0.934...10118705, ...} == {}",
+  "seconds": 1.8
+ },
+ {
+  "name": "seed ignored, multi agent",
+  "file": "extras/zoo.py",
+  "tests": "reset_with_a_seed and zoo_sector_cr_5",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert {'poly': 0.83...04215062, ...} == {}",
+  "seconds": 1.7
+ },
+ {
+  "name": "seed off by one",
+  "file": "tasks/gen.py",
+  "tests": "reset_with_a_seed and descent",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert {'alt': 752.0..._alt': 1242.0} == {}",
+  "seconds": 1.5
+ },
+ {
+  "name": "merge: NumPy stream global after a seed",
+  "file": "tasks/merge.py",
+  "tests": "reset_with_a_seed and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E           AssertionError: assert 'd032b5e4ef50...0d6e6aceaa6ca' == '014da9d35475...c98a001aeecec'",
+  "seconds": 7.1
+ },
+ {
+  "name": "merge: one private stream without a seed",
+  "file": "tasks/merge.py",
+  "tests": "global_seeds and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E               AssertionError: assert 'b6426bedcc28...6ed97dd43ee1a' == '86b66c7c796f...60d949e98210a'",
+  "seconds": 7.1
+ },
+ {
+  "name": "no seed: private stream",
+  "file": "tasks/gen.py",
+  "tests": "global_seeds and descent",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert {'alt': 901.0..._alt': 1244.0} == {}",
+  "seconds": 1.8
+ },
+ {
+  "name": "back to the global stream at the next reset",
+  "file": "extras/gymnasium_env.py",
+  "tests": "leaves_the_global_streams",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert '4d343456f535...e0e6f66f8e879' == '4ddf3b4fc98a...99f2f8b8b029b'",
+  "seconds": 1.9
+ },
+ {
+  "name": "two step limits",
+  "file": "gym/envs/merge_env.py",
+  "tests": "one_step_limit",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert (1 == 1 and 50 is None)",
+  "seconds": 1.4
+ },
+ {
+  "name": "wrong registered limit",
+  "file": "gym/__init__.py",
+  "tests": "registration and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E           AssertionError: assert (51 == 50)",
+  "seconds": 1.5
+ },
+ {
+  "name": "wrong class of an id",
+  "file": "gym/__init__.py",
+  "tests": "registration and descent",
+  "exit": 1,
+  "caught": true,
+  "first": "E           AssertionError: assert ('DescentEnv' == 'VerticalCREnv'",
+  "seconds": 1.4
+ },
+ {
+  "name": "pool seed off by one",
+  "file": "gym/vector.py",
+  "tests": "flies_the_single and MergeEnv",
+  "exit": 1,
+  "caught": true,
+  "first": "E           assert (False)",
+  "seconds": 3.7
+ },
+ {
+  "name": "pool seed off by one, competition",
+  "file": "gym/vector.py",
+  "tests": "flies_the_single and CompetitionEnv",
+  "exit": 1,
+  "caught": true,
+  "first": "E           assert (False)",
+  "seconds": 4.5
+ },
+ {
+  "name": "limit -1 as a number",
+  "file": "gym/vector.py",
+  "tests": "step_limits_of_make",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert -1 == None",
+  "seconds": 41.3
+ },
+ {
+  "name": "make_vec limit ignored",
+  "file": "gym/vector.py",
+  "tests": "step_limits_of_make",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert 50 == 3",
+  "seconds": 16.5
+ },
+ {
+  "name": "no check of the limit",
+  "file": "gym/vector.py",
+  "tests": "wrong_step_limit",
+  "exit": 1,
+  "caught": true,
+  "first": "E           Failed: DID NOT RAISE ValueError",
+  "seconds": 1.4
+ },
+ {
+  "name": "float32 pool",
+  "file": "gym/vector.py",
+  "tests": "batch_is_float64",
+  "exit": 1,
+  "caught": true,
+  "first": "E           AssertionError: assert {'float32'} == {'float64'}",
+  "seconds": 6.9
+ },
+ {
+  "name": "float32 pool, competition",
+  "file": "gym/vector.py",
+  "tests": "batch_is_float64",
+  "exit": 1,
+  "caught": true,
+  "first": "E           AssertionError: assert {'float32'} == {'float64'}",
+  "seconds": 12.1
+ },
+ {
+  "name": "float32 step",
+  "file": "gym/envs/common.py",
+  "tests": "reset_with_a_seed and horizontal_cr",
+  "exit": 1,
+  "caught": true,
+  "first": "E               AssertionError: assert {'info/total_...87227896, ...} == {}",
+  "seconds": 4.2
+ },
+ {
+  "name": "float32 reset, competition",
+  "file": "gym/envs/competition_env.py",
+  "tests": "reset_with_a_seed and competition and not zoo",
+  "exit": 1,
+  "caught": true,
+  "first": "E       TypeError: scan body function carry input and carry output must have equal types, but they differ:",
+  "seconds": 2.6
+ },
+ {
+  "name": "float32 step, multi agent",
+  "file": "zoo/sector_cr_v0.py",
+  "tests": "reset_with_a_seed and zoo_sector_cr_5",
+  "exit": 1,
+  "caught": true,
+  "first": "E               AssertionError: assert {'info/total_...918585132e-06} == {}",
+  "seconds": 3.5
+ },
+ {
+  "name": "float64 for the whole program",
+  "file": "extras/precision.py",
+  "tests": "new_program",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert ([] == []",
+  "seconds": 33.9
+ },
+ {
+  "name": "render error is no TypeError",
+  "file": "extras/spaces.py",
+  "tests": "render_mode",
+  "exit": 1,
+  "caught": true,
+  "first": "E           hijax_bluesky.extras.spaces.RenderModeError: render_mode is 'human'. This environment has no rendering: use render_mode=None.",
+  "seconds": 1.5
+ },
+ {
+  "name": "import loads Stable-Baselines3",
+  "file": "gym/__init__.py",
+  "tests": "new_program",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert (['stable_baselines3', 'torch'] == []",
+  "seconds": 38.0
+ },
+ {
+  "name": "density mode ignored",
+  "file": "gym/envs/sector_cr_env.py",
+  "tests": "reset_with_a_seed and uniform",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert {'lat': 0.489...91978693, ...} == {}",
+  "seconds": 2.3
+ },
+ {
+  "name": "n_agents ignored",
+  "file": "zoo/sector_cr_v0.py",
+  "tests": "registration and zoo_sector_cr_5",
+  "exit": 1,
+  "caught": true,
+  "first": "E           AssertionError: assert ['KL001', 'KL... 'KL006', ...] == ['KL001', 'KL...004', 'KL005']",
+  "seconds": 1.7
+ },
+ {
+  "name": "key order of the observation",
+  "file": "tasks/merge.py",
+  "tests": "types_are and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert {'reset/info/...nce\"]']), ...} == {'reset/info/...float64[1]'])}",
+  "first_run": {
+   "tests": "registration and merge",
+   "caught": false,
+   "why": "Gymnasium sorts the keys of the space, so the registration test cannot see this change"
+  }
+ },
+ {
+  "name": "step limit one decision late",
+  "file": "tasks/base.py",
+  "tests": "step_limits_of_make",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert [(51, False, True)] == [(50, False, True)]",
+  "seconds": 13.1
+ },
+ {
+  "name": "setting of all threads during a call",
+  "file": "extras/precision.py",
+  "tests": "setting_of_the_program",
+  "exit": 1,
+  "caught": true,
+  "first": "main thread is [True, 'float64'] during the call"
+ },
+ {
+  "name": "setting stays on after an error",
+  "file": "extras/precision.py",
+  "tests": "setting_of_the_program",
+  "exit": 1,
+  "caught": true,
+  "first": "after an error the program is [True, 'float64']"
+ }
+]

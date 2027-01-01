@@ -430,7 +430,12 @@ density, drag, thrust, fuel flow and the speed targets, in 1 to 8 cases each, ne
 |---|---|---|
 | Heading command between -1e-4 and 1e-4 deg, not 0 | Rejects the text (`5e-05`) and keeps the old target | Turns to the new target |
 | Two resets with no update between them (merge) | Keeps the old route commands; an intruder can get a third waypoint | Starts a new route with two waypoints |
-| Start of an episode after a stopped one (`descent`, `plan_waypoint`) | Can start with the old aircraft | Always a new aircraft |
+| Start of an episode after a stopped one (`descent`, `plan_waypoint`), also with `reset(seed=...)` | Starts with the old aircraft | Always a new aircraft |
+| `reset(seed=n)` in the Gym tasks and the multi-agent `sector_cr` | Does not fix the scenario: it comes from the global `random` and `numpy.random` | Gives the scenario of BlueSky after `random.seed(n)` and `np.random.seed(n)` |
+| Actions in float32, multi-agent `sector_cr` | Multiplied in float32: the heading command moves by 9.5e-7 deg at most (1,000,000 random actions) | Multiplied in float64 |
+| Type of the reward, `terminated` and `total_reward` | Python or NumPy numbers, sometimes an integer | Python float and bool |
+| `gymnasium.make_vec` | Separate environments, `NEXT_STEP` auto-reset, a new scenario at each reset | One batch, `SAME_STEP`, one of 256 scenarios (`vectorization_mode="sync"`: as BlueSky Gym) |
+| `render_mode` | `"human"`, `"rgb_array"` | An error: no rendering yet |
 | Goal captured in the second of the time limit (single agent) | `terminated` and `truncated` | The core gives only `terminated`; the Gymnasium wrapper gives both |
 | Two equal distances in the observation order | No fixed order (`argsort`) | The lower index comes first |
 | More areas than observation slots | Drops the farthest areas | Raises an error |
@@ -463,6 +468,11 @@ BlueSky and for each reported result.
 
 In float32, the goal capture also differs for 3 aircraft (3 multi-agent episodes), and the end differs in 1
 single-agent episode. The Gym tasks (section 3) were not measured in float32.
+
+Merge flown longer than its 50 decisions (`max_episode_steps=-1`, seed 3, action 0, `jit`): up to decision 50 the
+observation differs by 1e-13 at most, at decision 90 by 3.6e-10. An intruder passes the end of its route at decision 49
+with a heading difference of 1.9e-8 deg, and then flies away from the position of BlueSky. End flags, reward and counters
+stay equal (`scratch/p6/merge_long.py`, not in git).
 
 ## 7. Not measured
 

@@ -27,7 +27,7 @@ import numpy as np
 from .. import geo, kinematics, perf, route
 from ..constants import NM2KM
 from . import gen, obs
-from .base import Step, Task
+from .base import Step, Task, step_limit
 
 DISTANCE_MARGIN = 10.0       # NM, despite the km comment in the reference
 REACH_REWARD = 1.0
@@ -154,7 +154,11 @@ def _random_streams(rng):
     used directly, with the global NumPy stream for Traffic.cre's ADSB draws.
     A NumPy ``Generator`` contributes one integer seed. A NumPy ``RandomState``
     is intentionally not accepted: it is not the Python random API of merge.
+    A pair (Python stream, NumPy stream) is used as it is (``MergeTask.streams``).
     """
+    if isinstance(rng, tuple):
+        py_rng, np_rng = rng
+        return py_rng, np_rng
     if isinstance(rng, (int, np.integer)) and not isinstance(rng, (bool, np.bool_)):
         seed = int(rng)
         return random.Random(seed), np.random.RandomState(seed)
@@ -184,7 +188,7 @@ class MergeTask(Task):
 
     action_frequency: int = ACTION_FREQUENCY
     dt: float = 5.0
-    max_steps: int = MAX_EPISODE_STEPS
+    max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
     phase: int = perf.CR             # static OpenAP phase number
 
     agents = ("KL001",)
@@ -214,6 +218,10 @@ class MergeTask(Task):
 
     def scenario(self, lat, lon, hdg, cas, **kwargs):
         return scenario_arrays(lat, lon, hdg, cas, **kwargs)
+
+    def streams(self, seed=None):
+        """Give the Python and the NumPy stream. None: the two global ones, as the reference."""
+        return (random, np.random) if seed is None else (random.Random(seed), np.random.RandomState(seed))
 
     def generate(self, rng):
         """Generate the reference scenario with decision B's two RNG streams."""
@@ -317,7 +325,7 @@ class MergeTask(Task):
         wpt_reach = jnp.where(fix, 1, state.wpt_reach)
         faf_reached = jnp.where(fix, 1, jnp.where(runway, 2, state.faf_reached))
         steps = state.steps + 1
-        truncated = steps >= self.max_steps
+        truncated = step_limit(steps, self.max_steps)
         terminated = runway
         new = current._replace(
             steps=steps, wpt_reach=wpt_reach, faf_reached=faf_reached,

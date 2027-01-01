@@ -62,47 +62,53 @@ def env_of(name):
     return next(env for env in ENVS + VERTICAL_ENVS if name.startswith(env + "_seed"))
 
 
+def recorded_scenario(env, d):
+    """Give the task and the scenario that a record holds.
+
+    d: the record. Row 0 of ``lat``, ``lon``, ``hdg``, ``cas``, ``alt`` and ``vs`` is the state after the
+    reset, and ``env_*`` are the attributes of the reference environment.
+    """
+    n = d["lat"].shape[1]                                # aircraft of the record
+    start = [(d["lat"][0, i], d["lon"][0, i]) for i in range(n)]
+    if env == "merge":
+        task = MergeTask()
+        return task, task.scenario(
+            d["lat"][0], d["lon"][0], d["hdg"][0], d["cas"][0],
+            wpt_lat=d["env_wpt_lat"], wpt_lon=d["env_wpt_lon"],
+            rwy_lat=d["env_rwy_lat"], rwy_lon=d["env_rwy_lon"])
+    if env in VERTICAL_ENVS:
+        task = {"descent": vertical.DescentTask, "vertical_cr": vertical.VerticalCRTask}[env]()
+        return task, vertical.Scenario(
+            *(np.array(d[f][0], dtype=float) for f in ("lat", "lon", "hdg", "cas", "alt", "vs")),
+            np.array([d["env_target_alt"]], dtype=float))
+    if env == "plan_waypoint":
+        task = PlanWaypointTask()
+        return task, task.scenario(d["env_wpt_lat"], d["env_wpt_lon"])
+    if env == "static_obstacle":
+        task = StaticObstacleTask()
+        k = d["env_obstacle_vertices_n"].astype(int)
+        return task, task.scenario(
+            d["env_wpt_lat"], d["env_wpt_lon"], d["env_obstacle_centre_lat"],
+            d["env_obstacle_centre_lon"], d["env_obstacle_radius"],
+            [d["env_obstacle_vertices"][i, :k[i]] for i in range(len(k))])
+    if env == "horizontal_cr":
+        # the record has no scenario arrays of the intruders: their start state is row 0
+        return HorizontalCRTask(), horizontal_cr.Scenario(*(np.asarray(v, dtype=float) for v in (
+            d["lat"][0], d["lon"][0], d["hdg"][0], d["cas"][0], d["env_wpt_lat"], d["env_wpt_lon"])))
+    if env == "sector_cr":
+        task = sector_cr.SectorCRTask()
+        return task, sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
+                                               task.max_aircraft, task.max_vertices)
+    task = sector_cr.SectorCRZooTask(n_agents=n)
+    return task, sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start, n, task.max_vertices)
+
+
 class Case:
     def __init__(self, name):
         self.name, self.env = name, env_of(name)
         self.d, self.meta = replay.load(name)
-        d = self.d
-        self.n = d["lat"].shape[1]                       # aircraft of the record
-        start = [(d["lat"][0, i], d["lon"][0, i]) for i in range(self.n)]
-        if self.env == "merge":
-            self.task = MergeTask()
-            self.scenario = self.task.scenario(
-                d["lat"][0], d["lon"][0], d["hdg"][0], d["cas"][0],
-                wpt_lat=d["env_wpt_lat"], wpt_lon=d["env_wpt_lon"],
-                rwy_lat=d["env_rwy_lat"], rwy_lon=d["env_rwy_lon"])
-        elif self.env in VERTICAL_ENVS:
-            self.task = {"descent": vertical.DescentTask, "vertical_cr": vertical.VerticalCRTask}[self.env]()
-            self.scenario = vertical.Scenario(
-                *(np.array(d[f][0], dtype=float) for f in ("lat", "lon", "hdg", "cas", "alt", "vs")),
-                np.array([d["env_target_alt"]], dtype=float))
-        elif self.env == "plan_waypoint":
-            self.task = PlanWaypointTask()
-            self.scenario = self.task.scenario(d["env_wpt_lat"], d["env_wpt_lon"])
-        elif self.env == "static_obstacle":
-            self.task = StaticObstacleTask()
-            k = d["env_obstacle_vertices_n"].astype(int)
-            self.scenario = self.task.scenario(
-                d["env_wpt_lat"], d["env_wpt_lon"], d["env_obstacle_centre_lat"],
-                d["env_obstacle_centre_lon"], d["env_obstacle_radius"],
-                [d["env_obstacle_vertices"][i, :k[i]] for i in range(len(k))])
-        elif self.env == "horizontal_cr":
-            self.task = HorizontalCRTask()
-            # the record has no scenario arrays of the intruders: their start state is row 0
-            self.scenario = horizontal_cr.Scenario(*(np.asarray(v, dtype=float) for v in (
-                d["lat"][0], d["lon"][0], d["hdg"][0], d["cas"][0], d["env_wpt_lat"], d["env_wpt_lon"])))
-        elif self.env == "sector_cr":
-            self.task = sector_cr.SectorCRTask()
-            self.scenario = sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
-                                                      self.task.max_aircraft, self.task.max_vertices)
-        else:
-            self.task = sector_cr.SectorCRZooTask(n_agents=self.n)
-            self.scenario = sector_cr.scenario_arrays(d["env_poly_points"], d["env_wpts"], start,
-                                                      self.n, self.task.max_vertices)
+        self.n = self.d["lat"].shape[1]                  # aircraft of the record
+        self.task, self.scenario = recorded_scenario(self.env, self.d)
         self.generated = self.task.generate(self.meta["seed"])
         self.multi = self.env == "sector_cr_ma"
 

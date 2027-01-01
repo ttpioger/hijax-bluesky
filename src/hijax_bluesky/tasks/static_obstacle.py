@@ -31,7 +31,7 @@ import numpy as np
 from .. import geo, kinematics
 from ..polygon import point_in_polygon
 from . import gen, obs
-from .base import Step, Task
+from .base import Step, Task, step_limit
 
 DISTANCE_MARGIN = 5            # km
 REACH_REWARD = 1
@@ -83,7 +83,7 @@ class StaticObstacleTask(Task):
 
     action_frequency: int = 10             # updates per decision
     dt: float = 1.0                        # s, time of one update
-    max_steps: int = MAX_EPISODE_STEPS     # decisions, then ``truncated``
+    max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
     max_vertices: int = 24                 # vertex slots of one area (largest in 40,000 areas: 15)
 
     agents = ("KL001",)
@@ -103,6 +103,9 @@ class StaticObstacleTask(Task):
         return (type(self), self.action_frequency, self.dt, self.max_steps)
 
     # ---- scenario (NumPy) ----
+    def streams(self, seed=None):
+        return gen.streams(seed)
+
     def generate(self, rng):
         """Give one scenario. rng: a seed, a ``RandomState`` or a ``Generator`` (``gen.legacy``)."""
         rs = gen.legacy(rng)
@@ -188,7 +191,7 @@ class StaticObstacleTask(Task):
             drift_n = drift_n + run
             done = done | reached | (n_inside > 0)
         steps = state.steps + 1
-        truncated = steps >= self.max_steps
+        truncated = step_limit(steps, self.max_steps)
         new = State(ac, steps, reached, crashed, drift_sum, drift_n, done | truncated)
         one = lambda v: jnp.reshape(v, (1,))
         return new, Step(self.observe(new, scenario), one(reward), one(done), one(truncated),

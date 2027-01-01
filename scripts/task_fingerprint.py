@@ -2,9 +2,12 @@
 
 ``scripts/fingerprint.py`` checks the flight of the competition environment, and
 ``scripts/wrapper_fingerprint.py`` its wrappers. This script checks the task interface
-(``hijax_bluesky.tasks``) for the eight task configurations that existed before the vertical motion
-(plan step P5; merge was added on 2026-12-30), and the generic wrappers on the BlueSky Gym tasks.
+(``hijax_bluesky.tasks``) for the ten task configurations (merge was added on 2026-12-30, descent
+and vertical_cr before plan step P6), and the generic wrappers on the BlueSky Gym tasks.
 Seeds and actions are fixed. Float64.
+
+The single wrappers get their scenario from this script (``own_scenarios``), not from their own seed
+rule. So a change of the seed rule (P6, decision D35) does not hide another change.
 
     uv run python scripts/task_fingerprint.py --record new.npz
     # the same script on the files of an older commit:
@@ -40,7 +43,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 TASKS = ("competition_sa", "competition_ma", "plan_waypoint", "static_obstacle", "sector_cr",
-         "sector_cr_ma", "horizontal_cr", "merge")
+         "sector_cr_ma", "horizontal_cr", "merge", "descent", "vertical_cr")
 GYM_TASKS = TASKS[2:]
 JIT_DECISIONS = 40
 PLAIN_DECISIONS = 3
@@ -105,10 +108,11 @@ def make_tasks():
     from hijax_bluesky.tasks.plan_waypoint import PlanWaypointTask
     from hijax_bluesky.tasks.sector_cr import SectorCRTask, SectorCRZooTask
     from hijax_bluesky.tasks.static_obstacle import StaticObstacleTask
+    from hijax_bluesky.tasks.vertical import DescentTask, VerticalCRTask
     return dict(zip(TASKS, (
         make_task("sa", 11), make_task("ma", 10, agents=agent_callsigns(10)), PlanWaypointTask(),
         StaticObstacleTask(), SectorCRTask(), SectorCRZooTask(), HorizontalCRTask(),
-        MergeTask()), strict=True))
+        MergeTask(), DescentTask(), VerticalCRTask()), strict=True))
 
 
 class Store:
@@ -207,6 +211,13 @@ def record_task(name):
     return out.data
 
 
+def own_scenarios(env):
+    """Give the wrapper the scenarios of one NumPy generator (seed 31), at each reset."""
+    rng = np.random.default_rng(31)
+    env._new_scenario = lambda: env.task.generate(rng)
+    return env
+
+
 def record_wrappers(name):
     import jax
     from hijax_bluesky.extras.gymnasium_env import TaskEnv
@@ -219,7 +230,7 @@ def record_wrappers(name):
     multi, n_agents = len(task.agents) > 1, len(task.agents)
     group = f"{name}/wrappers"
 
-    env = (TaskParallelEnv if multi else TaskEnv)(task)
+    env = own_scenarios((TaskParallelEnv if multi else TaskEnv)(task))
     for episode in range(2):
         out.put(f"{group}/single/{episode}/reset", env.reset(seed=31 + episode))
         for t in range(WRAPPER_MAX_STEPS):

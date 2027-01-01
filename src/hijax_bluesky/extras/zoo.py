@@ -9,6 +9,8 @@
   mode "competition" and the same seed, ``reset`` gives the same scenario as
   the reference environment.
 
+Seeds of ``TaskParallelEnv``: as ``TaskEnv`` (``extras/gymnasium_env.py``).
+
 The wrappers have no rendering. Environments with equal tasks use the same
 compiled functions.
 
@@ -49,8 +51,7 @@ class TaskParallelEnv(ParallelEnv):
     metadata = {"name": "hijax_task_v0", "render_modes": [], "is_parallelizable": True}
 
     def __init__(self, task, render_mode=None):
-        if render_mode is not None:
-            raise ValueError("This wrapper has no rendering.")
+        task_spaces.check_render_mode(render_mode)
         if len(task.agents) < 2:
             raise ValueError("The multi-agent environment needs 2 or more agents.")
         self.task = task
@@ -61,6 +62,7 @@ class TaskParallelEnv(ParallelEnv):
         self.observation_spaces = {a: space for a in self.possible_agents}
         self.action_spaces = {a: action_space for a in self.possible_agents}
         self._np_random = None
+        self._streams = task.streams()
         self._reset_fn, self._step_fn = compiled(task)
         self.metrics = {}
         self.state = None
@@ -74,6 +76,8 @@ class TaskParallelEnv(ParallelEnv):
     def reset(self, seed=None, options=None):
         if seed is not None or self._np_random is None:
             self._np_random, _ = seeding.np_random(seed)
+        if seed is not None:
+            self._streams = self.task.streams(int(seed))
         self._arrays = self._new_scenario()
         self.state, obs, info = self._reset_fn(self._arrays)
         self.agents = list(self.possible_agents)
@@ -114,7 +118,7 @@ class TaskParallelEnv(ParallelEnv):
 
     def _new_scenario(self):
         """Give the scenario arrays of the next episode."""
-        return self.task.generate(self._np_random)
+        return self.task.generate(self._streams)
 
     def _obs_dict(self, obs, rows):
         obs = {name: np.asarray(obs[name]) for name in self.task.obs_spec}   # reference order
@@ -145,8 +149,7 @@ class CompetitionZooEnv(TaskParallelEnv):
                  restricted_area_penalty=-1.0, sector_exit_penalty=-1.0,
                  episode_time_limit=3000.0, intrusion_distance=5.0, distance_margin=5.0,
                  ac_spd=150.0, altitude=350.0, center=(52.0, 4.0)):
-        if render_mode is not None:
-            raise ValueError("This wrapper has no rendering.")
+        task_spaces.check_render_mode(render_mode)
         if action_frequency < 1:
             raise ValueError("action_frequency must be 1 or more.")
         if scenario is not None:

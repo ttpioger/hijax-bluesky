@@ -3,11 +3,12 @@
 A simulator in JAX for the BlueSky competition task (single agent and multi agent).
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
-**Status (2026-12-31): the port of the competition task is complete (2026-12-03). The port of the
-other BlueSky Gym environments is in progress: plan_waypoint, static_obstacle, sector_cr (single
+**Status (2027-01-01): the port of the competition task is complete (2026-12-03). The
+other BlueSky Gym environments are ported, rendering is not: plan_waypoint, static_obstacle, sector_cr (single
 agent and multi agent), horizontal_cr, merge, descent and vertical_cr are ported as tasks (see
-"Tasks"; each is also checked on a GPU and on a CPU with AVX-512). The names `register_envs()`
-and the ids of BlueSky Gym do not exist here yet.** The simulator (multi agent, and single agent
+"Tasks"; each is also checked on a GPU and on a CPU with AVX-512). Since 2027-01-01 a BlueSky Gym
+script runs after a change of its import lines, without rendering (see "Use it as BlueSky
+Gym").** The simulator (multi agent, and single agent
 with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
 batched environment with observation and reward exist. Checked against BlueSky in float64 on
 a CPU and on a GPU. License: GNU LGPL v3 (see "License").
@@ -22,7 +23,9 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
 - **Speed:** the flight is 55 to 115 times faster than BlueSky on one laptop CPU. On a GPU
   (RTX PRO 6000) the full step with observation and reward gives 0.5 to 1.4 million decisions
   per second in float64 (one decision = 10 simulated seconds).
-- **Four ways to use it:**
+- **Five ways to use it:**
+  - `hijax_bluesky.gym` and `hijax_bluesky.zoo`: the ids, classes and calls of BlueSky Gym. Start here
+    if you have BlueSky Gym code.
   - `env.step` / `batch.step`: the flight only. You write the observation and the reward.
   - `extras/batch_env.py`: the batch with the reference observation and reward, pure JAX,
     for training on a GPU (see "Training on a GPU").
@@ -37,7 +40,9 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   horizontal_cr, merge, descent and vertical_cr. See "Tasks".
 - **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types, wind.
   Altitude changes exist in descent and vertical_cr only.
-- **Tests:** 615 pass on a laptop CPU, 0 failed (2026-12-31, run in two parallel parts,
+- **Tests:** 711 pass on a laptop CPU, 0 failed, and the 90 slow tests pass too (2027-01-01, `results/p6_final_check.txt`). One test was
+  added after that run; the 97 tests of `tests/test_api.py` pass with it. The code of step P6
+  (`hijax_bluesky.gym`, `hijax_bluesky.zoo`) did not run on a GPU or on a CPU with AVX-512 yet. Before P6: 615 passed on a laptop CPU, 0 failed (2026-12-31, run in two parallel parts,
   `results/tests_laptop_cpu_2026-12-31_judge2.txt`); the 25 slow tests of descent and vertical_cr pass too. Before these two tasks: 464 passed on a laptop CPU (2026-12-28, run in four parallel parts, log in
   `results/tests_laptop_cpu_2026-12-28_p4_o15.txt`). On DAIC with the tests of commit c9bc1d4
   (before the drift check and the AVX-512 rule of 2026-12-27):
@@ -57,8 +62,7 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   NumPy input, 4.3e-12 m/s. These tests now use a JAX array, as the simulator does (O15 in
   `docs/DECISIONS.md`). The Stable-Baselines3 tests did not run on DAIC (the package is not in
   that environment).
-  65 tests marked slow are not in the default run (`uv run pytest -m "slow or not slow"`); they
-  passed on the laptop in the same run.
+  The 90 tests marked slow are not in the default run (`uv run pytest -m "slow or not slow"`).
   The all-update plain-JAX replays are covered by `scripts/measure_gym_tasks.py`; the default run
   includes the fast replay and decision tests. BlueSky is not necessary.
 
@@ -89,6 +93,71 @@ extras that you need in one command.
 
 Python 3.13 or newer. BlueSky is not necessary: the tests read recorded BlueSky
 data in `tests/golden/`.
+
+## Use it as BlueSky Gym
+
+Change the import lines of your script. Keep the rest.
+
+```python
+import gymnasium as gym
+import hijax_bluesky.gym as bluesky_gym            # was: import bluesky_gym
+from hijax_bluesky.zoo import sector_cr_v0         # was: from bluesky_zoo import sector_cr_v0
+
+bluesky_gym.register_envs()
+env = gym.make("MergeEnv-v0")
+obs, info = env.reset(seed=3)
+obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+```
+
+| BlueSky Gym | hijax-bluesky |
+|---|---|
+| `import bluesky_gym` | `import hijax_bluesky.gym as bluesky_gym` |
+| `import bluesky_gym.envs` | `import hijax_bluesky.gym.envs` |
+| `from bluesky_gym.utils import logger` | `from hijax_bluesky.gym.utils import logger` (extra `sb3`) |
+| `from bluesky_zoo import competition_v0, sector_cr_v0` | `from hijax_bluesky.zoo import competition_v0, sector_cr_v0` |
+
+It needs the extras `scenario` and `wrappers`. The ids are `DescentEnv-v0`, `PlanWaypointEnv-v0`,
+`HorizontalCREnv-v0`, `VerticalCREnv-v0`, `SectorCREnv-v0`, `StaticObstacleEnv-v0`, `MergeEnv-v0` and
+`CompetitionEnv-v0`. `register_envs(namespace="hijax")` gives `hijax/MergeEnv-v0`, for a program that also
+registers BlueSky Gym.
+
+- **float64:** these classes always compute in float64. You need no JAX line, and the JAX setting of your
+  program does not change. (The classes of `hijax_bluesky.extras` follow the setting of your program.)
+- **Seeds:** `reset(seed=3)` gives the scenario that BlueSky has after `random.seed(3)` and
+  `np.random.seed(3)`. The next `reset()` calls give its next scenarios. With no seed at all, the
+  environment draws from the global `random` and `numpy.random`, as BlueSky Gym does. In BlueSky Gym itself
+  `reset(seed=3)` does not fix the scenario, except in the competition: there you must seed the two global
+  generators.
+- **Step limit:** as in BlueSky Gym, in the registration. `gym.make(id, max_episode_steps=70)` changes it and
+  -1 removes it. A class that you make directly (`MergeEnv()`) has no limit.
+- **Many episodes at once:** `gym.make_vec("MergeEnv-v0", num_envs=64)` flies them as one batch.
+
+Checked against BlueSky Gym (`tests/test_api.py`, records of `scripts/record_api.py`; float64, laptop CPU): ids,
+limits, arguments, spaces, info keys; 3 episodes in a row for 3 seeds in 12 configurations, with the same
+scenarios, end flags and counters. `scripts/compare_user_script.py` runs one script in both simulators, with
+3 of its 51 lines changed (`results/p6_user_script.txt`): 17 of 18 episodes agree, and 1 shows the first
+difference of this list.
+
+What is different from BlueSky Gym:
+
+- **plan_waypoint and descent after the step limit:** BlueSky Gym keeps the old aircraft when the step limit
+  cuts an episode, also after `reset(seed=...)`. The next episode starts where that aircraft is. Here each
+  episode starts with a new aircraft. An untrained policy in plan_waypoint meets this often.
+- **No rendering yet:** `render_mode="human"` or `"rgb_array"` gives an error. `make_vec_env(id)` of
+  Stable-Baselines3 works: it tries again with no render mode.
+- **`gym.make_vec`** uses the batch. An episode starts again in the same step (`AutoresetMode.SAME_STEP`; the
+  default of Gymnasium is `NEXT_STEP`), and a reset draws one of `n_scenarios` (256) scenarios. Scenario `k`
+  is that of `reset(seed=pool_seed + k)`; `env.scenario_id` gives `k`. `vectorization_mode="sync"` has neither
+  difference. The batch of the competition has no step limit argument, only `episode_time_limit`.
+- **Types:** the reward is always a Python float and the end flags are bool. BlueSky Gym sometimes gives an
+  integer. `faf_reached` (merge) is float64; BlueSky Gym gives int64.
+- **Actions in float32, multi-agent sector_cr only:** BlueSky Gym multiplies them in float32, so a heading
+  command can differ by 1e-6 deg. Actions in float64 agree.
+- **Training:** in BlueSky Gym the learning library and the environment share the global `numpy.random`.
+  After `reset(seed=...)` the environments here do not use it, so the scenarios of a long training differ.
+- **Not here:** `WindFieldWrapper`, `NoisyObservationWrapper`, `bs.traf` and `bs.stack`.
+
+Also read "Differences to BlueSky Gym" and `docs/BLUESKY_DIFFERENCES.md`.
 
 ## Use
 
@@ -488,7 +557,7 @@ over the batch sizes 1 to 65536, compiled loop, in million decisions per second:
 | Performance model | OpenAP in BlueSky | A copy of the OpenAP formulas that act in this task. A320 only, one constant altitude, no wind |
 | Number type | float64 | float64 or float32 (from the scenario arrays). Only float64 gives the flights of BlueSky |
 | Rendering | Yes | No |
-| Other BlueSky Gym environments | Yes | Tasks for the competition and six Gym environments; registration and ids are P6 |
+| Other BlueSky Gym environments | Yes | Yes, with the same ids (`hijax_bluesky.gym`, `hijax_bluesky.zoo`) |
 
 Not ported: text commands, plugins, conflict detection, altitude changes, wind, turbulence,
 other aircraft types.

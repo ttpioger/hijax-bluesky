@@ -1,0 +1,20 @@
+51 lines, 3 changed (import lines)
+DescentEnv-v0 seed 21            decisions   40 /   40  flags equal  total reward  -103.955972 /  -103.955972  largest difference 3.3e-16  ok
+DescentEnv-v0 seed 22            decisions   41 /   41  flags equal  total reward   -56.993756 /   -56.993756  largest difference 1.1e-15  ok
+PlanWaypointEnv-v0 seed 21       decisions  300 /  300  flags equal  total reward     0.000000 /     0.000000  largest difference 2.6e-14  ok
+PlanWaypointEnv-v0 seed 22       decisions  300 /  300  flags equal  total reward     2.000000 /     1.000000  largest difference 1.5e+00  known difference (D6)
+HorizontalCREnv-v0 seed 21       decisions  215 /  215  flags equal  total reward   -29.227644 /   -29.227644  largest difference 4.3e-14  ok
+HorizontalCREnv-v0 seed 22       decisions  300 /  300  flags equal  total reward   -54.416412 /   -54.416412  largest difference 1.4e-14  ok
+VerticalCREnv-v0 seed 21         decisions   80 /   80  flags equal  total reward  -116.116179 /  -116.116179  largest difference 4.6e-15  ok
+VerticalCREnv-v0 seed 22         decisions   79 /   79  flags equal  total reward  -274.538362 /  -274.538362  largest difference 4.6e-15  ok
+SectorCREnv-v0 seed 21           decisions   60 /   60  flags equal  total reward    -8.850338 /    -8.850338  largest difference 8.1e-13  ok
+SectorCREnv-v0 seed 22           decisions   72 /   72  flags equal  total reward   -93.093846 /   -93.093846  largest difference 5.5e-13  ok
+StaticObstacleEnv-v0 seed 21     decisions   54 /   54  flags equal  total reward    -6.061426 /    -6.061426  largest difference 1.9e-13  ok
+StaticObstacleEnv-v0 seed 22     decisions   78 /   78  flags equal  total reward    -5.386183 /    -5.386183  largest difference 2.4e-14  ok
+MergeEnv-v0 seed 21              decisions   50 /   50  flags equal  total reward   -10.642012 /   -10.642012  largest difference 2.2e-14  ok
+MergeEnv-v0 seed 22              decisions   50 /   50  flags equal  total reward   -11.781041 /   -11.781041  largest difference 1.2e-13  ok
+CompetitionEnv-v0 seed 21        decisions  300 /  300  flags equal  total reward  -683.672305 /  -683.672305  largest difference 2.1e-11  ok
+CompetitionEnv-v0 seed 22        decisions  300 /  300  flags equal  total reward -1050.010818 / -1050.010818  largest difference 1.7e-10  ok
+competition                      decisions   90 /   90  flags equal  total reward -1898.191049 / -1898.191049  largest difference 3.8e-13  ok
+sector_cr                        decisions  143 /  143  flags equal  total reward  -185.378929 /  -185.378929  largest difference 8.4e-13  ok
+17 episodes agree, 1 known difference

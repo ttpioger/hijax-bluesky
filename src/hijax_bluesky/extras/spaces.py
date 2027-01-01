@@ -4,6 +4,20 @@ import numpy as np
 from gymnasium import spaces
 
 
+class RenderModeError(ValueError, TypeError):
+    """The environments have no rendering.
+
+    It is a ``TypeError`` too: ``make_vec_env(env_id)`` of Stable-Baselines3 asks for
+    ``render_mode="rgb_array"`` by itself, and tries again with no render mode after a ``TypeError``.
+    """
+
+
+def check_render_mode(render_mode):
+    """Give an error for a render mode: the environments have no rendering."""
+    if render_mode is not None:
+        raise RenderModeError(f"render_mode is {render_mode!r}. This environment has no rendering: use render_mode=None.")
+
+
 def observation_space(task):
     """Give the observation space of one agent: a ``Dict`` of ``Box``, float64.
 

@@ -29,7 +29,7 @@ import numpy as np
 
 from .. import geo, kinematics
 from . import gen, obs
-from .base import Step, Task
+from .base import Step, Task, step_limit
 
 DISTANCE_MARGIN = 5            # km
 REACH_REWARD = 1
@@ -72,7 +72,7 @@ class HorizontalCRTask(Task):
 
     action_frequency: int = 10             # updates per decision
     dt: float = 5.0                        # s, time of one update
-    max_steps: int = MAX_EPISODE_STEPS     # decisions, then ``truncated``
+    max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
 
     agents = ("KL001",)
     n_slots = 1 + NUM_INTRUDERS
@@ -88,6 +88,9 @@ class HorizontalCRTask(Task):
 
     def jit_key(self):
         return (type(self), self.action_frequency, self.dt, self.max_steps)
+
+    def streams(self, seed=None):
+        return gen.streams(seed)
 
     def generate(self, rng):
         """Give one scenario. rng: a seed, a ``RandomState`` or a ``Generator`` (``gen.legacy``)."""
@@ -139,7 +142,7 @@ class HorizontalCRTask(Task):
         intrusions = jnp.sum(int_dis < INTRUSION_DISTANCE)
         reward = reach_now * REACH_REWARD + drift * DRIFT_PENALTY + intrusions * INTRUSION_PENALTY
         steps = state.steps + 1
-        truncated = steps >= self.max_steps
+        truncated = step_limit(steps, self.max_steps)
         new = State(ac, steps, reached, state.total_intrusions + intrusions, state.drift_sum + drift,
                     state.drift_n + 1, reached | truncated)
         full = lambda v: jnp.broadcast_to(v, (self.n_slots,))

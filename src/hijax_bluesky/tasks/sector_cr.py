@@ -42,7 +42,7 @@ from .. import geo, kinematics
 from ..constants import KTS, MPS2KT, NM2KM
 from ..polygon import point_in_polygon
 from . import gen, obs
-from .base import Step, Task
+from .base import Step, Task, step_limit
 
 AC_DENSITY_RANGE = (0.003, 0.007)   # aircraft per NM2
 AC_DENSITY_MU = 0.003
@@ -170,7 +170,7 @@ class SectorCRTask(Task):
     ac_density_mode: str = "normal"        # "normal" or another value (uniform), as the reference
     max_aircraft: int = 32                 # aircraft rows (27 at the largest density of the uniform mode)
     max_vertices: int = 32                 # vertex slots of the sector (largest in 20,000 sectors: 26)
-    max_steps: int = MAX_EPISODE_STEPS     # decisions, then ``truncated``
+    max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
     dt: float = 1.0                        # s, time of one update
 
     agents = ("KL001",)
@@ -190,6 +190,9 @@ class SectorCRTask(Task):
 
     def jit_key(self):
         return (type(self), self.max_aircraft, self.max_steps, self.dt)
+
+    def streams(self, seed=None):
+        return gen.streams(seed)
 
     def generate(self, rng):
         """Give one scenario. rng: a seed, a ``RandomState`` or a ``Generator`` (``gen.legacy``)."""
@@ -238,7 +241,7 @@ class SectorCRTask(Task):
         reward = drift * DRIFT_PENALTY + intrusions * INTRUSION_PENALTY
         outside = ~point_in_polygon(ac.lat[0], ac.lon[0], scenario.poly, scenario.poly_n)
         steps = state.steps + 1
-        truncated = outside | (steps >= self.max_steps)
+        truncated = outside | step_limit(steps, self.max_steps)
         new = State(ac, steps, state.total_reward + reward, state.total_intrusions + intrusions,
                     state.drift_sum + drift, state.drift_n + 1, truncated)
         full = lambda v: jnp.broadcast_to(v, (n,))
@@ -289,6 +292,9 @@ class SectorCRZooTask(Task):
 
     def jit_key(self):
         return (type(self), self.n_agents, self.max_steps, self.dt)
+
+    def streams(self, seed=None):
+        return gen.streams(seed)
 
     def generate(self, rng):
         """Give one scenario. rng: a seed, a ``RandomState`` or a ``Generator`` (``gen.legacy``)."""

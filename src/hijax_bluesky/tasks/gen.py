@@ -26,14 +26,25 @@ ASAS_PZR_NM = 5.0      # NM, radius of the protected zone (BlueSky default ``asa
 ASAS_PZH = 1000.0 * 0.3048    # m, half height of the protected zone (BlueSky default ``asas_pzh``, 1,000 ft)
 
 
+def streams(seed=None):
+    """Give the random stream of a BlueSky Gym task, for ``legacy``.
+
+    The reference environments draw from the global NumPy functions, and their ``reset(seed)`` does
+    not seed them. None: the module ``numpy.random``, thus the global stream, as the reference. A
+    seed: a private stream with the values of the global one after ``np.random.seed(seed)``.
+    """
+    return np.random if seed is None else np.random.RandomState(seed)
+
+
 def legacy(rng):
     """Give a ``numpy.random.RandomState`` for a seed, a ``RandomState`` or a ``Generator``.
 
+    The module ``numpy.random`` stands for its global stream: it has the same functions.
     A seed gives the values of the global NumPy functions after ``np.random.seed(seed)``.
     A ``Generator`` gives a ``RandomState`` on the same bit generator: the two then
     share one stream.
     """
-    if isinstance(rng, np.random.RandomState):
+    if rng is np.random or isinstance(rng, np.random.RandomState):
         return rng
     if isinstance(rng, np.random.Generator):
         return np.random.RandomState(rng.bit_generator)

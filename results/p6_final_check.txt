@@ -1,0 +1,30 @@
+collected 711, different 711, in the parts 711, 454 s
+part 0: 84 passed in 67.39s (0:01:07) exit 0 
+part 1: 84 passed in 78.56s (0:01:18) exit 0 
+part 2: 159 passed in 95.91s (0:01:35) exit 0 
+part 3: 186 passed in 179.07s (0:02:59) exit 0 
+part 4: 20 passed, 2 warnings in 78.89s (0:01:18) exit 0 
+part 5: 82 passed, 2 warnings in 118.87s (0:01:58) exit 0 
+part 6: 96 passed in 192.63s (0:03:12) exit 0 
+== flight
+counters and end flags equal: 21 of 21
+state bits equal at each decision: 21 of 21
+strict: each value of each episode is equal
+== wrap
+A: source /home/symphony/PycharmProjects/hijax-bluesky/scratch/p6/base_src/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+B: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; backend cpu
+total: 23060 arrays in both files, 0 not the same bits, largest absolute difference 0.000e+00
+strict: all arrays are equal
+== task
+A: source /home/symphony/PycharmProjects/hijax-bluesky/scratch/p6/base_src/src/hijax_bluesky/__init__.py; jax 0.12.1; numpy 2.5.5; backend cpu
+B: source /home/symphony/PycharmProjects/hijax-bluesky/src/hijax_bluesky/__init__.py; jax 0.12.1; numpy 2.5.5; backend cpu
+total: 54347 and 54347 arrays, 0 differences
+code unchanged during the checks: adbfec344f183e01
+627 s
+slow part 0: 15 passed in 285.61s (0:04:45) exit 0 
+slow part 1: 15 passed in 360.26s (0:06:00) exit 0 
+slow part 2: 15 passed in 292.84s (0:04:52) exit 0 
+slow part 3: 15 passed in 308.06s (0:05:08) exit 0 
+slow part 4: 15 passed in 316.73s (0:05:16) exit 0 
+slow part 5: 15 passed in 254.00s (0:04:14) exit 0 
+code adbfec344f183e01, 926 s

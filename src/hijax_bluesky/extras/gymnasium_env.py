@@ -9,6 +9,12 @@
   and info keys. With mode "competition" and the same seed, ``reset`` gives the
   same scenario as the reference environment.
 
+Seeds of ``TaskEnv``: ``reset(seed=n)`` gives the scenario of seed ``n`` (``Task.streams``; for a
+BlueSky Gym task the scenario of BlueSky after ``random.seed(n)`` and ``np.random.seed(n)``), and
+the next ``reset()`` calls continue that stream. An environment that never got a seed takes the
+streams of ``Task.streams(None)``: for a BlueSky Gym task the global ``random`` and ``numpy.random``,
+as the reference.
+
 The wrappers have no rendering. Environments with equal tasks use the same
 compiled functions.
 
@@ -26,7 +32,7 @@ import numpy as np
 
 from ..tasks.base import compiled
 from ..tasks.competition import make_task
-from .spaces import action_space, agent_obs, observation_space
+from .spaces import action_space, agent_obs, check_render_mode, observation_space
 
 
 class TaskEnv(gym.Env):
@@ -39,8 +45,7 @@ class TaskEnv(gym.Env):
     metadata = {"render_modes": []}
 
     def __init__(self, task, render_mode=None):
-        if render_mode is not None:
-            raise ValueError("This wrapper has no rendering.")
+        check_render_mode(render_mode)
         if len(task.agents) != 1:
             raise ValueError(f"The task has {len(task.agents)} agents. This wrapper needs one agent.")
         self.task = task
@@ -48,11 +53,14 @@ class TaskEnv(gym.Env):
         self.observation_space = observation_space(task)
         self.action_space = action_space(task)
         self._reset_fn, self._step_fn = compiled(task)
+        self._streams = task.streams()
         self._info = {}
         self.state = None
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
+        if seed is not None:
+            self._streams = self.task.streams(int(seed))
         self._arrays = self._new_scenario()
         self.state, obs, info = self._reset_fn(self._arrays)
         self._total_reward = 0.0
@@ -80,7 +88,7 @@ class TaskEnv(gym.Env):
 
     def _new_scenario(self):
         """Give the scenario arrays of the next episode."""
-        return self.task.generate(self.np_random)
+        return self.task.generate(self._streams)
 
     def _obs_dict(self, obs):
         return agent_obs(self.task, {name: np.asarray(obs[name]) for name in self.task.obs_spec}, 0)
@@ -101,8 +109,7 @@ class CompetitionEnv(TaskEnv):
                  restricted_area_penalty=-1.0, sector_exit_penalty=-1.0,
                  episode_time_limit=3000.0, intrusion_distance=5.0, distance_margin=5.0,
                  ac_spd=150.0, altitude=350.0, center=(52.0, 4.0)):
-        if render_mode is not None:
-            raise ValueError("This wrapper has no rendering.")
+        check_render_mode(render_mode)
         if action_frequency < 1:
             raise ValueError("action_frequency must be 1 or more.")
         if scenario is not None:

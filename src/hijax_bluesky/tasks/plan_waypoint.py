@@ -29,7 +29,7 @@ import numpy as np
 from .. import geo, kinematics
 from ..constants import NM2KM
 from . import gen, obs
-from .base import Step, Task
+from .base import Step, Task, step_limit
 
 DISTANCE_MARGIN = 5            # km
 WAYPOINT_DISTANCE_MIN = 0      # km
@@ -62,7 +62,7 @@ class PlanWaypointTask(Task):
 
     action_frequency: int = 10             # updates per decision
     dt: float = 1.0                        # s, time of one update
-    max_steps: int = MAX_EPISODE_STEPS     # decisions, then ``truncated``
+    max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
 
     agents = ("KL001",)
     n_slots = 1
@@ -77,6 +77,9 @@ class PlanWaypointTask(Task):
 
     def jit_key(self):
         return (type(self), self.action_frequency, self.dt, self.max_steps)
+
+    def streams(self, seed=None):
+        return gen.streams(seed)
 
     def generate(self, rng):
         """Give one scenario. rng: a seed, a ``RandomState`` or a ``Generator`` (``gen.legacy``)."""
@@ -121,7 +124,7 @@ class PlanWaypointTask(Task):
         reward = (jnp.sum(new_reached) * REACH_REWARD).astype(ac.lat.dtype)
         terminated = jnp.all(reached)
         steps = state.steps + 1
-        truncated = steps >= self.max_steps
+        truncated = step_limit(steps, self.max_steps)
         new = State(ac, steps, reached, terminated | truncated)
         one = lambda v: jnp.reshape(v, (1,))
         return new, Step(observation, one(reward), one(terminated), one(truncated),
