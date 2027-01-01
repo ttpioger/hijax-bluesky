@@ -4,10 +4,10 @@ A simulator in JAX for the BlueSky competition task (single agent and multi agen
 The goal is the same flights as the BlueSky Gym competition environments, much faster.
 
 **Status (2027-01-01): the port of the competition task is complete (2026-12-03). The
-other BlueSky Gym environments are ported, rendering is not: plan_waypoint, static_obstacle, sector_cr (single
+other BlueSky Gym environments are ported, with their pictures (see "Pictures, videos and flight files"): plan_waypoint, static_obstacle, sector_cr (single
 agent and multi agent), horizontal_cr, merge, descent and vertical_cr are ported as tasks (see
 "Tasks"; each is also checked on a GPU and on a CPU with AVX-512). Since 2027-01-01 a BlueSky Gym
-script runs after a change of its import lines, without rendering (see "Use it as BlueSky
+script runs after a change of its import lines (see "Use it as BlueSky
 Gym").** The simulator (multi agent, and single agent
 with intruders on routes), the batched API, a PettingZoo wrapper, a Gymnasium wrapper and a
 batched environment with observation and reward exist. Checked against BlueSky in float64 on
@@ -38,11 +38,13 @@ a CPU and on a GPU. License: GNU LGPL v3 (see "License").
   pure JAX functions with fixed array sizes. The wrappers work with each task. Tasks today: the
   competition, plan_waypoint, static_obstacle, sector_cr (single agent, multi agent),
   horizontal_cr, merge, descent and vertical_cr. See "Tasks".
-- **Not in it:** lidar, shield, networks, training code, rendering, other aircraft types, wind.
+- **Pictures:** `render_mode="human"` (a window) and `"rgb_array"` show what BlueSky Gym shows. A flight can be saved in
+  a file, flown again with the same bits, and written as MP4 or GIF on a computer without a screen.
+- **Not in it:** lidar, shield, networks, training code, other aircraft types, wind.
   Altitude changes exist in descent and vertical_cr only.
-- **Tests:** 711 pass on a laptop CPU, 0 failed, and the 90 slow tests pass too (2027-01-01, `results/p6_final_check.txt`). One test was
-  added after that run; the 97 tests of `tests/test_api.py` pass with it. The code of step P6
-  (`hijax_bluesky.gym`, `hijax_bluesky.zoo`) did not run on a GPU or on a CPU with AVX-512 yet. Before P6: 615 passed on a laptop CPU, 0 failed (2026-12-31, run in two parallel parts,
+- **Tests:** 830 pass on a laptop CPU, 0 failed, and the 90 slow tests pass too (2027-01-01, `results/p7_final_check.txt`). The code of
+  the steps P6 and P7 (`hijax_bluesky.gym`, `hijax_bluesky.zoo`, `hijax_bluesky.render`) did not run on a GPU or on a CPU with AVX-512
+  yet. Before P6: 615 passed on a laptop CPU, 0 failed (2026-12-31, run in two parallel parts,
   `results/tests_laptop_cpu_2026-12-31_judge2.txt`); the 25 slow tests of descent and vertical_cr pass too. Before these two tasks: 464 passed on a laptop CPU (2026-12-28, run in four parallel parts, log in
   `results/tests_laptop_cpu_2026-12-28_p4_o15.txt`). On DAIC with the tests of commit c9bc1d4
   (before the drift check and the AVX-512 rule of 2026-12-27):
@@ -83,6 +85,9 @@ uv sync                    # simulator: jax and numpy
 uv sync --extra scenario   # adds shapely for the scenario generator
 uv sync --extra wrappers   # adds gymnasium, pettingzoo and shapely for the wrappers
 uv sync --extra sb3        # adds stable-baselines3 and torch for extras/sb3_env.py (several GB)
+uv sync --extra render     # adds Pillow: pictures (render_mode="rgb_array") and GIF
+uv sync --extra window     # adds Pillow and pygame-ce: a window (render_mode="human")
+uv sync --extra video      # adds Pillow and imageio-ffmpeg: MP4
 uv sync --extra gpu        # NVIDIA build of jax (tested on the DAIC cluster)
 uv sync --extra gpu --extra scenario   # for "Training on a GPU": the pool needs the generator
 uv run pytest
@@ -90,6 +95,10 @@ uv run pytest
 
 Each `uv sync` installs only the extras that it names and removes the others. Name all the
 extras that you need in one command.
+
+The three picture extras are optional: all the rest works without them. `pygame-ce` and `pygame` (BlueSky Gym needs
+it) have the same import name. Do not install both in one environment. The package `imageio-ffmpeg` brings its own
+ffmpeg program, which has the GNU GPL v3 license. hijax-bluesky does not contain it and starts it as a separate program.
 
 Python 3.13 or newer. BlueSky is not necessary: the tests read recorded BlueSky
 data in `tests/golden/`.
@@ -143,8 +152,8 @@ What is different from BlueSky Gym:
 - **plan_waypoint and descent after the step limit:** BlueSky Gym keeps the old aircraft when the step limit
   cuts an episode, also after `reset(seed=...)`. The next episode starts where that aircraft is. Here each
   episode starts with a new aircraft. An untrained policy in plan_waypoint meets this often.
-- **No rendering yet:** `render_mode="human"` or `"rgb_array"` gives an error. `make_vec_env(id)` of
-  Stable-Baselines3 works: it tries again with no render mode.
+- **Pictures:** see "Pictures, videos and flight files". `render_mode="rgb_array"` gives a picture in each environment.
+  In BlueSky Gym `render()` gives a picture only in the competition. In the others it gives None or a `NotImplementedError`.
 - **`gym.make_vec`** uses the batch. An episode starts again in the same step (`AutoresetMode.SAME_STEP`; the
   default of Gymnasium is `NEXT_STEP`), and a reset draws one of `n_scenarios` (256) scenarios. Scenario `k`
   is that of `reset(seed=pool_seed + k)`; `env.scenario_id` gives `k`. `vectorization_mode="sync"` has neither
@@ -158,6 +167,79 @@ What is different from BlueSky Gym:
 - **Not here:** `WindFieldWrapper`, `NoisyObservationWrapper`, `bs.traf` and `bs.stack`.
 
 Also read "Differences to BlueSky Gym" and `docs/BLUESKY_DIFFERENCES.md`.
+
+## Pictures, videos and flight files
+
+A window, as in BlueSky Gym (extra `window`): one picture at `reset` and one per simulator update (one step of the
+simulator, 1 s or 5 s) in `step`, 120 pictures per second at most.
+
+```python
+env = gym.make("MergeEnv-v0", render_mode="human")
+```
+
+Record flights, then make a video (MP4: extra `video`; GIF: extra `render`). Recording needs no extra and no screen.
+
+```python
+from hijax_bluesky.render import FlightFile, Recorder, fly_again, save_video
+
+env = Recorder(gym.make("MergeEnv-v0"))            # or a PettingZoo environment of this package
+obs, info = env.reset(seed=3)
+done = False
+while not done:
+    obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+    done = terminated or truncated
+env.save("flights.zip")                            # all recorded flights
+
+save_video("flights.zip", "flight.mp4", flight=0)  # or "flight.gif"
+flight = FlightFile("flights.zip")[0]              # reads one flight
+flight.image(0).show()                             # one picture (Pillow)
+again = fly_again(flight)                          # the same flight, with the same bits on the same computer
+```
+
+```
+python -m hijax_bluesky.render flights.zip                                  # lists the flights
+python -m hijax_bluesky.render flights.zip --flight 0 --out flight.mp4      # writes a video
+```
+
+- **Pictures never change a flight.** Observation, reward, end flags and info have the same bits with each render mode
+  and with a recorder (tested in the 10 environments).
+- **Speed of a video:** 120 simulator updates per second of video, as the window (`speed=`). An MP4 has 30 pictures per
+  second and a GIF 25 (`fps=`), so not each update has a picture. `fps=120` gives each one in an MP4. The times in a
+  GIF are multiples of 0.01 s, and 50 pictures per second is its maximum.
+- **Flight file:** a `.zip` file with JSON. It can come from another person: reading it runs no code, and a damaged file, an
+  unknown entry or an entry of more than 200 MB gives a `FlightFileError`. It is drawn without JAX and without a
+  screen. The format is at the top of `render/flight.py`. Positions for the pictures are rounded to 1e-6 deg (0.1 m). The
+  scenario and the actions have full precision, so `fly_again` is exact.
+- Measured on a laptop CPU (`results/p7_measure.json`): a picture takes 0.3 to 1.3 ms. A flight takes 1 to 82 kB in the file (the
+  largest: 10 agents, 1,134 s). 200 such flights take 16 MB and 14 s to save; opening the file and reading one flight takes
+  0.04 s. Without a render mode and a recorder, a step takes the same time as before (1.6 % less to 1.2 % more).
+- `Recorder` keeps its flights in memory until `save`. It records an episode from its `reset` to its end. Put it outside
+  the `TimeLimit` wrapper (`Recorder(gym.make(...))`) so that it sees the step limit.
+- A flight of a task class of your own can be drawn if its `name` is that of an existing picture, but it cannot be
+  flown again from the file.
+- `gym.make_vec(..., render_mode="rgb_array")`: `render()` gives a tuple, one picture per episode. A batch has no window; use
+  `vectorization_mode="sync"`. `Recorder` takes single environments only. The Stable-Baselines3 batch classes in `extras` have
+  no pictures.
+
+The pictures copy BlueSky Gym, also where they are unusual:
+
+- Multi-agent sector_cr: north is to the right and east is up. The circles have half the intrusion distance as radius, so two
+  circles touch at the limit.
+- vertical_cr, side view: the own aircraft is at its altitude of the update before.
+- plan_waypoint and horizontal_cr: a reached waypoint becomes grey in the next decision.
+- merge: the ring around the fix has a radius of 10 km, but the rule uses 10 NM. It never becomes grey.
+- Single-agent sector_cr: the waypoint is not in the picture.
+
+What is different from the pictures of BlueSky Gym:
+
+- Pillow draws the picture, not pygame. All shapes have the same kind, order, colour, width and position, but pixels at
+  the edges of the shapes can differ: at most 0.37 % of the pixels in 28 compared pictures.
+- `render()` works in all environments (see above), and after the end of an episode.
+- `render()` before `reset()` is a `RuntimeError`. `close()` closes the window only; the environment still works.
+
+Checked against 14 recorded flights of the 10 environments (`scripts/record_render.py`, `tests/test_render.py`; float64, laptop
+CPU). A window was looked at on one Linux laptop (`MergeEnv-v0`). Not checked: a window on Windows or macOS,
+and pictures on a computer with a GPU.
 
 ## Use
 
@@ -202,7 +284,7 @@ b, final, events, done = bstep(b, pool, action)   # action: [B, N, 2]
 
 PettingZoo wrapper (`extras/zoo.py`, extra `wrappers`): `CompetitionZooEnv` has the agent names,
 spaces, observation keys, reward, end flags and info keys of the competition environment.
-It has no rendering. It is for tests and small experiments, not for speed.
+It is for tests and small experiments, not for speed.
 
 Gymnasium wrapper (`extras/gymnasium_env.py`, extra `wrappers`): `CompetitionEnv` is the same
 for the single-agent environment (one agent, 10 intruders on routes).
@@ -556,7 +638,7 @@ over the batch sizes 1 to 65536, compiled loop, in million decisions per second:
 | Scenario | Made at each reset | Made in NumPy before the flight. A reset inside `jit` draws one scenario of a pool |
 | Performance model | OpenAP in BlueSky | A copy of the OpenAP formulas that act in this task. A320 only, one constant altitude, no wind |
 | Number type | float64 | float64 or float32 (from the scenario arrays). Only float64 gives the flights of BlueSky |
-| Rendering | Yes | No |
+| Pictures | pygame | The same shapes, drawn with Pillow (optional extras). Also flight files, MP4 and GIF |
 | Other BlueSky Gym environments | Yes | Yes, with the same ids (`hijax_bluesky.gym`, `hijax_bluesky.zoo`) |
 
 Not ported: text commands, plugins, conflict detection, altitude changes, wind, turbulence,
@@ -792,9 +874,10 @@ gymnasium 1.4.0 and pettingzoo 1.28.0; the reference environment uses 1.2.3 and 
 
 ## Golden data
 
-`scripts/record_golden.py`, `scripts/record_golden_gym.py` and `scripts/record_vertical.py` record the
+`scripts/record_golden.py`, `scripts/record_golden_gym.py`, `scripts/record_vertical.py`, `scripts/record_api.py` and
+`scripts/record_render.py` record the
 data in `tests/golden/` from BlueSky. They need the reference repo and its environment. The ten merge files are 4,404,740
-bytes (4.40474 MB), the 25 files of descent and vertical_cr 5,880,182 bytes; the golden directory has 118 `.npz` files and 42,486,466 bytes. See the text at the top
+bytes (4.40474 MB), the 25 files of descent and vertical_cr 5,880,182 bytes; the golden directory has 144 `.npz` files and 45,987,788 bytes. See the text at the top
 of each script.
 
 ## License
@@ -812,7 +895,8 @@ give it to other persons, the changed project stays under the GNU LGPL v3.
 Parts of this project come from other projects:
 
 - **BlueSky Gym** (MIT License, Copyright (c) 2025 TU Delft). Part 1 of
-  `src/hijax_bluesky/scenario_gen.py` is a copy of `core/scenario.py`. The default
+  `src/hijax_bluesky/scenario_gen.py` is a copy of `core/scenario.py`. The projections, the drawing functions and the
+  pictures in `src/hijax_bluesky/render/scene.py` follow `core/rendering.py` and the environments. The default
   observation, the default reward and the wrappers follow its competition environments.
 - **BlueSky** 1.1.1 (MIT License, Copyright (c) 2025 TU Delft). The simulator is a port of its
   kinematics, autopilot, route and performance code. The data in `tests/golden/` were recorded

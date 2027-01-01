@@ -21,13 +21,14 @@ from dataclasses import dataclass
 import random
 from typing import NamedTuple
 
+import jax
 import jax.numpy as jnp
 import numpy as np
 
 from .. import geo, kinematics, perf, route
 from ..constants import NM2KM
 from . import gen, obs
-from .base import Step, Task, step_limit
+from .base import Step, Task, frame_of, near_agent, step_limit
 
 DISTANCE_MARGIN = 10.0       # NM, despite the km comment in the reference
 REACH_REWARD = 1.0
@@ -191,6 +192,7 @@ class MergeTask(Task):
     max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
     phase: int = perf.CR             # static OpenAP phase number
 
+    name = "merge"
     agents = ("KL001",)
     n_slots = NUM_AC
     action_spec = (-1.0, 1.0, (2,))  # heading change, speed change
@@ -335,6 +337,21 @@ class MergeTask(Task):
         full = lambda v: jnp.broadcast_to(v, (self.n_slots,))
         return new, Step(observation, full(reward), full(terminated), full(truncated),
                          terminated | truncated, self.info(new))
+
+    # ---- pictures ----
+    def frame(self, state, scenario):
+        real = jnp.asarray(scenario.ac_mask, bool)
+        return frame_of(state.ac, real, near_agent(state.ac, INTRUSION_DISTANCE, real))
+
+    def trace(self, state, scenario, action):
+        state, frames = self.command_state(state, action), []
+        for _ in range(self.action_frequency):
+            state, _ = self.flight_update(state, scenario)
+            frames.append(self.frame(state, scenario))
+        return jax.tree.map(lambda *v: jnp.stack(v), *frames), jnp.ones(self.action_frequency, bool)
+
+    def map(self, scenario):
+        return {}                      # the fix, the runway and the corridor are the same in each episode
 
     def active(self, state):
         return (jnp.arange(self.n_slots) == 0) & ~state.done

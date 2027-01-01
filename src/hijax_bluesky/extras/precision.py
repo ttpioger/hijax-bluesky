@@ -2,7 +2,7 @@
 
 JAX computes in float32 unless the program sets ``jax_enable_x64``. The flights of BlueSky need
 float64. The classes of ``hijax_bluesky.gym`` and ``hijax_bluesky.zoo`` use ``float64`` on
-``__init__``, ``reset`` and ``step``, so a script needs no JAX line, and the setting of the rest of
+``__init__``, ``reset``, ``step`` and ``render``, so a script needs no JAX line, and the setting of the rest of
 the program does not change. ``__init__`` counts: a vector environment copies its scenarios to the
 device there, and an array that JAX makes in float32 stays float32.
 

@@ -31,7 +31,7 @@ import numpy as np
 from .. import geo, kinematics
 from ..polygon import point_in_polygon
 from . import gen, obs
-from .base import Step, Task, step_limit
+from .base import Step, Task, frame_of, step_limit
 
 DISTANCE_MARGIN = 5            # km
 REACH_REWARD = 1
@@ -86,6 +86,7 @@ class StaticObstacleTask(Task):
     max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
     max_vertices: int = 24                 # vertex slots of one area (largest in 40,000 areas: 15)
 
+    name = "static_obstacle"
     agents = ("KL001",)
     n_slots = 1
     action_spec = (-1.0, 1.0, (2,))        # heading change, speed change
@@ -209,6 +210,29 @@ class StaticObstacleTask(Task):
                                   scenario.obs_radius, NUM_OBSTACLES, float(WAYPOINT_DISTANCE_MAX),
                                   self.radius_norm)}
         return obs.rows(out, 1)
+
+    # ---- pictures ----
+    def frame(self, state, scenario):
+        return frame_of(state.ac, jnp.ones(1, bool), jnp.zeros(1, bool), jnp.reshape(state.reached, (1,)))
+
+    def trace(self, state, scenario, action):
+        _, dist_km = obs.drift(state.ac.lat[0], state.ac.lon[0], state.ac.hdg[0],
+                               scenario.wpt_lat[0], scenario.wpt_lon[0])
+        ac, reached, done = self.command(state.ac, action), state.reached, state.done
+        frames, flown = [], []
+        for _ in range(self.action_frequency):
+            run = ~done
+            ac = keep(done, ac, self.fly(ac)[0])
+            reached = reached | (run & (dist_km < DISTANCE_MARGIN))
+            done = done | reached | (run & (self.areas_inside(ac, scenario) > 0))
+            frames.append(self.frame(state._replace(ac=ac, reached=reached), scenario))
+            flown.append(run)
+        return jax.tree.map(lambda *v: jnp.stack(v), *frames), jnp.stack(flown)
+
+    def map(self, scenario):
+        corners = zip(np.asarray(scenario.obs_vertices), np.asarray(scenario.obs_n).tolist())
+        return {"waypoints": np.stack([scenario.wpt_lat, scenario.wpt_lon], axis=1),
+                "areas": [np.array(v[:n]) for v, n in corners]}
 
     def info(self, state):
         one = lambda v: jnp.reshape(v, (1,))

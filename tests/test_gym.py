@@ -100,8 +100,8 @@ def test_fixed_scenario_and_errors(golden):
         env.step(np.zeros(2))
     obs, _ = env.reset()
     assert env.observation_space.contains(obs)
-    with pytest.raises(ValueError, match="no rendering"):
-        CompetitionEnv(render_mode="human")
+    with pytest.raises(ValueError, match="render_mode"):
+        CompetitionEnv(render_mode="ansi")
     with pytest.raises(ValueError, match="intruders"):
         CompetitionEnv(scenario=scenario_of(d), n_intruders=4)
     with pytest.raises(ValueError, match="one agent"):

@@ -285,12 +285,23 @@ dependencies = [
 gpu = [
     { name = "jax", extra = ["cuda12"] },
 ]
+render = [
+    { name = "pillow" },
+]
 sb3 = [
     { name = "stable-baselines3" },
     { name = "torch" },
 ]
 scenario = [
     { name = "shapely" },
+]
+video = [
+    { name = "imageio-ffmpeg" },
+    { name = "pillow" },
+]
+window = [
+    { name = "pillow" },
+    { name = "pygame-ce" },
 ]
 wrappers = [
     { name = "gymnasium" },
@@ -307,21 +318,41 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "gymnasium", marker = "extra == 'wrappers'", specifier = ">=1.4.0" },
+    { name = "imageio-ffmpeg", marker = "extra == 'video'", specifier = ">=0.8.2" },
     { name = "jax", specifier = ">=0.12.1" },
     { name = "jax", extras = ["cuda12"], marker = "extra == 'gpu'", specifier = ">=0.12.1" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "pettingzoo", marker = "extra == 'wrappers'", specifier = ">=1.28.0" },
+    { name = "pillow", marker = "extra == 'render'", specifier = ">=13.0.0" },
+    { name = "pillow", marker = "extra == 'video'", specifier = ">=13.0.0" },
+    { name = "pillow", marker = "extra == 'window'", specifier = ">=13.0.0" },
+    { name = "pygame-ce", marker = "extra == 'window'", specifier = ">=2.5.9" },
     { name = "shapely", marker = "extra == 'scenario'", specifier = ">=2.2.0" },
     { name = "shapely", marker = "extra == 'wrappers'", specifier = ">=2.2.0" },
     { name = "stable-baselines3", marker = "extra == 'sb3'", specifier = ">=2.9.2" },
     { name = "torch", marker = "extra == 'sb3'", specifier = ">=2.15.0" },
 ]
-provides-extras = ["scenario", "gpu", "wrappers", "sb3"]
+provides-extras = ["scenario", "gpu", "wrappers", "sb3", "render", "window", "video"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "pytest", specifier = ">=9.2.0" },
+]
+
+[[package]]
+name = "imageio-ffmpeg"
+version = "0.8.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ee/2c/33984d8484293367e34c810e8c871559c48ca8bdb2e1ad153326ad0efcb9/imageio_ffmpeg-0.8.2.tar.gz", hash = "sha256:f818b96bcc4af49ac5fd91c69c9b3b4dbb1ed7a7f2209c27f623ccecf38f2be3", size = 28219, upload-time = "2026-11-27T09:42:37.803Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9a/ba/3fec33193ac1ac28eb1a096d753955fa1db6cb09affc9eb935f3f6abbb2f/imageio_ffmpeg-0.8.2-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:f9cbd6416cf0238f0e94167d91b3326b22d4588eeae1fd788c2e7cac9fc0c7c5", size = 26974745, upload-time = "2026-11-27T09:42:16.2Z" },
+    { url = "https://files.pythonhosted.org/packages/dc/4d/6dd3d55215c69761ffcdd5042ac761cc8b70f2777f363e0e7850336523d0/imageio_ffmpeg-0.8.2-py3-none-macosx_12_0_arm64.whl", hash = "sha256:113f7c0b6ea4bbc67005ddb0d8b63ed27a35b01c13c79ea9c459442f627aa4f3", size = 22625837, upload-time = "2026-11-27T09:42:18.8Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/bb/215ed2738b3bc7ecfd2021d6017fcecfdd596615ff2ee4316e04ddd34868/imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:adc2265a001ea60b92b11898c01e47a4d1f3ff8443d7d5992c8e907dbfe8da92", size = 60956994, upload-time = "2026-11-27T09:42:22.027Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/14/3b70aad546d18016d41ab45f41046ea0ab857a9b353fdf12f3f07a7a6f15/imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:4749aa8d7c46c0c194373e97d0dba0b8cee66cd1c4fcea84a91ac37d46f79dc1", size = 67998765, upload-time = "2026-11-27T09:42:25.871Z" },
+    { url = "https://files.pythonhosted.org/packages/02/be/ccd6e880df4dd7ced9ffa16c90ee39f15aa1464fe2a9ab5280f6f9e17d35/imageio_ffmpeg-0.8.2-py3-none-win32.whl", hash = "sha256:e969f58f6aff16028943ee3185728a689cb9b74f7d7a43156a7d94318c1ed2cd", size = 19653058, upload-time = "2026-11-27T09:42:28.979Z" },
+    { url = "https://files.pythonhosted.org/packages/d9/07/73b19acba7237928a8199c5526d9370b842bf51db457c4cbe835d7d2b9cd/imageio_ffmpeg-0.8.2-py3-none-win_amd64.whl", hash = "sha256:c5d528e1daa9c17c71d7a600c31e1a0983ca739a20dd014159b2b7431b0b1ea7", size = 38893844, upload-time = "2026-11-27T09:42:32.586Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/d3/577da0f5ad1f7baec1e7c2052bf6a837de4799b634754a36374348da0184/imageio_ffmpeg-0.8.2-py3-none-win_arm64.whl", hash = "sha256:bfff5584740caa1e84375f53d3e7dc2dd12051d5c56e3bc3611c76c6e2300c76", size = 37500044, upload-time = "2026-11-27T09:42:35.531Z" },
 ]
 
 [[package]]
@@ -1195,6 +1226,35 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/bf/db/7fc19e6f2dc92a966727031389fc2e08b558f0f25eb7403c1119ad4713cd/pluggy-1.7.0.tar.gz", hash = "sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8", size = 123304, upload-time = "2026-10-15T09:50:58.343Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl", hash = "sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec", size = 27082, upload-time = "2026-10-15T09:50:56.808Z" },
+]
+
+[[package]]
+name = "pygame-ce"
+version = "2.5.9"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1f/13/2280636da97b21bba4affc29b924c4f1ca1700cf2e0b16d34946e3faefb3/pygame_ce-2.5.9.tar.gz", hash = "sha256:3c5fc2def54d7efa57cdbfb8ab00db8f36625d3fc24240aa25798bdaab04b1d0", size = 5303726, upload-time = "2026-12-24T06:20:02.156Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6e/92/00ae3bc49d59695b7b8e828d69221edab0436e243c085e255f6b45cdf42d/pygame_ce-2.5.9-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:6615d80c5a1855d8b2d8fc28e53c3fdd307379217fead9d0ec4cad5d83c51e4d", size = 16957947, upload-time = "2026-12-24T06:18:45.381Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/3a/0a64b9eac646990ea0fc2336d9adf215f1a73a5f4769634f8d03db912c49/pygame_ce-2.5.9-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:05d787bea37f2458ad40e93fa40013e0859b78b6eb44c2e1949d0fb4255da235", size = 12248031, upload-time = "2026-12-24T06:18:48.62Z" },
+    { url = "https://files.pythonhosted.org/packages/2c/43/2e1dd26f6aeb7cd3a4c74ccc081fc008ec4585c73755f2e2015a4dd4b0cc/pygame_ce-2.5.9-cp313-cp313-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:1b9a6aed7246a9013aecf86d651bde8168dbc1387cd29111c10b32b8149d1f1a", size = 12840852, upload-time = "2026-12-24T06:18:51.683Z" },
+    { url = "https://files.pythonhosted.org/packages/49/d5/0a83834f37486d2111bb87e69bc875c62d3581fe5c900557ca6d644ddb17/pygame_ce-2.5.9-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:7f49741ac87fd0186fe36ff9aef0e603ae9d5053d8cdc3dfb5a77abecd0345bc", size = 12371571, upload-time = "2026-12-24T06:18:54.979Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/88/10005eb357b92cd9897401f9c731f869ab2a6631791be38b12db315d8e0f/pygame_ce-2.5.9-cp313-cp313-win32.whl", hash = "sha256:c64266e9f6afb9660f7d4ee6d570c8137791b5874dcbce7aaab31dc8d8213fe4", size = 9189217, upload-time = "2026-12-24T06:18:58.265Z" },
+    { url = "https://files.pythonhosted.org/packages/11/09/c5a3acf4b001138939693fa1c084501fd8d22e755496796bb6000c4fee54/pygame_ce-2.5.9-cp313-cp313-win_amd64.whl", hash = "sha256:e6f745a7ab47d6135a87890aedf24191f2e25342006e8ee0658506ef9fbb1b34", size = 9740061, upload-time = "2026-12-24T06:19:00.895Z" },
+    { url = "https://files.pythonhosted.org/packages/1b/88/2aa1c91592eb0de8e367d0857bd92abc527b142b3bf16dcd682ec6e93429/pygame_ce-2.5.9-cp313-cp313-win_arm64.whl", hash = "sha256:aea72564de8824be05cf9075c2620a61a37739e60c56a8fb52c25804369915c0", size = 10310948, upload-time = "2026-12-24T06:19:03.656Z" },
+    { url = "https://files.pythonhosted.org/packages/40/3c/1ae28b4f1222397877a2ffdc99230afa2281dc8db6022cc116fbffc508ff/pygame_ce-2.5.9-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:8f02eac548f6e64f9fed237a52389e2ead53bcc654f878f54393b77543beb7f1", size = 16965306, upload-time = "2026-12-24T06:19:06.829Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/18/30d53f92c516196151e3053f6bf7ec8e517a15345301b39e937fa2ff728b/pygame_ce-2.5.9-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:fdb5d6566434c8320374650a23558f49280a3c6fa9cf64f7e00a362908df6e12", size = 12253467, upload-time = "2026-12-24T06:19:09.724Z" },
+    { url = "https://files.pythonhosted.org/packages/28/f4/4c6fbaa85e1c663c93847cb4fff4b77e775aff0538ca321c9b046fd451c3/pygame_ce-2.5.9-cp314-cp314-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:b1235bcef380239ef035e15c3097f65d917bd3abc4ea0a69f95780116c90f0a1", size = 12841751, upload-time = "2026-12-24T06:19:13.118Z" },
+    { url = "https://files.pythonhosted.org/packages/59/7f/c5f601d3790a1e689cadda26fb273dee4eae830a0e8f47b804000896fe28/pygame_ce-2.5.9-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:cede42ded455999e678ef7593e6baed6274d0010b66c64f40fd5c44db4951205", size = 12373102, upload-time = "2026-12-24T06:19:15.79Z" },
+    { url = "https://files.pythonhosted.org/packages/43/0a/eb272cd1068d61a576e2ccde83079413064e07e59ee643b2e6f1e7592074/pygame_ce-2.5.9-cp314-cp314-win32.whl", hash = "sha256:f37bd4628e98113f2f7ec2361eff61fa253abb409802537988cdf6cb9ffac541", size = 9325285, upload-time = "2026-12-24T06:19:18.353Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/29/deab82fac6d2f97d425aa2dbd6644d363a134b31ee8ecf749e9a30656634/pygame_ce-2.5.9-cp314-cp314-win_amd64.whl", hash = "sha256:9ae2f53d4da3131bbb826e10dcc8d4652fe133c74f83418be9d9cd353db6482a", size = 9913658, upload-time = "2026-12-24T06:19:21.042Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/dd/1a780b8680b35069257877db49b24a71e3cf31366749542ec17e941a4d10/pygame_ce-2.5.9-cp314-cp314-win_arm64.whl", hash = "sha256:bb708f9f18e8d5b0bfd0238289bb610d343c7701fbfddf3bb597721ef88e8f49", size = 10512175, upload-time = "2026-12-24T06:19:23.706Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/3e/c7485f266c31f018c5851e25ba67a81043ee1b982b91b87fab8c5fdfe2a2/pygame_ce-2.5.9-cp315-cp315-macosx_10_15_universal2.whl", hash = "sha256:448e72303d13c49486f60769ca2448dc80ff05273121003cdd577e0d2d836edb", size = 16964589, upload-time = "2026-12-24T06:19:27.032Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/d2/73872220584f9133fff7d6430e1e6ddfb8335dd215fc3328bebfddd4f74e/pygame_ce-2.5.9-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:5aac68e3846467e7a58473090c0649ccada901fd53b77ad0aa6ee9b0e18c89c0", size = 12253564, upload-time = "2026-12-24T06:19:30.027Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/e4/aa164d68d60ade818e8afde600e50e91e90b341bb1b8de520950a3500ee7/pygame_ce-2.5.9-cp315-cp315-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:aa15bf1b1c288f5fdb629c237f6232c5e0205fa59f15ef2dfcf107d47cea1cbf", size = 12840884, upload-time = "2026-12-24T06:19:32.927Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/77/2876393c5eda4772c92593d687c2bddccf067e0a4a9c7b3ad4d158c258eb/pygame_ce-2.5.9-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:3afb0af39e71126a0419dbe4c54be0648f1b117ff7fe741a74fc0dc2fd234518", size = 12373508, upload-time = "2026-12-24T06:19:35.963Z" },
+    { url = "https://files.pythonhosted.org/packages/69/1e/67928a29520bdfd50cd326b79cc8c8d26ff081932243b41d3dadd07a7a6a/pygame_ce-2.5.9-cp315-cp315-win32.whl", hash = "sha256:bb75f9dac46e289daa151ebdfeaaf941246488f84b70ab8ff8d595b110ccec8f", size = 9325179, upload-time = "2026-12-24T06:19:38.537Z" },
+    { url = "https://files.pythonhosted.org/packages/08/58/df276a1b19681452930a7b20d65a3e1efe2ec57b2fd69931f92c10a96978/pygame_ce-2.5.9-cp315-cp315-win_amd64.whl", hash = "sha256:b10c32ae082e3b28f6ba692f119c9d5bffb29ff6b4998d3a143c4dcdedfb3b71", size = 9913060, upload-time = "2026-12-24T06:19:41.358Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/48/61f63166e0b6d6ab56b777a23c28bc2c12dbebda3a3f97d1140ad361e6ad/pygame_ce-2.5.9-cp315-cp315-win_arm64.whl", hash = "sha256:bd68d0a93e0b368301dce74f19a32fec9186ab4439b488dbce8d1811e586d64d", size = 10511860, upload-time = "2026-12-24T06:19:44.144Z" },
 ]
 
 [[package]]

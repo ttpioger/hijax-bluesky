@@ -435,7 +435,9 @@ density, drag, thrust, fuel flow and the speed targets, in 1 to 8 cases each, ne
 | Actions in float32, multi-agent `sector_cr` | Multiplied in float32: the heading command moves by 9.5e-7 deg at most (1,000,000 random actions) | Multiplied in float64 |
 | Type of the reward, `terminated` and `total_reward` | Python or NumPy numbers, sometimes an integer | Python float and bool |
 | `gymnasium.make_vec` | Separate environments, `NEXT_STEP` auto-reset, a new scenario at each reset | One batch, `SAME_STEP`, one of 256 scenarios (`vectorization_mode="sync"`: as BlueSky Gym) |
-| `render_mode` | `"human"`, `"rgb_array"` | An error: no rendering yet |
+| Pictures | Drawn with pygame | The same shapes, drawn with Pillow: pixels at the edges of the shapes can differ (at most 0.37 % of the pixels in 28 pictures) |
+| `render()` with `"rgb_array"` | A picture in the competition only, None or a `NotImplementedError` in the others | A picture in each environment |
+| `render()` before `reset()` | Another error, or None | `RuntimeError` |
 | Goal captured in the second of the time limit (single agent) | `terminated` and `truncated` | The core gives only `terminated`; the Gymnasium wrapper gives both |
 | Two equal distances in the observation order | No fixed order (`argsort`) | The lower index comes first |
 | More areas than observation slots | Drops the farthest areas | Raises an error |

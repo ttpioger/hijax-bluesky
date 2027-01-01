@@ -18,7 +18,6 @@ and the arguments of the single environment. ``max_episode_steps`` has the value
 
 from ..extras import vector_env
 from ..extras.precision import float64
-from ..extras.spaces import check_render_mode
 from ..tasks.base import stack
 from ..tasks.competition import make_task
 from ..tasks.horizontal_cr import HorizontalCRTask
@@ -47,16 +46,16 @@ class BlueSkyVectorEnv(vector_env.TaskVectorEnv):
     @float64
     def __init__(self, num_envs=1, max_episode_steps=None, render_mode=None, n_scenarios=256, pool_seed=0,
                  **task_args):
-        check_render_mode(render_mode)
         check_limit(max_episode_steps)
         if max_episode_steps is not None:
             task_args["max_steps"] = None if max_episode_steps == -1 else int(max_episode_steps)
         task = self.task_class(**task_args)
         pool = stack([task.generate(task.streams(pool_seed + k)) for k in range(n_scenarios)])
-        super().__init__(task, num_envs, pool=pool)
+        super().__init__(task, num_envs, pool=pool, render_mode=render_mode)
 
     reset = float64(vector_env.TaskVectorEnv.reset)
     step = float64(vector_env.TaskVectorEnv.step)
+    render = float64(vector_env.TaskVectorEnv.render)
 
 
 class DescentVectorEnv(BlueSkyVectorEnv):
@@ -96,7 +95,6 @@ class CompetitionVectorEnv(vector_env.CompetitionVectorEnv):
     @float64
     def __init__(self, num_envs=1, max_episode_steps=None, render_mode=None, scenario=None, n_scenarios=256,
                  pool_seed=0, n_intruders=10, n_obstacles=5, mode="competition", **task_args):
-        check_render_mode(render_mode)
         check_limit(max_episode_steps)
         if max_episode_steps not in (None, -1):
             raise ValueError("The batch of CompetitionEnv-v0 has no step limit: its episodes end on simulated "
@@ -108,7 +106,8 @@ class CompetitionVectorEnv(vector_env.CompetitionVectorEnv):
             task = make_task("sa", 1 + n_intruders, n_obstacles, mode, **task_args)
             scenarios = [task.generator.generate(task.streams(pool_seed + k)) for k in range(n_scenarios)]
         super().__init__(num_envs, scenarios=scenarios, n_intruders=n_intruders, n_obstacles=n_obstacles,
-                         mode=mode, **task_args)
+                         mode=mode, render_mode=render_mode, **task_args)
 
     reset = float64(vector_env.CompetitionVectorEnv.reset)
     step = float64(vector_env.CompetitionVectorEnv.step)
+    render = float64(vector_env.CompetitionVectorEnv.render)

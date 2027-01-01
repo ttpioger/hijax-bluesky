@@ -1,0 +1,362 @@
+[
+ {
+  "name": "north and east exchanged",
+  "file": "render/scene.py",
+  "tests": "shapes_are and sector_cr_ma",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert 623.7805644994339 <= 3e-10",
+  "seconds": 3.2
+ },
+ {
+  "name": "wrong colour at an intrusion",
+  "file": "render/scene.py",
+  "tests": "shapes_are and horizontal_cr",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert [('line', (0,...None, 4), ...] == [('line', (0,...None, 4), ...]",
+  "seconds": 3.4
+ },
+ {
+  "name": "circle radius in NM",
+  "file": "render/scene.py",
+  "tests": "shapes_are and vertical_cr_seed1_land",
+  "exit": 1,
+  "caught": true,
+  "first": "E               AssertionError: (Shape(kind='circle', color=(80, 80, 80), width=2, values=(208.0, 398.0, 10.0), clip=(0, 0, 512, 256)), Shape(kind='circle', col",
+  "seconds": 2.2
+ },
+ {
+  "name": "heading line reversed",
+  "file": "render/scene.py",
+  "tests": "shapes_are and plan_waypoint",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert 256.0 <= 3e-10",
+  "seconds": 3.1
+ },
+ {
+  "name": "side view: altitude of now",
+  "file": "render/scene.py",
+  "tests": "shapes_are and vertical_cr_seed1_land",
+  "exit": 1,
+  "caught": true,
+  "first": "E               AssertionError: (Shape(kind='line', color=(0, 0, 0), width=5, values=(79.0, 346.0, 87.0, 346.0), clip=(0, 256, 512, 256)), Shape(kind='line', co",
+  "seconds": 2.1
+ },
+ {
+  "name": "no clip region",
+  "file": "render/scene.py",
+  "tests": "shapes_are and vertical_cr_seed1_land",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert [('line', (0,...None, 4), ...] == [('line', (0,...256), 4), ...]",
+  "seconds": 2.1
+ },
+ {
+  "name": "goal drawn after the aircraft",
+  "file": "render/scene.py",
+  "tests": "shapes_are and competition_sa",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert [('polygon', ...one, 10), ...] == [('polygon', ...one, 10), ...]",
+  "seconds": 2.5
+ },
+ {
+  "name": "area not filled",
+  "file": "render/draw.py",
+  "tests": "pixels_are and static_obstacle_seed1",
+  "exit": 1,
+  "caught": true,
+  "first": "E           assert np.float64(3.902435302734375) <= 0.4",
+  "seconds": 4.7
+ },
+ {
+  "name": "red and blue exchanged",
+  "file": "render/draw.py",
+  "tests": "pixels_are and competition_sa",
+  "exit": 1,
+  "caught": true,
+  "first": "E           assert np.float64(6.8084716796875) <= 0.6",
+  "seconds": 2.6
+ },
+ {
+  "name": "one picture too few",
+  "file": "extras/camera.py",
+  "tests": "same_bits_with_each and descent",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert False",
+  "seconds": 2.1
+ },
+ {
+  "name": "waypoint grey too early",
+  "file": "extras/camera.py",
+  "tests": "shapes_are and plan_waypoint",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert [('line', (0,...None, 3), ...] == [('line', (0,...None, 3), ...]",
+  "seconds": 3.1
+ },
+ {
+  "name": "time limit: no aircraft drawn",
+  "file": "extras/camera.py",
+  "tests": "shapes_are and competition_ma_seed1",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert [('polygon', ..., 0, None, 6)] == [('polygon', ...None, 6), ...]",
+  "seconds": 2.3
+ },
+ {
+  "name": "rendering changes the flight",
+  "file": "extras/zoo.py",
+  "tests": "same_bits_with_each and competition_ma",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert False",
+  "seconds": 3.1
+ },
+ {
+  "name": "rendering changes the flight, single agent",
+  "file": "extras/gymnasium_env.py",
+  "tests": "same_bits_with_each and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert False",
+  "seconds": 6.2
+ },
+ {
+  "name": "error before somebody looks",
+  "file": "extras/camera.py",
+  "tests": "missing_package",
+  "exit": 1,
+  "caught": true,
+  "first": "E       ModuleNotFoundError: import of PIL halted; None in sys.modules",
+  "seconds": 19.9
+ },
+ {
+  "name": "aircraft drawn after its capture",
+  "file": "tasks/competition.py",
+  "tests": "shapes_are and competition_ma_seed0",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert [('polygon', ...one, 10), ...] == [('polygon', ...one, 10), ...]",
+  "seconds": 2.5
+ },
+ {
+  "name": "competition: last update missing",
+  "file": "tasks/competition.py",
+  "tests": "trace_ends and competition_ma",
+  "exit": 1,
+  "caught": true,
+  "first": "E                   AssertionError: assert (3 * 1.0) == (1134.0 - 1130.0)",
+  "seconds": 2.5
+ },
+ {
+  "name": "static_obstacle: last update missing",
+  "file": "tasks/static_obstacle.py",
+  "tests": "trace_ends and static_obstacle",
+  "exit": 1,
+  "caught": true,
+  "first": "E                   assert 1 == (262 - 260)",
+  "seconds": 4.6
+ },
+ {
+  "name": "trace without the action",
+  "file": "tasks/base.py",
+  "tests": "trace_ends and plan_waypoint",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert 315.8618661709712 <= 5e-13",
+  "seconds": 3.0
+ },
+ {
+  "name": "merge: trace without the action",
+  "file": "tasks/merge.py",
+  "tests": "trace_ends and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert 16.227608565894826 <= 5e-13",
+  "seconds": 5.9
+ },
+ {
+  "name": "centre of the task, not of the scenario",
+  "file": "extras/gymnasium_env.py",
+  "tests": "scenario_object_gives",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert [52.0, 4.0] == [40.0, -3.0]",
+  "seconds": 2.4
+ },
+ {
+  "name": "batch: map of another scenario",
+  "file": "extras/vector_env.py",
+  "tests": "batch_gives and StaticObstacle",
+  "exit": 1,
+  "caught": true,
+  "first": "E           assert False",
+  "seconds": 4.0
+ },
+ {
+  "name": "actions in float32",
+  "file": "render/flight.py",
+  "tests": "flies_again and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert False",
+  "seconds": 6.0
+ },
+ {
+  "name": "positions cut, not rounded",
+  "file": "render/flight.py",
+  "tests": "saved_flight_gives and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E           AssertionError: assert np.float64(9.998727676929775e-07) <= (0.5001 / 1000000.0)",
+  "seconds": 20.2
+ },
+ {
+  "name": "entry names not checked",
+  "file": "render/flight.py",
+  "tests": "wrong_file",
+  "exit": 1,
+  "caught": true,
+  "first": "E       Failed: DID NOT RAISE FlightFileError",
+  "seconds": 20.1
+ },
+ {
+  "name": "entry size not checked",
+  "file": "render/flight.py",
+  "tests": "wrong_file",
+  "exit": 1,
+  "caught": true,
+  "first": "E           UnboundLocalError: cannot access local variable 'data' where it is not associated with a value",
+  "seconds": 22.2
+ },
+ {
+  "name": "version not checked",
+  "file": "render/flight.py",
+  "tests": "wrong_file",
+  "exit": 1,
+  "caught": true,
+  "first": "E       Failed: DID NOT RAISE FlightFileError",
+  "seconds": 20.3
+ },
+ {
+  "name": "positions 100 times coarser",
+  "file": "render/flight.py",
+  "tests": "saved_flight_gives and merge",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert {'lat': 10000...as': 100, ...} == {'lat': 10000...as': 100, ...}",
+  "seconds": 19.9
+ },
+ {
+  "name": "negative updates accepted",
+  "file": "render/flight.py",
+  "tests": "wrong_file",
+  "exit": 1,
+  "caught": true,
+  "first": "E       Failed: DID NOT RAISE FlightFileError",
+  "seconds": 21.7
+ },
+ {
+  "name": "time step not checked",
+  "file": "render/flight.py",
+  "tests": "wrong_file",
+  "exit": 1,
+  "caught": true,
+  "first": "E       Failed: DID NOT RAISE FlightFileError",
+  "seconds": 21.2
+ },
+ {
+  "name": "NaN in JSON accepted",
+  "file": "render/flight.py",
+  "tests": "wrong_file",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: Regex pattern did not match.",
+  "seconds": 22.0
+ },
+ {
+  "name": "map not checked",
+  "file": "render/flight.py",
+  "tests": "wrong_file",
+  "exit": 1,
+  "caught": true,
+  "first": "E       Failed: DID NOT RAISE FlightFileError",
+  "seconds": 21.8
+ },
+ {
+  "name": "baseline not checked",
+  "file": "render/flight.py",
+  "tests": "wrong_file",
+  "exit": 1,
+  "caught": true,
+  "first": "E       Failed: DID NOT RAISE FlightFileError",
+  "seconds": 22.1
+ },
+ {
+  "name": "MP4 without the check of Pillow",
+  "file": "render/video.py",
+  "tests": "missing_package",
+  "exit": 1,
+  "caught": true,
+  "first": "E           AssertionError: assert not True",
+  "seconds": 20.1
+ },
+ {
+  "name": "padding in the file",
+  "file": "render/fly.py",
+  "tests": "saved_flight_gives and sector_cr_seed0",
+  "exit": 1,
+  "caught": true,
+  "first": "E       assert np.False_",
+  "seconds": 19.8
+ },
+ {
+  "name": "episode not counted",
+  "file": "render/fly.py",
+  "tests": "keeps_seed",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert ((7, 0, 'truncated', 3) == (7, 0, 'truncated', 3)",
+  "seconds": 4.6
+ },
+ {
+  "name": "step limit noted as the natural end",
+  "file": "render/fly.py",
+  "tests": "keeps_seed",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert ((7, 0, 'terminated', 3) == (7, 0, 'truncated', 3)",
+  "seconds": 4.6
+ },
+ {
+  "name": "float32 flight flown in float64",
+  "file": "render/fly.py",
+  "tests": "test_precision",
+  "exit": 1,
+  "caught": true,
+  "first": "E       AssertionError: assert False",
+  "seconds": 10.1
+ },
+ {
+  "name": "GIF ten times too fast",
+  "file": "render/video.py",
+  "tests": "gif_and_mp4",
+  "exit": 1,
+  "caught": true,
+  "first": "E                   KeyError: 'duration'",
+  "seconds": 20.8
+ },
+ {
+  "name": "last picture not in the video",
+  "file": "render/video.py",
+  "tests": "gif_and_mp4",
+  "exit": 1,
+  "caught": true,
+  "first": "E               AssertionError: assert False",
+  "seconds": 20.5
+ }
+]

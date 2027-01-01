@@ -29,7 +29,7 @@ import numpy as np
 
 from .. import geo, kinematics
 from . import gen, obs
-from .base import Step, Task, step_limit
+from .base import Step, Task, frame_of, near_agent, step_limit, trace_copies
 
 DISTANCE_MARGIN = 5            # km
 REACH_REWARD = 1
@@ -74,6 +74,7 @@ class HorizontalCRTask(Task):
     dt: float = 5.0                        # s, time of one update
     max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
 
+    name = "horizontal_cr"
     agents = ("KL001",)
     n_slots = 1 + NUM_INTRUDERS
     action_spec = (-1.0, 1.0, (1,))        # heading change
@@ -159,6 +160,19 @@ class HorizontalCRTask(Task):
                **obs.waypoint_obs(ac.lat[0], ac.lon[0], ac.hdg[0], scenario.wpt_lat, scenario.wpt_lon,
                                   1, float(WAYPOINT_DISTANCE_MAX))}
         return obs.rows(out, self.n_slots)
+
+    # ---- pictures ----
+    def frame(self, state, scenario):
+        real = jnp.ones(self.n_slots, bool)
+        return frame_of(state.ac, real, near_agent(state.ac, INTRUSION_DISTANCE, real),
+                        jnp.reshape(state.reached, (1,)))
+
+    def trace(self, state, scenario, action):
+        # ``reached`` is that of before the decision: the reference sets it after the last picture
+        return trace_copies(self, state, scenario, action, self.action_frequency)
+
+    def map(self, scenario):
+        return {"waypoints": np.stack([scenario.wpt_lat, scenario.wpt_lon], axis=1)}
 
     def info(self, state):
         full = lambda v: jnp.broadcast_to(v, (self.n_slots,))

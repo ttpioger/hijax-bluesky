@@ -29,7 +29,7 @@ import numpy as np
 from .. import geo, kinematics
 from ..constants import NM2KM
 from . import gen, obs
-from .base import Step, Task, step_limit
+from .base import Step, Task, frame_of, step_limit, trace_copies
 
 DISTANCE_MARGIN = 5            # km
 WAYPOINT_DISTANCE_MIN = 0      # km
@@ -64,6 +64,7 @@ class PlanWaypointTask(Task):
     dt: float = 1.0                        # s, time of one update
     max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
 
+    name = "plan_waypoint"
     agents = ("KL001",)
     n_slots = 1
     action_spec = (-1.0, 1.0, (1,))        # heading change
@@ -137,6 +138,17 @@ class PlanWaypointTask(Task):
         out = obs.waypoint_obs(ac.lat[0], ac.lon[0], ac.hdg[0], scenario.wpt_lat, scenario.wpt_lon,
                                NUM_WAYPOINTS, float(WAYPOINT_DISTANCE_MAX), reached=reached)
         return obs.rows(out, 1)
+
+    # ---- pictures ----
+    def frame(self, state, scenario):
+        return frame_of(state.ac, jnp.ones(1, bool), jnp.zeros(1, bool), state.reached)
+
+    def trace(self, state, scenario, action):
+        # ``reached`` is that of before the decision: the reference sets it after the last picture
+        return trace_copies(self, state, scenario, action, self.action_frequency)
+
+    def map(self, scenario):
+        return {"waypoints": np.stack([scenario.wpt_lat, scenario.wpt_lon], axis=1)}
 
     def info(self, state):
         return {"waypoints_completed": jnp.reshape(jnp.sum(state.reached), (1,))}

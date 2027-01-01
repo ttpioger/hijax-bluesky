@@ -18,3 +18,4 @@ class SectorCR(TaskParallelEnv):
 
     reset = float64(TaskParallelEnv.reset)
     step = float64(TaskParallelEnv.step)
+    render = float64(TaskParallelEnv.render)

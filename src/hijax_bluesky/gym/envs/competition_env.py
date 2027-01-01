@@ -14,3 +14,4 @@ class CompetitionEnv(gymnasium_env.CompetitionEnv):
     __init__ = float64(gymnasium_env.CompetitionEnv.__init__)
     reset = float64(gymnasium_env.CompetitionEnv.reset)
     step = float64(gymnasium_env.CompetitionEnv.step)
+    render = float64(gymnasium_env.CompetitionEnv.render)

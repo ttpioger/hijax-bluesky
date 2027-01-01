@@ -70,8 +70,13 @@ def test_toy_task_in_gymnasium_env():
     assert t == min(stop, task.max_decisions)
     with pytest.raises(ValueError):
         TaskEnv(ToyTask(n_agents=2))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="no picture"):
         TaskEnv(task, render_mode="human")
+    env = TaskEnv(task, render_mode="rgb_array")          # Stable-Baselines3 asks for this mode by itself
+    env.reset(seed=0)
+    env.step(np.zeros(1))
+    with pytest.raises(ValueError, match="no picture"):
+        env.render()
 
 
 def test_toy_vector_env_is_loop_of_single_envs():

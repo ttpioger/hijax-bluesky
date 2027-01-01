@@ -19,7 +19,9 @@ The scenario generator needs shapely (extra ``scenario``).
 import functools
 from dataclasses import dataclass
 
+import jax.numpy as jnp
 import numpy as np
+from jax import lax
 
 from .. import env as core
 from .. import scenario_np
@@ -29,7 +31,7 @@ from ..extras.batch_env import DECISIONS, EnvPool
 from ..extras.decisions import MAX_AREA_VERTICES, N_SECTOR_POINTS
 from ..extras.observations import OBS_KEYS, ObsParams, observe, static_np
 from ..types import EnvParams, check_params
-from .base import Step, Task
+from .base import Step, Task, frame_of, near_agent
 
 METRIC_KEYS = ("flight_time", "waypoint_reached", "intrusion_events", "intrusion_time",
                "sector_exit_events", "time_outside_sector", "restricted_area_events",
@@ -80,6 +82,18 @@ class CompetitionTask(Task):
     @property
     def n_slots(self):
         return self.n_aircraft
+
+    @property
+    def name(self):
+        return f"competition_{self.kind}"
+
+    @property
+    def dt(self):
+        return self.params.dt
+
+    @property
+    def action_frequency(self):
+        return self.params.action_frequency
 
     @property
     def obs_spec(self):
@@ -142,6 +156,37 @@ class CompetitionTask(Task):
 
     def active(self, state):
         return state.alive
+
+    # ---- pictures ----
+    def frame(self, state, scenario):
+        arrays, _ = scenario
+        if self.kind == "ma":                   # the reference takes the colour from its intrusion counter
+            return frame_of(state.ac, state.alive, jnp.any(state.in_intrusion, axis=1))
+        real = jnp.asarray(arrays.ac_mask, bool)
+        return frame_of(state.ac, real, near_agent(state.ac, self.params.intrusion_nm, real))
+
+    def trace(self, state, scenario, action):
+        arrays, _ = scenario
+
+        def update(s, _):
+            run = jnp.any(s.alive)
+            s, _ = core.substep(s, arrays, self.params)
+            return s, (self.frame(s, scenario), run)
+        start = core.apply_action(state, arrays, action, self.params)
+        return lax.scan(update, start, None, length=self.params.action_frequency)[1]
+
+    def map(self, scenario, center=None):
+        """center: (lat, lon) deg of the sector, for a scenario that has another centre than the task."""
+        a = type(scenario.scenario)(*(np.asarray(v) for v in scenario.scenario))
+        points = lambda lat, lon: np.stack([lat, lon], axis=-1)
+        routes = [np.concatenate([points(a.start_lat[i:i + 1], a.start_lon[i:i + 1]),
+                                  points(a.route_lat[i, :n], a.route_lon[i, :n])])
+                  for i, n in enumerate(a.route_nwp.tolist()) if n]
+        return {"center": np.array(self.center if center is None else center, float),
+                "sector": a.sector[:int(a.sector_nvert)],
+                "areas": [v[:n] for v, n in zip(a.areas, a.area_nvert.tolist()) if n],
+                "routes": routes, "goals": points(a.goal_lat, a.goal_lon)[a.agent_mask & a.ac_mask],
+                "intrusion_nm": float(self.params.intrusion_nm), "goal_km": float(self.params.goal_km)}
 
     @staticmethod
     def info(state):

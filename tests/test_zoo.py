@@ -135,8 +135,8 @@ def test_fixed_scenario_and_errors(golden):
     assert env.observation_space(env.agents[0]).contains(obs[env.agents[0]])
     with pytest.raises(ValueError, match="2 or more"):
         CompetitionZooEnv(n_agents=1)
-    with pytest.raises(ValueError, match="no rendering"):
-        CompetitionZooEnv(render_mode="human")
+    with pytest.raises(ValueError, match="render_mode"):
+        CompetitionZooEnv(render_mode="ansi")
     with pytest.raises(ValueError, match="areas"):
         CompetitionZooEnv(scenario=scenario_of(d), n_obstacles=2).reset()
 

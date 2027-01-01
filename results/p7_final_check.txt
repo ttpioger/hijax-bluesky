@@ -1,0 +1,54 @@
+P7 after the changes of the result judge, 2027-01-01, laptop CPU, 4 processes, base 471b54f. Code checksum: 9e13fdf156b26dcf.
+default: collected 830, different 830, in the parts 830
+slow: collected 90, in the parts 90. Both: 942 s
+part s0: 11 passed, 2 warnings in 219.19s (0:03:39) exit 0, 221 s 
+part s1: 12 passed, 2 warnings in 232.54s (0:03:52) exit 0, 234 s 
+part s2: 12 passed, 2 warnings in 437.83s (0:07:17) exit 0, 440 s 
+part s3: 11 passed, 2 warnings in 212.55s (0:03:32) exit 0, 214 s 
+part s4: 11 passed, 2 warnings in 172.91s (0:02:52) exit 0, 175 s 
+part s5: 11 passed, 2 warnings in 306.36s (0:05:06) exit 0, 308 s 
+part s6: 11 passed, 2 warnings in 236.88s (0:03:56) exit 0, 239 s 
+part s7: 11 passed, 2 warnings in 436.40s (0:07:16) exit 0, 437 s 
+part d2: 159 passed, 2 warnings in 113.32s (0:01:53) exit 0, 116 s 
+part d3: 186 passed, 2 warnings in 245.11s (0:04:05) exit 0, 247 s 
+part d0: 84 passed, 2 warnings in 93.71s (0:01:33) exit 0, 96 s 
+part d1: 84 passed, 2 warnings in 96.16s (0:01:36) exit 0, 98 s 
+part d6: 96 passed, 2 warnings in 277.26s (0:04:37) exit 0, 283 s 
+part r4: 37 passed, 2 warnings in 113.73s (0:01:53) exit 0, 118 s 
+part r1: 49 passed, 3 warnings in 82.67s (0:01:22) exit 0, 85 s 
+part d5: 82 passed, 4 warnings in 161.32s (0:02:41) exit 0, 163 s 
+part d4: 20 passed, 2 warnings in 128.76s (0:02:08) exit 0, 132 s 
+part r2: 15 passed, 2 warnings in 43.64s exit 0, 46 s 
+part r3: 18 passed, 2 warnings in 38.30s exit 0, 40 s 
+== flight
+A: p7_base  cpu  ['cpu:0']  jax 0.12.1
+B: p7_p7  cpu  ['cpu:0']  jax 0.12.1
+episodes: 21
+counters and end flags equal: 21 of 21
+state bits equal at each decision: 21 of 21
+largest difference of the end state: lat 0.00e+00, lon 0.00e+00, hdg 0.00e+00, tas 0.00e+00, distflown 0.00e+00
+strict: each value of each episode is equal
+exit 0
+== wrap
+sb3_sa step      arrays in both files:    746   not the same bits: 0
+vector reset     arrays in both files:     56   not the same bits: 0
+vector step      arrays in both files:   1027   not the same bits: 0
+zoo reset        arrays in both files:    560   not the same bits: 0
+zoo step         arrays in both files:  12400   not the same bits: 0
+total: 23060 arrays in both files, 0 not the same bits, largest absolute difference 0.000e+00
+strict: all arrays are equal
+exit 0
+== task
+vertical_cr/jit                            3112 arrays, 0 different
+vertical_cr/plain                           312 arrays, 0 different
+vertical_cr/program                          21 arrays, 0 different
+vertical_cr/scenario_generator                7 arrays, 0 different
+vertical_cr/scenario_seed                     7 arrays, 0 different
+vertical_cr/wrappers                       2154 arrays, 0 different
+total: 54347 and 54347 arrays, 0 differences
+exit 0
+code unchanged during the checks: 9e13fdf156b26dcf
+1100 s
+
+Deliberate errors:
+40 of 40 caught

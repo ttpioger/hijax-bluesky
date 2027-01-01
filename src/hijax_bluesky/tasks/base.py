@@ -29,10 +29,13 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
+from .. import geo
 from ..batch import BatchState, reset_keys, scenario_of
+from ..frame import Frame
 
-__all__ = ["BatchState", "BatchStep", "Step", "Task", "batch_reset", "batch_step", "compiled",
-           "compiled_batch", "reset_keys", "stack", "step_limit"]
+__all__ = ["BatchState", "BatchStep", "Frame", "Step", "Task", "batch_reset", "batch_step", "compiled",
+           "compiled_batch", "compiled_pictures", "frame_of", "near_agent", "reset_keys", "stack", "step_limit",
+           "trace_copies"]
 
 
 class Step(NamedTuple):
@@ -63,6 +66,8 @@ class Task:
     info_keys = ()                    # keys of the info, in the order of the reference
     flat_obs = False                  # True: ``obs_spec`` has one key, and the wrappers give the
                                       # observation of an agent as one array, not as a dict
+    name = None                       # name of the picture (``render.scene``) and of the task in a
+                                      # flight file. None: the task has no picture
 
     def jit_key(self):
         """Give the key of the compiled functions. Tasks with equal keys share them.
@@ -101,6 +106,47 @@ class Task:
     def active(self, state):
         """Give ``[N]`` bool: the aircraft that take an action in the next decision. Pure JAX."""
         raise NotImplementedError
+
+    # A task with a ``name`` has these three methods and the attribute ``dt`` (s, time of one update).
+    # They are for pictures and flight files only: a flight never uses them.
+    def frame(self, state, scenario):
+        """Give the ``Frame`` of a state. Pure JAX."""
+        raise NotImplementedError
+
+    def trace(self, state, scenario, action):
+        """Give the updates inside a decision: ``frames, flown``. Pure JAX.
+
+        frames: a ``Frame`` with a leading axis of ``U`` updates. ``flown``: ``[U]`` bool, False for the
+        updates after the end of the episode. The flags ``alive`` and ``reached`` are those that
+        BlueSky Gym draws in the update. The function flies with the same loop as ``step``, but it is
+        another compiled function: its positions can differ from those of ``step`` by round-off.
+        """
+        raise NotImplementedError
+
+    def map(self, scenario):
+        """Give what the picture shows that does not move, as a dict. NumPy, outside ``jit``."""
+        raise NotImplementedError
+
+
+def frame_of(ac, alive, intrusion, reached=None):
+    """Give the ``Frame`` of the aircraft ``ac``."""
+    none = jnp.zeros(0, bool)
+    return Frame(ac.lat, ac.lon, ac.hdg, ac.tas, ac.alt, alive, intrusion, none if reached is None else reached)
+
+
+def near_agent(ac, limit_nm, others):
+    """Give ``[N]`` bool: the aircraft of the mask ``others`` that are nearer than ``limit_nm`` to aircraft 0."""
+    _, dist_nm = geo.kwikqdrdist(ac.lat[0], ac.lon[0], ac.lat, ac.lon)
+    return others & (jnp.arange(ac.lat.shape[0]) != 0) & (dist_nm < limit_nm)
+
+
+def trace_copies(task, state, scenario, action, updates):
+    """Give ``Task.trace`` for a task whose ``step`` is ``command``, then ``updates`` copies of ``fly``."""
+    ac, frames = task.command(state.ac, action), []
+    for _ in range(updates):
+        ac, _ = task.fly(ac)
+        frames.append(task.frame(state._replace(ac=ac), scenario))
+    return jax.tree.map(lambda *v: jnp.stack(v), *frames), jnp.ones(updates, bool)
 
 
 def step_limit(steps, max_steps):
@@ -206,6 +252,17 @@ def compiled(task):
         state, out = task.step(state, scenario, action)
         return state, out, task.active(state)
     return jax.jit(task.reset), jax.jit(step)
+
+
+@_cached
+def compiled_pictures(task):
+    """Give the compiled ``Task.frame``, ``Task.trace`` and ``Task.frame`` of a batch.
+
+    The third function is ``frames(states, pool, scenario_ids)``. Only rendering and recording use
+    these functions, and JAX compiles each one at its first call.
+    """
+    frames = jax.vmap(lambda state, pool, k: task.frame(state, scenario_of(pool, k)), in_axes=(0, None, 0))
+    return jax.jit(task.frame), jax.jit(task.trace), jax.jit(frames)
 
 
 @_cached

@@ -15,8 +15,8 @@ the next ``reset()`` calls continue that stream. An environment that never got a
 streams of ``Task.streams(None)``: for a BlueSky Gym task the global ``random`` and ``numpy.random``,
 as the reference.
 
-The wrappers have no rendering. Environments with equal tasks use the same
-compiled functions.
+Rendering: ``render_mode`` "rgb_array" or "human" (``extras/camera.py``). It does not change a flight.
+Environments with equal tasks use the same compiled functions.
 
 For results equal to BlueSky to round-off, enable float64 before the first JAX
 call: ``jax.config.update("jax_enable_x64", True)``. The wrappers always
@@ -30,9 +30,11 @@ or the batch functions.
 import gymnasium as gym
 import numpy as np
 
+from ..render.scene import PICTURES_PER_SECOND
 from ..tasks.base import compiled
 from ..tasks.competition import make_task
-from .spaces import action_space, agent_obs, check_render_mode, observation_space
+from .camera import RENDER_MODES, Camera
+from .spaces import action_space, agent_obs, observation_space
 
 
 class TaskEnv(gym.Env):
@@ -42,14 +44,14 @@ class TaskEnv(gym.Env):
     rewards of the episode.
     """
 
-    metadata = {"render_modes": []}
+    metadata = {"render_modes": list(RENDER_MODES), "render_fps": PICTURES_PER_SECOND}
 
     def __init__(self, task, render_mode=None):
-        check_render_mode(render_mode)
         if len(task.agents) != 1:
             raise ValueError(f"The task has {len(task.agents)} agents. This wrapper needs one agent.")
         self.task = task
-        self.render_mode = None
+        self.camera = Camera(task, render_mode)
+        self.render_mode = render_mode
         self.observation_space = observation_space(task)
         self.action_space = action_space(task)
         self._reset_fn, self._step_fn = compiled(task)
@@ -65,6 +67,7 @@ class TaskEnv(gym.Env):
         self.state, obs, info = self._reset_fn(self._arrays)
         self._total_reward = 0.0
         self._store_info(info)
+        self.camera.reset(self.state, self._arrays, self._map, seed, self._agent_info())
         return self._obs_dict(obs), dict(self._info)
 
     def step(self, action):
@@ -72,23 +75,35 @@ class TaskEnv(gym.Env):
             raise RuntimeError("Call reset() before step().")
         row = np.zeros((self.task.n_slots,) + tuple(self.task.action_spec[2]))   # a new array at each call
         row[0] = action
-        self.state, out, _ = self._step_fn(self.state, self._arrays, row)
+        before = self.state
+        self.state, out, _ = self._step_fn(before, self._arrays, row)
         reward = float(np.asarray(out.reward)[0])
         self._total_reward += reward
         self._store_info(out.info)
         terminated = bool(np.asarray(out.terminated)[0])
         truncated = bool(np.asarray(out.truncated)[0])
+        if self.camera.active:
+            self.camera.step(before, row, self.state, reward=[reward], terminated=[terminated],
+                             truncated=[truncated], info=self._agent_info())
         return self._obs_dict(out.obs), reward, terminated, truncated, dict(self._info)
 
     def render(self):
-        return None
+        """Give the picture of the present state in mode "rgb_array", else None."""
+        return self.camera.render(self.state)
 
     def close(self):
-        pass
+        self.camera.close()
 
     def _new_scenario(self):
         """Give the scenario arrays of the next episode."""
         return self.task.generate(self._streams)
+
+    def _map(self):
+        """Give what the pictures of the episode show that does not move."""
+        return self.task.map(self._arrays)
+
+    def _agent_info(self):
+        return {name: [value] for name, value in self._info.items()}
 
     def _obs_dict(self, obs):
         return agent_obs(self.task, {name: np.asarray(obs[name]) for name in self.task.obs_spec}, 0)
@@ -109,7 +124,6 @@ class CompetitionEnv(TaskEnv):
                  restricted_area_penalty=-1.0, sector_exit_penalty=-1.0,
                  episode_time_limit=3000.0, intrusion_distance=5.0, distance_margin=5.0,
                  ac_spd=150.0, altitude=350.0, center=(52.0, 4.0)):
-        check_render_mode(render_mode)
         if action_frequency < 1:
             raise ValueError("action_frequency must be 1 or more.")
         if scenario is not None:
@@ -127,7 +141,7 @@ class CompetitionEnv(TaskEnv):
             altitude=altitude, center=center)
         if scenario is None:
             task.generator              # make it now: a wrong mode is an error here, not at reset
-        super().__init__(task)
+        super().__init__(task, render_mode)
         self.n_intruders = n_intruders
         self.n_obstacles = n_obstacles
         self.params, self.weights, self.obs_params = task.params, task.weights, task.obs_params
@@ -143,3 +157,6 @@ class CompetitionEnv(TaskEnv):
         self.scenario = scenario
         self.agent = scenario.agents[0].ac_id
         return self.task.to_arrays(scenario)
+
+    def _map(self):
+        return self.task.map(self._arrays, self.scenario.center)

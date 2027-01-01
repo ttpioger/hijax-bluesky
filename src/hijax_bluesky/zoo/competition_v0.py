@@ -18,6 +18,7 @@ class CompetitionZooEnv(zoo.CompetitionZooEnv):
     __init__ = float64(zoo.CompetitionZooEnv.__init__)
     reset = float64(zoo.CompetitionZooEnv.reset)
     step = float64(zoo.CompetitionZooEnv.step)
+    render = float64(zoo.CompetitionZooEnv.render)
 
 
 def parallel_env(**kwargs):

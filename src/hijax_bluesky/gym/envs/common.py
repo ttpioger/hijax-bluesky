@@ -10,3 +10,4 @@ class BlueSkyEnv(TaskEnv):
     __init__ = float64(TaskEnv.__init__)
     reset = float64(TaskEnv.reset)
     step = float64(TaskEnv.step)
+    render = float64(TaskEnv.render)

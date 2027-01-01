@@ -11,8 +11,8 @@
 
 Seeds of ``TaskParallelEnv``: as ``TaskEnv`` (``extras/gymnasium_env.py``).
 
-The wrappers have no rendering. Environments with equal tasks use the same
-compiled functions.
+Rendering: ``render_mode`` "rgb_array" or "human" (``extras/camera.py``). It does not change a flight.
+Environments with equal tasks use the same compiled functions.
 
 For results equal to BlueSky to round-off, enable float64 before the first JAX
 call: ``jax.config.update("jax_enable_x64", True)``. The wrappers always
@@ -27,10 +27,12 @@ from gymnasium import spaces
 from gymnasium.utils import seeding
 from pettingzoo import ParallelEnv
 
+from ..render.scene import PICTURES_PER_SECOND
 from ..scenario_gen import agent_callsigns
 from ..tasks.base import compiled
 from ..tasks.competition import METRIC_KEYS, make_task, obs_spec
 from . import spaces as task_spaces
+from .camera import RENDER_MODES, Camera
 
 __all__ = ["METRIC_KEYS", "CompetitionZooEnv", "TaskParallelEnv", "observation_space"]
 
@@ -48,16 +50,17 @@ class TaskParallelEnv(ParallelEnv):
     rewards of the agent in the episode.
     """
 
-    metadata = {"name": "hijax_task_v0", "render_modes": [], "is_parallelizable": True}
+    metadata = {"name": "hijax_task_v0", "render_modes": list(RENDER_MODES), "render_fps": PICTURES_PER_SECOND,
+                "is_parallelizable": True}
 
     def __init__(self, task, render_mode=None):
-        task_spaces.check_render_mode(render_mode)
         if len(task.agents) < 2:
             raise ValueError("The multi-agent environment needs 2 or more agents.")
         self.task = task
         self.possible_agents = list(task.agents)
         self.agents = []
-        self.render_mode = None
+        self.camera = Camera(task, render_mode)
+        self.render_mode = render_mode
         space, action_space = task_spaces.observation_space(task), task_spaces.action_space(task)
         self.observation_spaces = {a: space for a in self.possible_agents}
         self.action_spaces = {a: action_space for a in self.possible_agents}
@@ -83,6 +86,7 @@ class TaskParallelEnv(ParallelEnv):
         self.agents = list(self.possible_agents)
         self._total_reward = np.zeros(len(self.possible_agents))
         self._store_metrics(info)
+        self.camera.reset(self.state, self._arrays, self._map, seed, self._agent_info())
         rows = range(len(self.possible_agents))
         return self._obs_dict(obs, rows), {self.possible_agents[i]: self._info(i) for i in rows}
 
@@ -94,11 +98,17 @@ class TaskParallelEnv(ParallelEnv):
         action = np.zeros((self.task.n_slots,) + tuple(self.task.action_spec[2]))   # a new array at each call
         for a in self.agents:
             action[index[a]] = actions[a]
-        self.state, out, active = self._step_fn(self.state, self._arrays, action)
+        before = self.state
+        self.state, out, active = self._step_fn(before, self._arrays, action)
         reward = np.asarray(out.reward, np.float64)
         terminated, truncated = np.asarray(out.terminated), np.asarray(out.truncated)
         self._total_reward[step_rows] += reward[step_rows]
         self._store_metrics(out.info)
+        if self.camera.active:
+            flew = np.isin(np.arange(len(index)), step_rows)       # the other agents have no reward
+            self.camera.step(before, action, self.state, reward=np.where(flew, reward[:len(index)], np.nan),
+                             terminated=flew & terminated[:len(index)], truncated=flew & truncated[:len(index)],
+                             info=self._agent_info())
 
         names = [self.possible_agents[i] for i in step_rows]
         observations = self._obs_dict(out.obs, step_rows)
@@ -111,14 +121,23 @@ class TaskParallelEnv(ParallelEnv):
         return observations, rewards, terminations, truncations, infos
 
     def render(self):
-        return None
+        """Give the picture of the present state in mode "rgb_array", else None."""
+        return self.camera.render(self.state)
 
     def close(self):
-        pass
+        self.camera.close()
 
     def _new_scenario(self):
         """Give the scenario arrays of the next episode."""
         return self.task.generate(self._streams)
+
+    def _map(self):
+        """Give what the pictures of the episode show that does not move."""
+        return self.task.map(self._arrays)
+
+    def _agent_info(self):
+        infos = [self.metrics[a] for a in self.possible_agents]
+        return {name: [info[name] for info in infos] for name in infos[0]}
 
     def _obs_dict(self, obs, rows):
         obs = {name: np.asarray(obs[name]) for name in self.task.obs_spec}   # reference order
@@ -140,7 +159,7 @@ class TaskParallelEnv(ParallelEnv):
 class CompetitionZooEnv(TaskParallelEnv):
     """Multi-agent competition environment on the JAX simulator."""
 
-    metadata = {"name": "hijax_competition_v0", "render_modes": [], "is_parallelizable": True}
+    metadata = {**TaskParallelEnv.metadata, "name": "hijax_competition_v0"}
 
     def __init__(self, render_mode=None, scenario=None, n_agents=10, n_obstacles=5,
                  mode="competition",
@@ -149,7 +168,6 @@ class CompetitionZooEnv(TaskParallelEnv):
                  restricted_area_penalty=-1.0, sector_exit_penalty=-1.0,
                  episode_time_limit=3000.0, intrusion_distance=5.0, distance_margin=5.0,
                  ac_spd=150.0, altitude=350.0, center=(52.0, 4.0)):
-        task_spaces.check_render_mode(render_mode)
         if action_frequency < 1:
             raise ValueError("action_frequency must be 1 or more.")
         if scenario is not None:
@@ -170,7 +188,7 @@ class CompetitionZooEnv(TaskParallelEnv):
             altitude=altitude, center=center)
         if scenario is None:
             task.generator              # make it now: a wrong mode is an error here, not at reset
-        super().__init__(task)
+        super().__init__(task, render_mode)
         self.n_agents = n_agents
         self.n_obstacles = n_obstacles
         self.params, self.weights, self.obs_params = task.params, task.weights, task.obs_params
@@ -184,3 +202,6 @@ class CompetitionZooEnv(TaskParallelEnv):
     def _new_scenario(self):
         self.scenario = self._fixed_scenario or self.task.generator.generate(self._np_random)
         return self.task.to_arrays(self.scenario)
+
+    def _map(self):
+        return self.task.map(self._arrays, self.scenario.center)

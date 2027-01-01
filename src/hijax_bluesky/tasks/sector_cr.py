@@ -42,7 +42,7 @@ from .. import geo, kinematics
 from ..constants import KTS, MPS2KT, NM2KM
 from ..polygon import point_in_polygon
 from . import gen, obs
-from .base import Step, Task, step_limit
+from .base import Step, Task, frame_of, near_agent, step_limit, trace_copies
 
 AC_DENSITY_RANGE = (0.003, 0.007)   # aircraft per NM2
 AC_DENSITY_MU = 0.003
@@ -173,6 +173,8 @@ class SectorCRTask(Task):
     max_steps: int | None = MAX_EPISODE_STEPS     # decisions, then ``truncated``. None: no limit
     dt: float = 1.0                        # s, time of one update
 
+    name = "sector_cr"
+    action_frequency = ACTION_FREQUENCY
     agents = ("KL001",)
     action_spec = (-1.0, 1.0, (2,))        # heading change, speed change
     info_keys = ("total_intrusions", "average_drift")
@@ -259,6 +261,17 @@ class SectorCRTask(Task):
                **obs.intruder_obs(0, ac.lat, ac.lon, ac.hdg, ac.tas, valid, NUM_AC_STATE)}
         return obs.rows(out, self.n_slots)
 
+    # ---- pictures ----
+    def frame(self, state, scenario):
+        real = jnp.arange(self.n_slots) < scenario.n_ac
+        return frame_of(state.ac, real, near_agent(state.ac, INTRUSION_DISTANCE, real))
+
+    def trace(self, state, scenario, action):
+        return trace_copies(self, state, scenario, action, ACTION_FREQUENCY)
+
+    def map(self, scenario):
+        return {"sector": np.array(scenario.poly[:int(scenario.poly_n)])}
+
 
 @dataclass(frozen=True)
 class SectorCRZooTask(Task):
@@ -269,6 +282,8 @@ class SectorCRZooTask(Task):
     max_steps: int | None = None           # decisions, then ``truncated``. None: no limit (the reference)
     dt: float = 1.0                        # s, time of one update
 
+    name = "sector_cr_ma"
+    action_frequency = ACTION_FREQUENCY
     action_spec = (-1.0, 1.0, (2,))        # heading change, speed change
     info_keys = ("total_reward", "total_intrusions", "average_drift")
     flat_obs = True                        # the observation of an agent is one array, not a dict
@@ -350,6 +365,19 @@ class SectorCRZooTask(Task):
 
     def active(self, state):
         return jnp.broadcast_to(~state.done, (self.n_agents,))
+
+    # ---- pictures ----
+    def frame(self, state, scenario):
+        ac = state.ac
+        _, dist = geo.kwikqdrdist(ac.lat[:, None], ac.lon[:, None], ac.lat[None, :], ac.lon[None, :])
+        near = jnp.any(~jnp.eye(self.n_agents, dtype=bool) & (dist < ZOO_INTRUSION_DISTANCE), axis=1)
+        return frame_of(ac, self.active(state), near)
+
+    def trace(self, state, scenario, action):
+        return trace_copies(self, state, scenario, action, ACTION_FREQUENCY)
+
+    def map(self, scenario):
+        return {"sector": np.array(scenario.poly[:int(scenario.poly_n)])}
 
     def info(self, state):
         return {"total_reward": jnp.broadcast_to(state.total_reward, (self.n_agents,)),

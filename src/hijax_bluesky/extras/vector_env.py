@@ -26,6 +26,9 @@ Differences to a vector of reference environments:
   observation and the last info of the old episode are in
   ``info["final_obs"]`` and ``info["final_info"]``.
 
+Rendering: with ``render_mode="rgb_array"``, ``render()`` gives a tuple with one picture per episode, as the
+vector environments of Gymnasium. There is no window for a batch.
+
 For results equal to BlueSky to round-off, enable float64 before the first JAX
 call: ``jax.config.update("jax_enable_x64", True)``. The classes always return
 float64 NumPy arrays.
@@ -36,8 +39,11 @@ import numpy as np
 from gymnasium.vector import AutoresetMode, VectorEnv
 from gymnasium.vector.utils import batch_space
 
-from ..tasks.base import compiled_batch, reset_keys
+from ..render import draw
+from ..render.scene import PICTURES_PER_SECOND
+from ..tasks.base import Frame, compiled_batch, compiled_pictures, reset_keys
 from ..tasks.competition import make_task
+from .camera import check_picture, check_render_mode
 from .spaces import action_space, observation_space
 
 
@@ -49,9 +55,14 @@ class TaskVectorEnv(VectorEnv):
     The info of the task gets one more key, ``total_reward``.
     """
 
-    metadata = {"render_modes": [], "autoreset_mode": AutoresetMode.SAME_STEP}
+    metadata = {"render_modes": ["rgb_array"], "render_fps": PICTURES_PER_SECOND,
+                "autoreset_mode": AutoresetMode.SAME_STEP}
 
-    def __init__(self, task, num_envs, pool=None, n_scenarios=256, pool_seed=0):
+    def __init__(self, task, num_envs, pool=None, n_scenarios=256, pool_seed=0, render_mode=None):
+        if render_mode == "human":
+            raise ValueError('render_mode is "human". A batch has no window. Use render_mode="rgb_array", or '
+                             'gymnasium.make_vec(..., vectorization_mode="sync").')
+        check_render_mode(task, render_mode)
         if num_envs < 1:
             raise ValueError("num_envs must be 1 or more.")
         if len(task.agents) != 1:
@@ -66,6 +77,8 @@ class TaskVectorEnv(VectorEnv):
         self.action_space = batch_space(self.single_action_space, self.num_envs)
         self._pool = jax.tree.map(jax.numpy.asarray, pool)          # to the device, once
         self._reset_fn, self._step_fn = compiled_batch(task)
+        self.render_mode = render_mode
+        self._maps = {}                                             # scenario id -> ``Task.map``
         self._key = None
         self._bstate = None
         self._total_reward = np.zeros(self.num_envs)
@@ -122,6 +135,27 @@ class TaskVectorEnv(VectorEnv):
                         _final_info=ended.copy())
         return self._obs(obs), reward, terminated, truncated, info
 
+    def render(self):
+        """Give a tuple with the picture of the present state of each episode, or None without a render mode."""
+        if self.render_mode is None:
+            return None
+        if self._bstate is None:
+            raise RuntimeError("Call reset() before render().")
+        check_picture(self.task)
+        ids = self.scenario_id
+        frames = [np.asarray(v) for v in compiled_pictures(self.task)[2](self._bstate.state, self._pool, ids)]
+        return tuple(draw.picture(self.task.name, Frame(*(v[i] for v in frames)), self._map(int(k)))
+                     for i, k in enumerate(ids))
+
+    def _map(self, k):
+        if k not in self._maps:
+            self._maps[k] = self._new_map(k, jax.tree.map(lambda v: np.asarray(v[k]), self._pool))
+        return self._maps[k]
+
+    def _new_map(self, k, scenario):
+        """Give what the pictures of scenario ``k`` show that does not move."""
+        return self.task.map(scenario)
+
     def _obs(self, obs):
         """``{key: [B, 1, size]}`` of the device -> ``{key: [B, size]}`` float64, in the reference order."""
         return {name: np.array(np.asarray(obs[name])[:, 0], np.float64) for name in self.task.obs_spec}
@@ -142,7 +176,7 @@ class CompetitionVectorEnv(TaskVectorEnv):
     """
 
     def __init__(self, num_envs, scenarios=None, n_scenarios=256, pool_seed=0, n_intruders=10,
-                 n_obstacles=5, mode="competition", **task_args):
+                 n_obstacles=5, mode="competition", render_mode=None, **task_args):
         if num_envs < 1:
             raise ValueError("num_envs must be 1 or more.")
         task = make_task("sa", 1 + n_intruders, n_obstacles, mode, **task_args)
@@ -156,8 +190,11 @@ class CompetitionVectorEnv(TaskVectorEnv):
             if len(scenario.intruder_routes) > n_intruders:
                 raise ValueError(f"Scenario {i} has {len(scenario.intruder_routes)} intruders. "
                                  f"The maximum is {n_intruders}.")
-        super().__init__(task, num_envs, pool=task.pool(scenarios))
+        super().__init__(task, num_envs, pool=task.pool(scenarios), render_mode=render_mode)
         self.n_intruders = n_intruders
         self.n_obstacles = n_obstacles
         self.scenarios = scenarios
         self.params, self.weights, self.obs_params = task.params, task.weights, task.obs_params
+
+    def _new_map(self, k, scenario):
+        return self.task.map(scenario, self.scenarios[k].center)

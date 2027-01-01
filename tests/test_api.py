@@ -620,19 +620,17 @@ def test_the_setting_of_the_program_stays_after_an_error_and_in_another_thread(t
     assert got["same_flight"]
 
 
-@pytest.mark.parametrize("mode", ["human", "rgb_array"])
 @pytest.mark.filterwarnings("ignore:.*render_mode")
-def test_a_render_mode_is_a_clear_error(mode):
+def test_an_unknown_render_mode_is_a_clear_error():
+    """The pictures have their own tests (``test_render.py``)."""
     for env_id in GYM_IDS:
-        with pytest.raises(ValueError, match="no rendering"):
-            gym.make(env_id, render_mode=mode)
-        with pytest.raises(TypeError, match="no rendering"):       # Stable-Baselines3 waits for a TypeError
-            gym.make(env_id, render_mode=mode)
-        with pytest.raises(ValueError, match="no rendering"):
-            gym.make_vec(env_id, num_envs=2, render_mode=mode)
+        for make in (gym.make, lambda *args, **kwargs: gym.make_vec(*args, num_envs=2, n_scenarios=2, **kwargs)):
+            with pytest.raises(ValueError, match="render_mode is 'ansi'") as error:
+                make(env_id, render_mode="ansi")
+            assert not isinstance(error.value, TypeError)          # D65 ended with step P7
     for cls in ZOO.values():
-        with pytest.raises(ValueError, match="no rendering"):
-            cls(render_mode=mode)
+        with pytest.raises(ValueError, match="render_mode is 'ansi'"):
+            cls(render_mode="ansi")
 
 
 # --------------------------------------------------------------------------
@@ -641,7 +639,7 @@ def test_a_render_mode_is_a_clear_error(mode):
 @pytest.mark.parametrize("env_id", GYM_IDS)
 @pytest.mark.filterwarnings("ignore:.*(infinity|normalized|render)")
 def test_gymnasium_check_env(env_id):
-    check_env(gym.make(env_id).unwrapped, skip_render_check=True)
+    check_env(gym.make(env_id).unwrapped, skip_render_check=True)      # with the render check: test_render.py
 
 
 @pytest.mark.parametrize("name", ZOO)

@@ -16,8 +16,8 @@ Change the import lines of a BlueSky Gym script and keep the rest:
 
 The environments compute in float64. The JAX setting of the program does not change.
 
-Differences to BlueSky Gym: no rendering yet, and the two points of ``vector``. The README has the
-complete list. This module does not import JAX.
+Differences to BlueSky Gym: ``render()`` gives a picture in each environment, and the two points of
+``vector``. The README has the complete list. This module does not import JAX.
 """
 
 from gymnasium.envs.registration import register, registry

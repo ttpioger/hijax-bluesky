@@ -39,7 +39,7 @@ from jax import lax
 from .. import geo, kinematics
 from ..constants import FT
 from . import gen, obs
-from .base import Step, Task, step_limit
+from .base import Step, Task, frame_of, near_agent, step_limit
 
 RWY_LAT, RWY_LON = 52.0, 4.0        # deg
 DEFAULT_RWY_DIS = 200               # km
@@ -109,6 +109,7 @@ class DescentTask(Task):
     dt: float = 1.0                              # s, time of one update
     max_steps: int | None = MAX_EPISODE_STEPS           # decisions, then ``truncated``. None: no limit
 
+    name = "descent"
     agents = ("KL001",)
     n_intruders: ClassVar[int] = 0
     n_slots = 1
@@ -209,6 +210,22 @@ class DescentTask(Task):
                                         self.n_intruders, alt=ac.alt, vs=ac.vs, alt_norm=ALT_STD))
         return obs.rows(out, self.n_slots)
 
+    # ---- pictures ----
+    def frame(self, state, scenario):
+        ac, real = state.ac, jnp.ones(self.n_slots, bool)
+        near = near_agent(ac, INTRUSION_DISTANCE, real) & (jnp.abs(ac.alt[0] - ac.alt) < VERTICAL_MARGIN)
+        return frame_of(ac, real, near)
+
+    def trace(self, state, scenario, action):
+        def update(ac, _):
+            ac, _ = self.fly(ac)
+            return ac, self.frame(state._replace(ac=ac), scenario)
+        _, frames = lax.scan(update, self.command(state.ac, action), None, length=self.action_frequency)
+        return frames, jnp.ones(self.action_frequency, bool)
+
+    def map(self, scenario):
+        return {"target_alt": float(scenario.target_alt[0])}
+
     def info(self, state):
         full = lambda v: jnp.broadcast_to(v, (self.n_slots,))
         return {k: full(getattr(state, k)) for k in self.info_keys}
@@ -218,6 +235,7 @@ class DescentTask(Task):
 class VerticalCRTask(DescentTask):
     """The task of ``VerticalCREnv-v0``: the descent with five intruders and another start."""
 
+    name = "vertical_cr"
     n_intruders: ClassVar[int] = NUM_INTRUDERS
     n_slots = 1 + NUM_INTRUDERS
     info_keys = ("total_intrusions", "final_altitude")
