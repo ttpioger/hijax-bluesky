@@ -11,7 +11,7 @@
 #   The result is the line "... h for 1,000,000 steps" of each simulator, in the log. Time limit of a run = 1.5 x the estimate (D79).
 # MODE=pilot: the port only. MODE=pair: both simulators with the same seed, on this node. AGAIN=1: the earlier job with this name broke.
 #
-# Before the first job: BLUESKY_PYTHON and PORT_PYTHON below must exist, and the BlueSky venv must have Stable-Baselines3 2.8.0
+# Before the first job: run scripts/daic_check.sh. The folder logs/ must exist (it is not in git): Slurm does not make it. BLUESKY_PYTHON and PORT_PYTHON below must exist, and the BlueSky venv must have Stable-Baselines3 2.8.0
 # (the script stops with a clear message if not).
 #
 #SBATCH --job-name=hijax_p8

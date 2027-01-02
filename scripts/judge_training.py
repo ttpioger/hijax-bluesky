@@ -1,4 +1,4 @@
-"""The success rules of the proof of training (D76, D77), applied to files. No number is typed by hand. (step P8)
+"""The success rules of the proof of training (D76, D77, D84), applied to files. No number is typed by hand. (step P8)
 
     python scripts/judge_training.py steps --env DescentEnv-v0 --flights results/<pilot>_flights.npz ...
     python scripts/judge_training.py proof --env DescentEnv-v0 --seeds 2000 2001 2002 2003 2004
@@ -29,7 +29,11 @@ T95 = {5: 2.7764451051977934, 10: 2.262157162798205}      # two-sided 95 % point
 LEARNING_MARGIN = 0.10           # of the gap, rule 3
 EQUAL_FLIGHTS, FLIGHTS = 990, 1000                         # rule 4
 SWAP_MARGIN = 0.01               # of the gap, rule 4
+PILOT_TEST = (2200, 200)         # first seed and number of flights, D77
 STEPS_TOLERANCE = 0.05           # of (last test minus best reference line), D77
+
+
+NO_GAP = "not used: BlueSky did not learn. The settings do not fit; this is no result about the port"
 
 
 def interval(values):
@@ -51,7 +55,7 @@ def rule_3(bluesky, port, gap):
     mean, low, high = interval(np.asarray(port, float) - np.asarray(bluesky, float))
     margin = LEARNING_MARGIN * gap
     if gap <= 0:
-        words = "not used: BlueSky did not learn"
+        words = NO_GAP
     elif -margin <= low and high <= margin:
         words = "same"
     elif low > margin or high < -margin:
@@ -62,7 +66,10 @@ def rule_3(bluesky, port, gap):
 
 
 def rule_4(one, other, gap):
-    """Does a model fly the same in both simulators? one, other: its flights (``swap_test.load``) on the same scenarios."""
+    """Does a model fly the same in both simulators? one, other: its flights (``swap_test.load``) on the same scenarios.
+
+    Without a gap (BlueSky did not learn) the margin of the mean return does not exist, and the rule gives no answer.
+    """
     if len(one["decisions"]) != FLIGHTS or len(other["decisions"]) != FLIGHTS:
         raise ValueError(f"Rule 4 needs {FLIGHTS} flights.")
     equal = ((one["decisions"] == other["decisions"]) & (one["end"] == other["end"]).all(axis=1)
@@ -72,10 +79,10 @@ def rule_4(one, other, gap):
     first = [{"seed": int(k), "first_different_decision": int(np.argmax(a[k] != b[k])) + 1 if (a[k] != b[k]).any() else None}
              for k in np.flatnonzero(~equal)]
     change = float(abs(one["return"].mean() - other["return"].mean()))
-    ok = gap > 0 and equal.sum() >= EQUAL_FLIGHTS and change <= SWAP_MARGIN * gap
+    ok = equal.sum() >= EQUAL_FLIGHTS and change <= SWAP_MARGIN * gap
     return {"equal_flights": int(equal.sum()), "flights_with_equal_float32_values": int((a == b).all(axis=1).sum()),
             "difference_of_mean_return": change, "margin": SWAP_MARGIN * gap, "other_flights": first,
-            "words": "same" if ok else "not the same"}
+            "words": NO_GAP if gap <= 0 else "same" if ok else "not the same"}
 
 
 def rule_steps(steps, tests, best_reference):
@@ -90,10 +97,13 @@ def rule_steps(steps, tests, best_reference):
     return {"N": int(steps[bad[-1] + 1 if len(bad) else 0]), "means": means.tolist(), "tolerance": tolerance.tolist(), "words": "ok"}
 
 
-def judge_steps(files):
+def judge_steps(env_id, files):
     """Give N for the pilot: the largest of its seeds."""
-    seeds = {}
-    for flights, about in map(load, files):
+    seeds, loaded = {}, [load(file) for file in files]
+    settings = {tuple(about[k] for k in ("env", "simulator", "first_seed", "flights")) for _, about in loaded}
+    if len(settings) != 1 or settings != {(env_id, "port", *PILOT_TEST)}:
+        raise SystemExit(f"The pilot files are not the tests of D77 (the port, seeds 2200 to 2399): {sorted(settings)}")
+    for flights, about in loaded:
         best = max(flights["none"]["return"].mean(), flights["random"]["return"].mean())
         for name, f in flights.items():
             if "/step_" in name:
@@ -128,23 +138,25 @@ def judge_proof(env, seeds, results):
     swap = {f"{s} seed {seed}": rule_4(flown["bluesky"][name(s, seed)], flown["port"][name(s, seed)], gap)
             for s in returns for seed in seeds}
     g4, about_g4 = load(results / f"p8_{env}_g4_flights.npz")
-    if not about_g4["in_process"] or about_g4["simulator"] != "port":
-        raise SystemExit("The G4 file is not from --in-process in the port.")
+    if not about_g4["in_process"] or about_g4["simulator"] != "port" or about_g4["first_seed"] != 0:
+        raise SystemExit("The G4 file is not from --in-process in the port with seeds 0 to 999.")
+    if about_g4["processor"] != about["bluesky"]["processor"]:
+        raise SystemExit("The G4 file comes from another machine than the swap files. The test needs one machine.")
     g4 = rule_4(flown["bluesky"][name("bluesky", 2000)], g4[name("bluesky", 2000)], gap)
     out = {
         "env": env, "seeds": list(seeds), "mean_return_per_seed": returns, "reference_lines": lines, "gap": gap,
         "equal_weights_of_pairs": {k: v["weights_equal"] for k, v in pairs.items()},
-        "rule_1": {k: {"words": v["words"], "first_difference": v["first_difference"]} for k, v in pairs.items()},
+        "rule_1": {k: {k2: v[k2] for k2 in ("words", "compared_decisions", "actions_differ_from_decision", "first_difference")} for k, v in pairs.items()},
         "rule_2": learned,
         "rule_3": rule_3(returns["bluesky"], returns["port"], gap) if learned["bluesky"]["words"] == "learned"
-        else {"words": "not used: BlueSky did not learn. The settings do not fit; this is no result about the port"},
-        "rule_4": swap, "rule_5": {**g4, "words": "reached" if g4["words"] == "same" else "not reached"},
+        else {"words": NO_GAP},
+        "rule_4": swap, "rule_5": {**g4, "words": {"same": "reached", "not the same": "not reached"}.get(g4["words"], g4["words"])},
     }
     out["words"] = {
         "rule 1, same numbers": "same" if all(v["words"] == "same" for v in pairs.values()) else "error in the port",
         "rule 2, BlueSky": learned["bluesky"]["words"], "rule 2, port": learned["port"]["words"],
         "rule 3, equal learning": out["rule_3"]["words"],
-        "rule 4, swap test": "same" if all(v["words"] == "same" for v in swap.values()) else "not the same",
+        "rule 4, swap test": NO_GAP if gap <= 0 else "same" if all(v["words"] == "same" for v in swap.values()) else "not the same",
         "rule 5, G4": out["rule_5"]["words"]}
     return out
 
@@ -159,7 +171,7 @@ def main():
     args = parser.parse_args()
     env = args.env.split("Env")[0].lower()
     if args.what == "steps":
-        out = judge_steps(args.flights)
+        out = judge_steps(args.env, args.flights)
         print(f"{args.env}: N = {out['N']}")
         for run, v in out["pilot_seeds"].items():
             print(f"  {run}: N {v['N']}, last test {v['means'][-1]:.3f}, best reference line {v['best_reference']:.3f}, {v['words']}")

@@ -10,6 +10,7 @@ import getpass
 import json
 import os
 import random
+import shutil
 import signal
 import socket
 import subprocess
@@ -162,15 +163,99 @@ def test_a_round_off_that_moves_a_float32_value_is_accepted():
     edge = 1.0 + 2.0**-24                                      # half way between two float32 values
     limits = {"obs_altitude": 3e-15, "reward": 2e-11}
     flight = lambda *v: [decision(1.0)] + [decision(x) for x in v]
-    look = lambda a, b: check_pair.explain("DescentEnv-v0", a, b, limits)
-    found = look(flight(1.5, edge - 1e-15), flight(1.5, edge + 1e-15))
-    assert found["ok"] and found["decision"] == 2
+    look = lambda a, b, n=None: check_pair.explain("DescentEnv-v0", a, b, limits, n)
+    found = look(flight(1.5, edge - 1e-15, 1.5), flight(1.5, edge + 1e-15, 1.5))
+    assert found["ok"] and found["decision"] == 2 and found["different_decisions"] == 1
     found = look(flight(1.5, edge - 1e-12), flight(1.5, edge + 1e-12))
     assert not found["ok"] and list(found["over_the_limit"]) == ["obs_altitude"]
+    found = look(flight(edge - 1e-15, 1.5), flight(edge + 1e-15, 1.6))         # an error after a harmless difference
+    assert not found["ok"] and (found["decision"], found["wrong_decision"]) == (1, 2)
+    assert look(flight(1.5, 1.5), flight(1.5, 1.6), 1)["ok"]                   # the second action differs: not comparable after it
     assert not look(flight(1.5, 1.5), flight(1.5))["ok"]                       # one flight is longer
     found = look([decision(1.0), decision(2.0)], [decision(1.0), decision(2.0, end=True)])
     assert not found["ok"] and not found["end_flags_and_counters_equal"]
     assert look(flight(1.5), flight(1.5))["decision"] is None
+
+
+def merge_decision(wpt=100.0, intruder=50.0, reward=-0.1, end=False, faf=0, hits=0):
+    obs = {k: np.zeros(5) for k in ("x_r", "y_r", "vx_r", "vy_r", "cos_track", "sin_track")}
+    obs.update({k: np.zeros(1) for k in ("cos_drift", "sin_drift", "airspeed", "faf_reached")},
+               waypoint_distance=np.array([wpt / 250]), intruder_distance=np.array([intruder, 60, 70, 80, 90]) / 250)
+    return obs, reward, end, False, {"faf_reach": faf, "total_intrusions": hits, "average_drift": 0.1}
+
+
+def test_a_flag_may_differ_only_at_its_threshold():
+    limits, _ = check_pair.limits_of_the_tests("MergeEnv-v0")
+    look = lambda a, b: check_pair.explain("MergeEnv-v0", [merge_decision(), merge_decision(**a)], [merge_decision(), merge_decision(**b)], limits)
+    e = 1e-11                                                                  # NM, inside both limits (5e-11 and 1.25e-9)
+    cases = [(dict(intruder=4 - e, reward=-1.1, hits=1), dict(intruder=4 + e)),
+             (dict(wpt=10 - e, reward=0.9, faf=1), dict(wpt=10 + e)),
+             (dict(wpt=20 - e, faf=2, end=True), dict(wpt=20 + e, faf=1))]
+    for a, b in cases:
+        for one, other in ((a, b), (b, a)):
+            found = look(one, other)
+            assert found["ok"] and found["at_a_threshold"] == 1, (one, other, found)
+    for a, b in ((dict(intruder=3.9, reward=-1.1, hits=1), dict(intruder=3.9)),                   # not at the threshold
+                 (dict(intruder=4 - e, reward=-1.1, hits=1), dict(intruder=4 + 1e-6)),            # a large difference
+                 (dict(intruder=4 - e, reward=-2.1, hits=2), dict(intruder=4 + e)),               # two counts, one intruder
+                 (dict(intruder=4 - e, reward=-0.5, hits=1), dict(intruder=4 + e)),               # a wrong reward
+                 (dict(wpt=20 - e, faf=1, reward=0.9), dict(wpt=20 + e)),                         # the wrong threshold
+                 (dict(wpt=20 - e, faf=1, end=True), dict(wpt=20 + e, faf=1))):                   # an end with no reason
+        assert not look(a, b)["ok"], (a, b)
+
+
+def test_the_sums_of_an_episode_have_weighted_limits():
+    limits, info_limit = check_pair.limits_of_the_tests("MergeEnv-v0")
+    row = {"episode": "0", "decisions": "50", "return": "-5.0", "average_drift": "1.0", "total_reward": "-5.0",
+           "inverse_distance": repr(50 / 100.0), "checksum": "x"}              # 100 m from the waypoint
+    over = lambda **change: check_pair.info_over(row, {**row, **change}, limits, info_limit)[1]
+    assert not over(average_drift=repr(1 + 3e-10)) and list(over(average_drift=repr(1 + 5e-10))) == ["average_drift"]
+    assert not over(total_reward=repr(-5 - 1e-9)) and list(over(total_reward=repr(-5 - 3e-9))) == ["total_reward"]
+
+
+class InOrder:
+    """A pool without threads."""
+    def __init__(self, workers): pass
+    def __enter__(self): return self
+    def __exit__(self, *error): pass
+    def map(self, function, values): return [function(v) for v in values]
+
+
+def test_compare_two_runs(runs, monkeypatch):
+    out = runs[0] / "runs"
+    look = lambda b: check_pair.compare(out / "a", b, "DescentEnv-v0", 3, (PY, PY), ("port", "port"))
+    found = look(out / "b")
+    assert found["words"] == "same" and found["first_difference"] is None and found["actions_differ_from_decision"] is None
+
+    def changed(name, edit):
+        shutil.copytree(out / "b", out / name)
+        lines = (out / name / "episodes.csv").read_text().splitlines()
+        lines[6] = edit(lines[6].split(","), lines[0].split(","))
+        (out / name / "episodes.csv").write_text("\n".join(lines) + "\n")
+        return look(out / name)
+
+    def info(row, names):
+        row[names.index("total_reward")] = repr(float(row[names.index("total_reward")]) + 1e-6)
+        return ",".join(row)
+    found = changed("info", info)                                              # equal checksums, another number in ``info``
+    assert found["words"] == "error in the port" and found["wrong_info"][0]["episode"] == 5
+
+    def checksum(row, names):
+        row[names.index("checksum")] = "0" * 32
+        return ",".join(row)
+    found = changed("sum", checksum)                                           # a difference that the flights do not show
+    assert found["words"] == "error in the port" and not found["first_difference"]["flown_again_as_stored"]
+
+    # A harmless difference passes, but only if each flight has its stored checksum.
+    edge, stored = 1.0 + 2.0**-24, read_rows(out / "a")[5]["checksum"]
+    flights = iter([])
+    monkeypatch.setattr(check_pair, "ThreadPoolExecutor", InOrder)
+    monkeypatch.setattr(check_pair, "fly_again", lambda server, env_id, seed, k, actions, done: next(flights))
+    for second, words in (("0" * 32, "same"), ("1" * 32, "error in the port")):
+        pairs = {0: (stored, [decision(1.0), decision(edge - 1e-15)]), 1: (second, [decision(1.0), decision(edge + 1e-15)])}
+        flights = iter([pairs[0], pairs[1]])
+        found = look(out / "sum")
+        assert found["words"] == words and found["first_difference"]["decision"] == 1
 
 
 def test_merge_differences_have_the_weights_of_the_tests():
@@ -190,7 +275,7 @@ def test_the_checksum_sees_each_part():
     obs = {"altitude": np.array([1.0])}
     def check(action=0.5, altitude=2.0, reward=-1.0, end=(False, False), faf=0, hits=1, drift=0.1):
         total = EpisodeSum("MergeEnv-v0", obs)
-        total.step(np.array([action]), {"altitude": np.array([altitude])}, reward, *end,
+        total.step(np.array([action]), {"altitude": np.array([altitude]), "waypoint_distance": np.ones(1)}, reward, *end,
                    {"faf_reach": faf, "total_intrusions": hits, "average_drift": drift})
         return total.row()["checksum"]
     parts = [{}, {"action": 0.5 + 1e-16 * 2}, {"altitude": 2.0 + 2.5e-7}, {"reward": -1.0 - 2e-7}, {"end": (True, False)},
@@ -242,6 +327,7 @@ def test_rule_4():
     assert found["words"] == "same" and found["equal_flights"] == 990
     assert found["other_flights"][3] == {"seed": 3, "first_different_decision": 7}
     assert judge.rule_4(flown(), flown(change=11), gap)["words"] == "not the same"
+    assert judge.rule_4(flown(), flown(), -1.0)["words"].startswith("not used")
     assert judge.rule_4(flown(), flown(shift=0.39), gap)["words"] == "same"
     assert judge.rule_4(flown(), flown(shift=0.41), gap)["words"] == "not the same"
     with pytest.raises(ValueError, match="1000"):
@@ -262,28 +348,53 @@ def test_the_number_of_steps():
     assert judge.rule_steps(steps, wide, -65)["N"] == 100
 
 
-def test_the_proof_from_files(tmp_path):
-    """The whole path from files to words, for a good port and for one that learns less and flies differently."""
+def proof_files(folder, worse=0, other=0, low=0, **g4):
+    """Write the files of a complete proof. worse: lower return of the port; other: different flights; low: lower return of all models."""
     seeds = range(2000, 2005)
+    for s in ("bluesky", "port"):
+        part = {"none": flown(shift=-45), "random": flown(shift=-80)}
+        for trained in ("bluesky", "port"):
+            for k in seeds:
+                part[f"p8_descent_{trained}_seed{k}/final"] = flown(
+                    change=other if s == "port" else 0, shift=0.01 * (k % 3) - low - (worse if trained == "port" else 0))
+        swap_test.save(folder / f"p8_descent_swap_{s}_flights.npz", part, {"simulator": s, "first_seed": 0, "processor": "x"})
+    swap_test.save(folder / "p8_descent_g4_flights.npz", {"p8_descent_bluesky_seed2000/final": flown(change=other, shift=0.02 - low)},
+                   {"simulator": "port", "in_process": True, "first_seed": 0, "processor": "x", **g4})
+    for k in seeds:
+        (folder / f"p8_descent_seed{k}_pair.json").write_text(json.dumps(
+            {"words": "error in the port" if other else "same", "first_difference": None, "weights_equal": not other,
+             "compared_decisions": 100, "actions_differ_from_decision": None}))
+    return list(judge.judge_proof("descent", seeds, folder)["words"].values())
 
-    def write(worse, other):
-        for s in ("bluesky", "port"):
-            part = {"none": flown(shift=-45), "random": flown(shift=-80)}
-            for trained in ("bluesky", "port"):
-                for k in seeds:
-                    part[f"p8_descent_{trained}_seed{k}/final"] = flown(
-                        change=other if s == "port" else 0, shift=0.01 * (k % 3) - (worse if trained == "port" else 0))
-            swap_test.save(tmp_path / f"p8_descent_swap_{s}_flights.npz", part,
-                           {"simulator": s, "first_seed": 0, "processor": "x"})
-        swap_test.save(tmp_path / "p8_descent_g4_flights.npz", {"p8_descent_bluesky_seed2000/final": flown(change=other, shift=0.02)},
-                       {"simulator": "port", "in_process": True})
-        for k in seeds:
-            (tmp_path / f"p8_descent_seed{k}_pair.json").write_text(json.dumps(
-                {"words": "error in the port" if other else "same", "first_difference": None, "weights_equal": not other}))
-        return list(judge.judge_proof("descent", seeds, tmp_path)["words"].values())
 
-    assert write(0, 0) == ["same", "learned", "learned", "same", "same", "reached"]
-    assert write(9, 50) == ["error in the port", "learned", "learned", "not the same", "not the same", "not reached"]
+def test_the_proof_from_files(tmp_path):
+    """The whole path from files to words: a good port, one that learns less and flies differently, and settings that do not learn."""
+    assert proof_files(tmp_path) == ["same", "learned", "learned", "same", "same", "reached"]
+    assert proof_files(tmp_path, 9, 50) == ["error in the port", "learned", "learned", "not the same", "not the same", "not reached"]
+    words = proof_files(tmp_path, low=60)
+    assert words[:3] == ["same", "not learned", "not learned"] and all(w.startswith("not used") for w in words[3:])
+
+
+@pytest.mark.parametrize("wrong", [{"in_process": False}, {"simulator": "bluesky"}, {"first_seed": 999}, {"processor": "y"}])
+def test_a_wrong_g4_file_is_refused(tmp_path, wrong):
+    with pytest.raises(SystemExit, match="G4"):
+        proof_files(tmp_path, **wrong)
+
+
+def test_the_pilot_from_files(tmp_path):
+    def write(seed, last, **about):
+        part = {"none": flown(shift=-45), "random": flown(shift=-80),
+                **{f"p8_descent_port_seed{seed}/step_{n:08d}": flown(shift=s) for n, s in ((100, -30), (200, last), (300, 0))}}
+        part = {k: {"return": v["return"][:200]} for k, v in part.items()}
+        path = tmp_path / f"{seed}.npz"
+        swap_test.save(path, part, {"env": "DescentEnv-v0", "simulator": "port", "first_seed": 2200, "flights": 200, **about})
+        return path
+    good = [write(2100, 0), write(2101, -10)]
+    found = judge.judge_steps("DescentEnv-v0", good)
+    assert found["N"] == 300 and [v["N"] for v in found["pilot_seeds"].values()] == [200, 300]
+    for wrong in ({"first_seed": 0}, {"flights": 100}, {"env": "MergeEnv-v0"}, {"simulator": "bluesky"}):
+        with pytest.raises(SystemExit, match="D77"):
+            judge.judge_steps("DescentEnv-v0", [*good, write(2102, 0, **wrong)])
 
 
 # ---- the speed script ----
@@ -303,6 +414,28 @@ def test_personal_words_are_removed():
     computer = {"processor": "CPU of Ann", "memory_gb": 8, "bluesky": {"commit": "abc", "versions": {"numpy": "2.0+ann.1"}}}
     found = demo_speed.remove_personal(computer, {"ann"})
     assert "ann" not in json.dumps(found).lower() and found["memory_gb"] == 8 and found["bluesky"]["commit"] == "abc"
+
+
+def test_the_result_file_of_a_computer_with_a_personal_name_and_a_bad_gpu(tmp_path, monkeypatch):
+    """``main`` with made-up measurements: the name in the processor is removed, and a GPU that fails does not remove the CPU results."""
+    name = Path.home().name
+
+    def run(python, what, simulator, *args, threads=1, gpu=False):
+        if what == "about":
+            return {"versions": {"numpy": "2"}, "commit": "abc", "gpu": "a GPU" if simulator == "port" else None}
+        if gpu:
+            raise demo_speed.Failed(f"out of memory in /home/{name}")
+        out = {"decisions_per_second": 10.0 if simulator == "bluesky" else 1000.0, "first_reset_and_3_steps_s": 1.0}
+        return {**out, "import_s": 1.0, "reset_ms": 1.0, "flights": [[3, True, False, 1.0]]} if what == "single" else {**out, "import_and_make_s": 1.0}
+    monkeypatch.setattr(demo_speed, "run", run)
+    monkeypatch.setattr(demo_speed, "processor", lambda: f"CPU of {name}")
+    monkeypatch.setattr(sys, "argv", ["x", "--bluesky-python", "a", "--port-python", "b", "--envs", "MergeEnv-v0", "--out", str(tmp_path)])
+    assert demo_speed.main() == 0
+    (path,) = tmp_path.iterdir()
+    text = path.read_text()
+    assert name.lower() not in text.lower() and "removed: it holds the name" in text
+    whole = json.loads(text)["environments"]["MergeEnv-v0"]["whole_computer"]
+    assert whole["gpu_error"] and whole["factor"] == 100 and {r["device"] for r in whole["rows"]} == {"cpu"}
 
 
 def test_the_speed_script_runs_and_its_file_holds_no_personal_data(tmp_path):

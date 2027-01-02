@@ -1,0 +1,13 @@
+Speed of the SAC learner of merge without a simulator (D88), laptop (i7-8750H, GTX 1060), 2027-01-02. scripts/learner_speed.py, made-up numbers, no training.
+ms per step: choose the action, store the step, one update (batch 256). The simulator of the port adds about 1.4 ms, BlueSky about 11 ms.
+PyTorch 2.12.0, Stable-Baselines3 2.8.0; SBX 0.26.0 with JAX 0.8.3 in its own environment. Short runs: 1,000 to 6,000 steps.
+
+4 at once, each case on each of 4 cores      1 thread 20.4 to 20.7 | fused Adam 19.0 to 19.4 | torch.compile 18.8 to 20.7
+2 trainings of 1 thread and 2 of 2 threads   1 thread 17.3 17.4 | 2 threads 13.1 13.5
+3 at once, 2 threads each                    17.2 17.3 17.5
+SBX, 3 on the CPU and 1 on the GPU           CPU 15.6 15.6 16.2 | GPU 7.0
+SBX, 3 at once on the GPU                    5.7 5.7 6.4
+PyTorch on the GPU: fails. This version has no support for the GTX 1060 (sm_61; its list starts at sm_75).
+
+Weights: equal runs give equal weights with 1 thread (2 runs) and with 2 threads (3 runs). 1 thread, 2 threads and fused Adam give different weights.
+SBX 0.26.0 was installed with JAX 0.8.3. It did not resolve with JAX 0.9.0, 0.10.0 or 0.11.0; the port needs JAX 0.12.1 or newer. So they need two environments.

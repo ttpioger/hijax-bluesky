@@ -167,6 +167,7 @@ What is different from BlueSky Gym:
 - **Not here:** `WindFieldWrapper`, `NoisyObservationWrapper`, `bs.traf` and `bs.stack`.
 
 Also read "Differences to BlueSky Gym" and `docs/BLUESKY_DIFFERENCES.md`.
+Do you know the code of BlueSky? `docs/WHERE_IS_IT.md` gives the place of each part here.
 
 ## Pictures, videos and flight files
 

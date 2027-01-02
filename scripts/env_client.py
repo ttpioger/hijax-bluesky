@@ -126,17 +126,20 @@ class EpisodeSum:
 
     def __init__(self, env_id, obs):
         self.env_id, self.hash, self.decisions, self.total = env_id, hashlib.sha256(float32_bytes(obs)), 0, 0.0
-        self.end, self.counters, self.others = (False, False), {}, {}
+        self.end, self.counters, self.others, self.inverse = (False, False), {}, {}, 0.0
 
     def step(self, action, obs, reward, terminated, truncated, info):
         self.counters, self.others = split_info(self.env_id, info)
         self.hash.update(np.asarray(action, np.float64).tobytes())
         self.hash.update(decision_bytes(obs, reward, terminated, truncated, list(self.counters.values())))
+        if self.env_id == "MergeEnv-v0":                       # the weight of the drift sums in ``check_pair.py``, 1/m
+            self.inverse += 1.0 / (float(obs["waypoint_distance"][0]) * 250 * 1852.0)
         self.decisions, self.total, self.end = self.decisions + 1, self.total + float(reward), (bool(terminated), bool(truncated))
 
     def row(self):
         return {"decisions": self.decisions, "return": repr(self.total), "terminated": int(self.end[0]),
                 "truncated": int(self.end[1]), **self.counters, **{k: repr(v) for k, v in self.others.items()},
+                "inverse_distance": repr(self.inverse),
                 "checksum": self.hash.hexdigest()[:32]}
 
 
@@ -163,6 +166,8 @@ class Record:
                 self.writer = csv.DictWriter(self.rows, list(row))
                 self.writer.writeheader()
             self.writer.writerow(row)
+            self.rows.flush()                                  # a job that is killed keeps its finished episodes
+            self.actions.flush()
             self.first, self.count = self.first + self.episode.decisions, self.count + 1
 
     def close(self):
@@ -222,4 +227,6 @@ def processor():
 def write_json(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=1) + "\n")
+    part = path.with_name(path.name + ".part")                # a full disk or a killed job leaves no half file with the final name
+    part.write_text(json.dumps(data, indent=1) + "\n")
+    os.replace(part, path)

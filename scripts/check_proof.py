@@ -4,10 +4,11 @@
 
 Short trainings with learning on, seed 1: descent 4,096 steps, merge 5,000 steps (100 finished episodes or more). It checks:
 
-- pair: BlueSky and the port give equal checksums, equal weights, and rule 1 (``check_pair.py``) says "same";
+- pair: rule 1 (``check_pair.py``) says "same", and the weights are equal (D85). The number of different episodes is reported;
 - again: the same training a second time gives the same checksums and weights;
 - other seed: another seed gives other checksums (else the first two say nothing);
 - fly again: episode 100, flown again from the stored actions, gives its stored checksum in both simulators;
+- late error: the port of the first 30 episodes, then an altered one. A harmless early difference (O29) must not hide it (D84);
 - altered port: a copy of ``src`` with ONE changed constant, or with a wrong counter in ``info`` only, must be found.
 
 Output: ``results/p8_controls.json``, exit code 1 if a control fails. The trainings are in a temporary folder.
@@ -33,6 +34,10 @@ ALTERED = {  # name: (environment, file, old text, new text)
     "merge, intrusion distance 4.1 NM": ("MergeEnv-v0", "merge.py", "INTRUSION_DISTANCE = 4.0 ", "INTRUSION_DISTANCE = 4.1 "),
     "merge, wrong counter in info only": ("MergeEnv-v0", "merge.py", "total_intrusions=state.total_intrusions + intrusions",
                                           "total_intrusions=state.total_intrusions + 2 * intrusions"),
+    # from the 31st scenario on, the ownship starts 0.01 m/s faster
+    "merge, late error from episode 31 on": ("MergeEnv-v0", "merge.py", "gen.new_aircraft(np_rng)  # Traffic.cre's ADSB draw",
+        "gen.new_aircraft(np_rng); globals().setdefault('LATE', []).append(0); "
+        "rows[0] = (*rows[0][:3], AC_SPD + 0.01 * (len(LATE) > 30))"),
     "descent, vertical speed scale 12.6": ("DescentEnv-v0", "vertical.py", "ACTION_2_MS = 12.5 ", "ACTION_2_MS = 12.6 "),
 }
 
@@ -97,7 +102,6 @@ def main():
             checks[f"{env}: 100 episodes or more"] = a["episodes_finished"] >= 100
             checks[f"{env}: the weights changed"] = a["weights_start"] != a["weights_end"]
             checks[f"{env}: pair, rule 1 says same"] = result["words"] == "same"
-            checks[f"{env}: pair, all checksums equal"] = result["first_difference"] is None
             checks[f"{env}: pair, equal weights"] = a["weights_end"] == b["weights_end"]
             checks[f"{env}: same training two times"] = (b["weights_end"] == c["weights_end"]
                                                          and b["episodes_checksum"] == c["episodes_checksum"])
@@ -108,8 +112,12 @@ def main():
             result = job.result()
             code = summaries[name]["server"]["code"]
             details[name] = result
+            bad = next(r for r in result["explained_episodes"] if not r["ok"])
             checks[f"altered port found: {name}"] = (result["words"] == "error in the port" and code != code_checksum([ROOT / "src/hijax_bluesky"]))
-            print(f"{name}: first different episode {result['equal_episodes'] + 1}, decision {result['first_difference']['decision']}")
+            if "late" in name:
+                checks["the late error is found in episode 31, after a harmless difference"] = (
+                    bad["episode"] == 30 and result["explained_episodes"][0]["ok"])
+            print(f"{name}: error in episode {bad['episode'] + 1}, decision {bad['wrong_decision']}")
     cpu, avx512 = processor()
     write_json(ROOT / "results/p8_controls.json", {
         "checks": checks, "details": details, "code": code_checksum([ROOT / "src/hijax_bluesky"]), "processor": cpu, "avx512": avx512,

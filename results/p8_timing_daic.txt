@@ -1,0 +1,12 @@
+P8a timing run, DAIC, output given by the user 2027-01-02. Node cor1, jobs 358530 (descent) and 358531 (merge), commit a5670b9, scripts/daic_train.sbatch MODE=timing.
+Seed 1, 2,048 steps of descent and 3,000 of merge. Both simulators at the same time, one CPU each (CPUs 13 45 and 20 52).
+ms per step, all | of it in the environment | h for 1,000,000 steps
+
+  descent PPO BlueSky   34.27 | 32.31 |  9.52
+  descent PPO port       3.79 |  1.35 |  1.05
+  merge   SAC BlueSky   56.29 | 23.40 | 15.64
+  merge   SAC port      39.30 |  2.87 | 10.92
+
+Time limit = 1.5 x the estimate (D79), for the largest N (D77). The job of a pair lasts as long as BlueSky.
+  pilot descent, 2,000,000 steps    2.1 h  -> 3.2 h    pilot merge, 1,000,000 steps   10.9 h -> 16.4 h
+  pair descent, 2,000,000 steps    19.0 h  -> 28.6 h   pair merge, 1,000,000 steps    15.6 h -> 23.5 h

@@ -3,14 +3,12 @@
   "DescentEnv-v0: 100 episodes or more": true,
   "DescentEnv-v0: the weights changed": true,
   "DescentEnv-v0: pair, rule 1 says same": true,
-  "DescentEnv-v0: pair, all checksums equal": true,
   "DescentEnv-v0: pair, equal weights": true,
   "DescentEnv-v0: same training two times": true,
   "DescentEnv-v0: another seed is different": true,
   "MergeEnv-v0: 100 episodes or more": true,
   "MergeEnv-v0: the weights changed": true,
   "MergeEnv-v0: pair, rule 1 says same": true,
-  "MergeEnv-v0: pair, all checksums equal": false,
   "MergeEnv-v0: pair, equal weights": true,
   "MergeEnv-v0: same training two times": true,
   "MergeEnv-v0: another seed is different": true,
@@ -20,101 +18,206 @@
   "MergeEnv-v0: episode 100 flown again, port": true,
   "altered port found: merge, intrusion distance 4.1 NM": true,
   "altered port found: merge, wrong counter in info only": true,
+  "altered port found: merge, late error from episode 31 on": true,
+  "the late error is found in episode 31, after a harmless difference": true,
   "altered port found: descent, vertical speed scale 12.6": true
  },
  "details": {
   "DescentEnv-v0": {
    "pair": {
+    "words": "same",
     "episodes": [
      105,
      105
     ],
-    "equal_episodes": 105,
     "different_episodes_in_total": 0,
-    "equal_decisions": 4076,
+    "compared_decisions": 4076,
+    "actions_differ_from_decision": null,
+    "first_difference": null,
+    "explained_episodes": [],
+    "wrong_info": [],
+    "another_number_of_episodes": false,
     "largest_difference_of_info_in_equal_episodes": {
      "return": 0.0,
      "final_altitude": 0.0,
      "total_reward": 0.0
     },
-    "info_limit": 2e-11,
-    "words": "same",
-    "first_difference": null
+    "info_limit": 2e-11
    },
    "episodes": 105,
    "steps": 4096,
    "ms_per_step_with_other_work": {
-    "bluesky": 85.7209957580997,
-    "port": 4.006375371351758
+    "bluesky": 67.862738352319,
+    "port": 3.430110977740989
    }
   },
   "MergeEnv-v0": {
    "pair": {
+    "words": "same",
     "episodes": [
      101,
      101
     ],
-    "equal_episodes": 11,
     "different_episodes_in_total": 1,
-    "equal_decisions": 550,
+    "compared_decisions": 4984,
+    "actions_differ_from_decision": null,
+    "first_difference": {
+     "episode": 11,
+     "first_decision_of_the_episode": 550,
+     "flown_again_as_stored": true,
+     "ok": true,
+     "decision": 0,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 3.348911062812729e-10,
+      "obs_airspeed": 2.5579538487363607e-13,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 8.201772594418344e-15,
+      "obs_y_r": 1.4863110742169283e-14,
+      "obs_vx_r": 1.179889519420385e-13,
+      "obs_vy_r": 2.453592884421596e-13,
+      "obs_track_times_speed": 8.608619104491711e-12,
+      "obs_intruder_distance": 3.4333647036532966e-14,
+      "reward_times_distance": 3.2060913151953124e-11
+     },
+     "over_the_limit": {}
+    },
+    "explained_episodes": [
+     {
+      "episode": 11,
+      "first_decision_of_the_episode": 550,
+      "flown_again_as_stored": true,
+      "ok": true,
+      "decision": 0,
+      "different_decisions": 1,
+      "checked_decisions": 50,
+      "at_a_threshold": null,
+      "largest_differences": {
+       "obs_drift_times_distance": 3.348911062812729e-10,
+       "obs_airspeed": 2.5579538487363607e-13,
+       "obs_waypoint_distance": 1.1102230246251565e-16,
+       "obs_faf_reached": 0.0,
+       "obs_x_r": 8.201772594418344e-15,
+       "obs_y_r": 1.4863110742169283e-14,
+       "obs_vx_r": 1.179889519420385e-13,
+       "obs_vy_r": 2.453592884421596e-13,
+       "obs_track_times_speed": 8.608619104491711e-12,
+       "obs_intruder_distance": 3.4333647036532966e-14,
+       "reward_times_distance": 3.2060913151953124e-11
+      },
+      "over_the_limit": {}
+     }
+    ],
+    "wrong_info": [],
+    "another_number_of_episodes": false,
     "largest_difference_of_info_in_equal_episodes": {
-     "return": 7.105427357601002e-15,
+     "return": 6.183942247162122e-14,
      "faf_reach": 0.0,
      "total_intrusions": 0.0,
-     "average_drift": 1.7763568394002505e-15,
-     "total_reward": 7.105427357601002e-15
+     "average_drift": 1.3489209749195652e-14,
+     "total_reward": 6.183942247162122e-14
     },
-    "info_limit": 2e-11,
-    "words": "same",
-    "first_difference": {
-     "decision": 0,
-     "ok": true,
-     "end_flags_and_counters_equal": true,
-     "differences": {
-      "obs_drift_times_distance": 0.0,
-      "obs_airspeed": 0.0,
-      "obs_waypoint_distance": 5.551115123125783e-17,
-      "obs_faf_reached": 0.0,
-      "obs_x_r": 4.163336342344337e-17,
-      "obs_y_r": 1.3877787807814457e-17,
-      "obs_vx_r": 8.326672684688674e-17,
-      "obs_vy_r": 1.1102230246251565e-16,
-      "obs_track_times_speed": 1.84171277065996e-14,
-      "obs_intruder_distance": 9.71445146547012e-17
-     },
-     "limits": {
-      "obs_drift_times_distance": 7e-08,
-      "obs_airspeed": 4e-11,
-      "obs_waypoint_distance": 2e-13,
-      "obs_faf_reached": 0.0,
-      "obs_x_r": 2e-12,
-      "obs_y_r": 2e-12,
-      "obs_vx_r": 3e-10,
-      "obs_vy_r": 4e-10,
-      "obs_track_times_speed": 1e-08,
-      "obs_intruder_distance": 5e-12
-     },
-     "over_the_limit": {},
-     "episode": 11,
-     "decision_of_the_training": 550,
-     "flown_again_as_stored": true
-    }
+    "info_limit": 2e-11
    },
    "episodes": 101,
    "steps": 5000,
    "ms_per_step_with_other_work": {
-    "bluesky": 79.2507278751873,
-    "port": 51.43137309811816
+    "bluesky": 67.88520720248925,
+    "port": 42.5517468910645
    }
   },
   "merge, intrusion distance 4.1 NM": {
+   "words": "error in the port",
    "episodes": [
     101,
     101
    ],
-   "equal_episodes": 1,
    "different_episodes_in_total": 100,
-   "equal_decisions": 50,
+   "compared_decisions": 102,
+   "actions_differ_from_decision": 102,
+   "first_difference": {
+    "episode": 1,
+    "first_decision_of_the_episode": 50,
+    "flown_again_as_stored": true,
+    "ok": false,
+    "decision": 10,
+    "different_decisions": 1,
+    "checked_decisions": 50,
+    "at_a_threshold": null,
+    "largest_differences": {
+     "obs_drift_times_distance": 2.6677361252617894e-10,
+     "obs_airspeed": 0.0,
+     "obs_waypoint_distance": 3.885780586188048e-16,
+     "obs_faf_reached": 0.0,
+     "obs_x_r": 1.8041124150158794e-16,
+     "obs_y_r": 1.6046192152785466e-16,
+     "obs_vx_r": 2.4424906541753444e-15,
+     "obs_vy_r": 2.7755575615628914e-15,
+     "obs_track_times_speed": 3.1609985255349287e-13,
+     "obs_intruder_distance": 4.440892098500626e-16,
+     "reward_times_distance": 1.9563128898796056e-11
+    },
+    "over_the_limit": {},
+    "wrong_decision": 10,
+    "end_flags_and_counters_equal": false
+   },
+   "explained_episodes": [
+    {
+     "episode": 1,
+     "first_decision_of_the_episode": 50,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 10,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.6677361252617894e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 3.885780586188048e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 1.8041124150158794e-16,
+      "obs_y_r": 1.6046192152785466e-16,
+      "obs_vx_r": 2.4424906541753444e-15,
+      "obs_vy_r": 2.7755575615628914e-15,
+      "obs_track_times_speed": 3.1609985255349287e-13,
+      "obs_intruder_distance": 4.440892098500626e-16,
+      "reward_times_distance": 1.9563128898796056e-11
+     },
+     "over_the_limit": {},
+     "wrong_decision": 10,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 2,
+     "first_decision_of_the_episode": 100,
+     "flown_again_as_stored": true,
+     "ok": true,
+     "decision": null,
+     "different_decisions": 0,
+     "checked_decisions": 2,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.376163911496641e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 8.803721640582296e-17,
+      "obs_y_r": 1.0408340855860843e-17,
+      "obs_vx_r": 6.38378239159465e-16,
+      "obs_vy_r": 1.942890293094024e-15,
+      "obs_track_times_speed": 1.249509850455427e-13,
+      "obs_intruder_distance": 1.1102230246251565e-16,
+      "reward_times_distance": 2.715615898853304e-11
+     },
+     "over_the_limit": {}
+    }
+   ],
+   "wrong_info": [],
+   "another_number_of_episodes": false,
    "largest_difference_of_info_in_equal_episodes": {
     "return": 3.552713678800501e-15,
     "faf_reach": 0.0,
@@ -122,71 +225,30 @@
     "average_drift": 8.881784197001252e-16,
     "total_reward": 3.552713678800501e-15
    },
-   "info_limit": 2e-11,
-   "words": "error in the port",
-   "first_difference": {
-    "decision": 10,
-    "ok": false,
-    "end_flags_and_counters_equal": false,
-    "differences": {
-     "obs_drift_times_distance": 1.8258920305542986e-10,
-     "obs_airspeed": 0.0,
-     "obs_waypoint_distance": 2.7755575615628914e-16,
-     "obs_faf_reached": 0.0,
-     "obs_x_r": 1.249000902703301e-16,
-     "obs_y_r": 1.457167719820518e-16,
-     "obs_vx_r": 7.771561172376096e-16,
-     "obs_vy_r": 9.992007221626409e-16,
-     "obs_track_times_speed": 9.447559288837614e-14,
-     "obs_intruder_distance": 2.463307335887066e-16,
-     "reward_times_distance": 117472.66669175857
-    },
-    "limits": {
-     "obs_drift_times_distance": 7e-08,
-     "obs_airspeed": 4e-11,
-     "obs_waypoint_distance": 2e-13,
-     "obs_faf_reached": 0.0,
-     "obs_x_r": 2e-12,
-     "obs_y_r": 2e-12,
-     "obs_vx_r": 3e-10,
-     "obs_vy_r": 4e-10,
-     "obs_track_times_speed": 1e-08,
-     "obs_intruder_distance": 5e-12,
-     "reward_times_distance": 7e-09
-    },
-    "over_the_limit": {
-     "reward_times_distance": 117472.66669175857
-    },
-    "episode": 1,
-    "decision_of_the_training": 60,
-    "flown_again_as_stored": true
-   }
+   "info_limit": 2e-11
   },
   "merge, wrong counter in info only": {
+   "words": "error in the port",
    "episodes": [
     101,
     101
    ],
-   "equal_episodes": 1,
    "different_episodes_in_total": 52,
-   "equal_decisions": 50,
-   "largest_difference_of_info_in_equal_episodes": {
-    "return": 3.552713678800501e-15,
-    "faf_reach": 0.0,
-    "total_intrusions": 0.0,
-    "average_drift": 8.881784197001252e-16,
-    "total_reward": 3.552713678800501e-15
-   },
-   "info_limit": 2e-11,
-   "words": "error in the port",
+   "compared_decisions": 4984,
+   "actions_differ_from_decision": null,
    "first_difference": {
-    "decision": 11,
+    "episode": 1,
+    "first_decision_of_the_episode": 50,
+    "flown_again_as_stored": true,
     "ok": false,
-    "end_flags_and_counters_equal": false,
-    "differences": {
-     "obs_drift_times_distance": 1.8862639837970907e-10,
+    "decision": 11,
+    "different_decisions": 1,
+    "checked_decisions": 50,
+    "at_a_threshold": null,
+    "largest_differences": {
+     "obs_drift_times_distance": 2.6677361252617894e-10,
      "obs_airspeed": 0.0,
-     "obs_waypoint_distance": 3.608224830031759e-16,
+     "obs_waypoint_distance": 3.885780586188048e-16,
      "obs_faf_reached": 0.0,
      "obs_x_r": 5.967448757360216e-16,
      "obs_y_r": 4.0245584642661925e-16,
@@ -194,59 +256,1606 @@
      "obs_vy_r": 8.770761894538737e-15,
      "obs_track_times_speed": 9.748953810423441e-13,
      "obs_intruder_distance": 1.4988010832439613e-15,
-     "reward_times_distance": 0.0
+     "reward_times_distance": 113266.3703273462
     },
-    "limits": {
-     "obs_drift_times_distance": 7e-08,
-     "obs_airspeed": 4e-11,
-     "obs_waypoint_distance": 2e-13,
+    "over_the_limit": {
+     "reward_times_distance": 113266.3703273462
+    },
+    "wrong_decision": 11,
+    "end_flags_and_counters_equal": false
+   },
+   "explained_episodes": [
+    {
+     "episode": 1,
+     "first_decision_of_the_episode": 50,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 11,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.6677361252617894e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 3.885780586188048e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.967448757360216e-16,
+      "obs_y_r": 4.0245584642661925e-16,
+      "obs_vx_r": 6.5373054192185975e-15,
+      "obs_vy_r": 8.770761894538737e-15,
+      "obs_track_times_speed": 9.748953810423441e-13,
+      "obs_intruder_distance": 1.4988010832439613e-15,
+      "reward_times_distance": 113266.3703273462
+     },
+     "over_the_limit": {
+      "reward_times_distance": 113266.3703273462
+     },
+     "wrong_decision": 11,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 2,
+     "first_decision_of_the_episode": 100,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.376163911496641e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 8.803721640582296e-17,
+      "obs_y_r": 1.0408340855860843e-17,
+      "obs_vx_r": 3.608224830031759e-16,
+      "obs_vy_r": 1.942890293094024e-15,
+      "obs_track_times_speed": 1.249509850455427e-13,
+      "obs_intruder_distance": 1.1102230246251565e-16,
+      "reward_times_distance": 122300.46750157137
+     },
+     "over_the_limit": {
+      "reward_times_distance": 122300.46750157137
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 5,
+     "first_decision_of_the_episode": 250,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 12,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.7429095798344785e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 9.540979117872439e-17,
+      "obs_y_r": 6.418476861114186e-17,
+      "obs_vx_r": 2.1094237467877974e-15,
+      "obs_vy_r": 5.6066262743570405e-15,
+      "obs_track_times_speed": 5.467155475691549e-13,
+      "obs_intruder_distance": 9.71445146547012e-17,
+      "reward_times_distance": 98117.08667853783
+     },
+     "over_the_limit": {
+      "reward_times_distance": 98117.08667853783
+     },
+     "wrong_decision": 12,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 6,
+     "first_decision_of_the_episode": 300,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 36,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.079617235989067e-09,
+      "obs_airspeed": 4.177991286269389e-12,
+      "obs_waypoint_distance": 4.718447854656915e-15,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 2.0018708912772354e-15,
+      "obs_y_r": 2.6055546609171643e-15,
+      "obs_vx_r": 2.919886554764162e-14,
+      "obs_vy_r": 1.2692624729027102e-13,
+      "obs_track_times_speed": 8.69914801061671e-12,
+      "obs_intruder_distance": 5.204170427930421e-15,
+      "reward_times_distance": 149219.940542777
+     },
+     "over_the_limit": {
+      "reward_times_distance": 149219.940542777
+     },
+     "wrong_decision": 36,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 8,
+     "first_decision_of_the_episode": 400,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.632290494791844e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 8.326672684688674e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.030698080332741e-16,
+      "obs_y_r": 1.304512053934559e-15,
+      "obs_vx_r": 4.551914400963142e-15,
+      "obs_vy_r": 6.5503158452884236e-15,
+      "obs_track_times_speed": 4.4717975931025553e-13,
+      "obs_intruder_distance": 1.7069679003611782e-15,
+      "reward_times_distance": 90863.39778973821
+     },
+     "over_the_limit": {
+      "reward_times_distance": 90863.39778973821
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 11,
+     "first_decision_of_the_episode": 550,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 0,
+     "different_decisions": 2,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 5.551115123125783e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.551115123125783e-17,
+      "obs_y_r": 3.751678329978747e-17,
+      "obs_vx_r": 1.5959455978986625e-15,
+      "obs_vy_r": 3.7192471324942744e-15,
+      "obs_track_times_speed": 1.71400236712823e-13,
+      "obs_intruder_distance": 1.3877787807814457e-16,
+      "reward_times_distance": 62847.05037549705
+     },
+     "over_the_limit": {
+      "reward_times_distance": 62847.05037549705
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 12,
+     "first_decision_of_the_episode": 600,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 19,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.1554482229846622e-10,
+      "obs_airspeed": 2.8421709430404007e-13,
+      "obs_waypoint_distance": 3.3306690738754696e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 3.7470027081099033e-16,
+      "obs_y_r": 7.162239551439242e-16,
+      "obs_vx_r": 2.7269853042355408e-14,
+      "obs_vy_r": 1.2356782264077992e-13,
+      "obs_track_times_speed": 6.846336425145139e-13,
+      "obs_intruder_distance": 1.4849232954361469e-15,
+      "reward_times_distance": 333875.54508633615
+     },
+     "over_the_limit": {
+      "reward_times_distance": 333875.54508633615
+     },
+     "wrong_decision": 19,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 15,
+     "first_decision_of_the_episode": 750,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 3,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 8.760608336129627e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 5.551115123125783e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.938893903907228e-17,
+      "obs_y_r": 5.551115123125783e-17,
+      "obs_vx_r": 5.689893001203927e-16,
+      "obs_vy_r": 2.0122792321330962e-15,
+      "obs_track_times_speed": 1.6068312820966037e-13,
+      "obs_intruder_distance": 1.3877787807814457e-16,
+      "reward_times_distance": 153165.5301848098
+     },
+     "over_the_limit": {
+      "reward_times_distance": 153165.5301848098
+     },
+     "wrong_decision": 3,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 22,
+     "first_decision_of_the_episode": 1100,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 9,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 3.480864835400851e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.551115123125783e-17,
+      "obs_y_r": 4.85722573273506e-17,
+      "obs_vx_r": 1.27675647831893e-15,
+      "obs_vy_r": 2.7200464103316335e-15,
+      "obs_track_times_speed": 2.9610360347330537e-13,
+      "obs_intruder_distance": 9.71445146547012e-17,
+      "reward_times_distance": 126884.5758905616
+     },
+     "over_the_limit": {
+      "reward_times_distance": 126884.5758905616
+     },
+     "wrong_decision": 9,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 24,
+     "first_decision_of_the_episode": 1200,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 4,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 8.333616844343398e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 1.8041124150158794e-16,
+      "obs_y_r": 7.008282842946301e-16,
+      "obs_vx_r": 6.661338147750939e-16,
+      "obs_vy_r": 8.881784197001252e-15,
+      "obs_track_times_speed": 1.1889105881059564e-12,
+      "obs_intruder_distance": 1.0685896612017132e-15,
+      "reward_times_distance": 131909.30828409814
+     },
+     "over_the_limit": {
+      "reward_times_distance": 131909.30828409814
+     },
+     "wrong_decision": 4,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 26,
+     "first_decision_of_the_episode": 1300,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 7,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.2056546746478862e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.6653345369377348e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.440892098500626e-16,
+      "obs_y_r": 6.83481049534862e-16,
+      "obs_vx_r": 4.274358644806853e-15,
+      "obs_vy_r": 7.105427357601002e-15,
+      "obs_track_times_speed": 3.821823009857461e-13,
+      "obs_intruder_distance": 6.522560269672795e-16,
+      "reward_times_distance": 80906.01308759564
+     },
+     "over_the_limit": {
+      "reward_times_distance": 80906.01308759564
+     },
+     "wrong_decision": 7,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 27,
+     "first_decision_of_the_episode": 1350,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 14,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.3881815582790356e-09,
+      "obs_airspeed": 3.126388037344441e-13,
+      "obs_waypoint_distance": 3.885780586188048e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 8.257283745649602e-16,
+      "obs_y_r": 1.403391292065237e-15,
+      "obs_vx_r": 1.0158540675320182e-14,
+      "obs_vy_r": 5.359601651377943e-14,
+      "obs_track_times_speed": 5.596042025449483e-12,
+      "obs_intruder_distance": 3.00454106039183e-15,
+      "reward_times_distance": 53698.20541090335
+     },
+     "over_the_limit": {
+      "reward_times_distance": 53698.20541090335
+     },
+     "wrong_decision": 14,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 32,
+     "first_decision_of_the_episode": 1600,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 9,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 6.459977040226351e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.6653345369377348e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 2.203098814490545e-16,
+      "obs_y_r": 6.72639027810007e-16,
+      "obs_vx_r": 3.3306690738754696e-15,
+      "obs_vy_r": 8.271161533457416e-15,
+      "obs_track_times_speed": 7.533709578671794e-13,
+      "obs_intruder_distance": 2.671474153004283e-16,
+      "reward_times_distance": 130379.64258227058
+     },
+     "over_the_limit": {
+      "reward_times_distance": 130379.64258227058
+     },
+     "wrong_decision": 9,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 35,
+     "first_decision_of_the_episode": 1750,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.551115123125783e-17,
+      "obs_y_r": 3.469446951953614e-17,
+      "obs_vx_r": 5.273559366969494e-16,
+      "obs_vy_r": 1.9984014443252818e-15,
+      "obs_track_times_speed": 3.857294622308306e-14,
+      "obs_intruder_distance": 9.020562075079397e-17,
+      "reward_times_distance": 108186.46269348952
+     },
+     "over_the_limit": {
+      "reward_times_distance": 108186.46269348952
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 38,
+     "first_decision_of_the_episode": 1900,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 5,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.3877787807814457e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 7.979727989493313e-17,
+      "obs_y_r": 2.7755575615628914e-17,
+      "obs_vx_r": 2.7755575615628914e-15,
+      "obs_vy_r": 4.856531843344669e-14,
+      "obs_track_times_speed": 5.535712125881946e-12,
+      "obs_intruder_distance": 9.71445146547012e-17,
+      "reward_times_distance": 38068.77559132111
+     },
+     "over_the_limit": {
+      "reward_times_distance": 38068.77559132111
+     },
+     "wrong_decision": 5,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 40,
+     "first_decision_of_the_episode": 2000,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 8.326672684688674e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.163336342344337e-17,
+      "obs_y_r": 2.42861286636753e-17,
+      "obs_vx_r": 2.5673907444456745e-16,
+      "obs_vy_r": 3.0184188481996443e-15,
+      "obs_track_times_speed": 4.34516896099478e-13,
+      "obs_intruder_distance": 5.551115123125783e-17,
+      "reward_times_distance": 99617.84645296789
+     },
+     "over_the_limit": {
+      "reward_times_distance": 99617.84645296789
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 41,
+     "first_decision_of_the_episode": 2050,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.6653345369377348e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.724587470723463e-17,
+      "obs_y_r": 6.938893903907228e-18,
+      "obs_vx_r": 1.3877787807814457e-16,
+      "obs_vy_r": 1.970645868709653e-15,
+      "obs_track_times_speed": 1.456182203654682e-13,
+      "obs_intruder_distance": 1.0408340855860843e-16,
+      "reward_times_distance": 133793.00290894537
+     },
+     "over_the_limit": {
+      "reward_times_distance": 133793.00290894537
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 43,
+     "first_decision_of_the_episode": 2150,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 21,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 9.109964434780113e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 7.528699885739343e-16,
+      "obs_y_r": 1.186550857568136e-15,
+      "obs_vx_r": 8.021361352916756e-14,
+      "obs_vy_r": 1.6556200854722647e-13,
+      "obs_track_times_speed": 1.4938104104267512e-11,
+      "obs_intruder_distance": 9.645062526431047e-16,
+      "reward_times_distance": 538405.475421981
+     },
+     "over_the_limit": {
+      "reward_times_distance": 538405.475421981
+     },
+     "wrong_decision": 21,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 45,
+     "first_decision_of_the_episode": 2250,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 3.3679576318868934e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.6653345369377348e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.683753385137379e-17,
+      "obs_y_r": 1.3877787807814457e-17,
+      "obs_vx_r": 2.983724378680108e-16,
+      "obs_vy_r": 1.0269562977782698e-15,
+      "obs_track_times_speed": 7.509085360074048e-14,
+      "obs_intruder_distance": 5.551115123125783e-17,
+      "reward_times_distance": 170906.28434890628
+     },
+     "over_the_limit": {
+      "reward_times_distance": 170906.28434890628
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 46,
+     "first_decision_of_the_episode": 2300,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 3,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.245004513516506e-17,
+      "obs_y_r": 7.155734338404329e-16,
+      "obs_vx_r": 1.955380302121057e-14,
+      "obs_vy_r": 7.893685705084863e-14,
+      "obs_track_times_speed": 1.6310562013859182e-12,
+      "obs_intruder_distance": 4.2327252813834093e-16,
+      "reward_times_distance": 72352.98698256521
+     },
+     "over_the_limit": {
+      "reward_times_distance": 72352.98698256521
+     },
+     "wrong_decision": 3,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 48,
+     "first_decision_of_the_episode": 2400,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 11,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.898463564468275e-10,
+      "obs_airspeed": 2.2737367544323206e-13,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.510281037539698e-16,
+      "obs_y_r": 7.563394355258879e-16,
+      "obs_vx_r": 2.398081733190338e-14,
+      "obs_vy_r": 7.999156892424253e-14,
+      "obs_track_times_speed": 6.637391146628964e-12,
+      "obs_intruder_distance": 3.885780586188048e-16,
+      "reward_times_distance": 44260.45645223664
+     },
+     "over_the_limit": {
+      "reward_times_distance": 44260.45645223664
+     },
+     "wrong_decision": 11,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 49,
+     "first_decision_of_the_episode": 2450,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 36,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.1896782989775958e-10,
+      "obs_airspeed": 3.126388037344441e-13,
+      "obs_waypoint_distance": 6.106226635438361e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 3.7990444123892075e-16,
+      "obs_y_r": 7.7021722333370235e-16,
+      "obs_vx_r": 1.515280956265741e-14,
+      "obs_vy_r": 1.0076661727254077e-13,
+      "obs_track_times_speed": 9.27360775317174e-12,
+      "obs_intruder_distance": 1.304512053934559e-15,
+      "reward_times_distance": 144553.48391056102
+     },
+     "over_the_limit": {
+      "reward_times_distance": 144553.48391056102
+     },
+     "wrong_decision": 36,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 50,
+     "first_decision_of_the_episode": 2500,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 47,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 3.190211878993937e-10,
+      "obs_airspeed": 3.126388037344441e-13,
+      "obs_waypoint_distance": 1.6653345369377348e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.163336342344337e-16,
+      "obs_y_r": 1.4467593789646571e-15,
+      "obs_vx_r": 9.159339953157541e-15,
+      "obs_vy_r": 4.674038933671909e-14,
+      "obs_track_times_speed": 5.181485104301693e-12,
+      "obs_intruder_distance": 2.185751579730777e-15,
+      "reward_times_distance": 143269.5044145632
+     },
+     "over_the_limit": {
+      "reward_times_distance": 143269.5044145632
+     },
+     "wrong_decision": 47,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 51,
+     "first_decision_of_the_episode": 2550,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 9,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.6369921858988898e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.3877787807814457e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.938893903907228e-17,
+      "obs_y_r": 2.42861286636753e-17,
+      "obs_vx_r": 7.494005416219807e-16,
+      "obs_vy_r": 3.95516952522712e-15,
+      "obs_track_times_speed": 4.2739405739631605e-13,
+      "obs_intruder_distance": 1.3877787807814457e-16,
+      "reward_times_distance": 23891.644322194752
+     },
+     "over_the_limit": {
+      "reward_times_distance": 23891.644322194752
+     },
+     "wrong_decision": 9,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 53,
+     "first_decision_of_the_episode": 2650,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 9,
+     "different_decisions": 1,
+     "checked_decisions": 47,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.3877787807814457e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 3.2612801348363973e-16,
+      "obs_y_r": 6.92154666914746e-16,
+      "obs_vx_r": 3.1030733538273125e-14,
+      "obs_vy_r": 6.966649479522857e-14,
+      "obs_track_times_speed": 2.1589156087537517e-12,
+      "obs_intruder_distance": 5.863365348801608e-16,
+      "reward_times_distance": 366631.1651036901
+     },
+     "over_the_limit": {
+      "reward_times_distance": 366631.1651036901
+     },
+     "wrong_decision": 9,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 56,
+     "first_decision_of_the_episode": 2797,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 19,
+     "different_decisions": 1,
+     "checked_decisions": 45,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 6.563680998164018e-10,
+      "obs_airspeed": 1.9895196601282805e-13,
+      "obs_waypoint_distance": 1.3877787807814457e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.848186518386811e-16,
+      "obs_y_r": 2.850150671029894e-15,
+      "obs_vx_r": 8.881784197001252e-15,
+      "obs_vy_r": 6.050823904424352e-14,
+      "obs_track_times_speed": 9.0793372602807e-12,
+      "obs_intruder_distance": 3.6637359812630166e-15,
+      "reward_times_distance": 319142.7041987872
+     },
+     "over_the_limit": {
+      "reward_times_distance": 319142.7041987872
+     },
+     "wrong_decision": 19,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 59,
+     "first_decision_of_the_episode": 2942,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 11,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.3990160568024597e-10,
+      "obs_airspeed": 1.9895196601282805e-13,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 3.885780586188048e-16,
+      "obs_y_r": 1.3773704399255848e-15,
+      "obs_vx_r": 4.440892098500626e-15,
+      "obs_vy_r": 1.587618925213974e-14,
+      "obs_track_times_speed": 2.159090406331567e-12,
+      "obs_intruder_distance": 2.7755575615628914e-16,
+      "reward_times_distance": 71480.87676251782
+     },
+     "over_the_limit": {
+      "reward_times_distance": 71480.87676251782
+     },
+     "wrong_decision": 11,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 61,
+     "first_decision_of_the_episode": 3042,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.6901086990298683e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 7.45931094670027e-17,
+      "obs_y_r": 3.469446951953614e-17,
+      "obs_vx_r": 9.020562075079397e-16,
+      "obs_vy_r": 1.942890293094024e-15,
+      "obs_track_times_speed": 8.163072540521767e-14,
+      "obs_intruder_distance": 8.326672684688674e-17,
+      "reward_times_distance": 45581.47721178097
+     },
+     "over_the_limit": {
+      "reward_times_distance": 45581.47721178097
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 62,
+     "first_decision_of_the_episode": 3092,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 9,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.2998405555479833e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 2.2898349882893854e-16,
+      "obs_y_r": 7.24247051220317e-16,
+      "obs_vx_r": 9.853229343548264e-15,
+      "obs_vy_r": 8.870681966755001e-14,
+      "obs_track_times_speed": 9.044634718197859e-12,
+      "obs_intruder_distance": 2.914335439641036e-16,
+      "reward_times_distance": 359983.97238731605
+     },
+     "over_the_limit": {
+      "reward_times_distance": 359983.97238731605
+     },
+     "wrong_decision": 9,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 63,
+     "first_decision_of_the_episode": 3142,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 9.71445146547012e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.551115123125783e-17,
+      "obs_y_r": 2.7755575615628914e-17,
+      "obs_vx_r": 6.036837696399289e-16,
+      "obs_vy_r": 8.895661984809067e-15,
+      "obs_track_times_speed": 3.853821648322567e-13,
+      "obs_intruder_distance": 8.326672684688674e-17,
+      "reward_times_distance": 48025.93442534903
+     },
+     "over_the_limit": {
+      "reward_times_distance": 48025.93442534903
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 66,
+     "first_decision_of_the_episode": 3292,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 20,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.866343386440812e-10,
+      "obs_airspeed": 2.8421709430404007e-13,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.0939474033052647e-16,
+      "obs_y_r": 1.394717674685353e-15,
+      "obs_vx_r": 1.5737411374061594e-13,
+      "obs_vy_r": 6.988576384259204e-13,
+      "obs_track_times_speed": 5.866436731750793e-11,
+      "obs_intruder_distance": 1.033895191682177e-15,
+      "reward_times_distance": 340312.1210700961
+     },
+     "over_the_limit": {
+      "reward_times_distance": 340312.1210700961
+     },
+     "wrong_decision": 20,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 68,
+     "first_decision_of_the_episode": 3392,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 25,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.8242604626848366e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 3.3306690738754696e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.85722573273506e-16,
+      "obs_y_r": 1.339206523454095e-15,
+      "obs_vx_r": 3.785860513971784e-14,
+      "obs_vy_r": 1.2534417948018017e-13,
+      "obs_track_times_speed": 7.2703309309161726e-12,
+      "obs_intruder_distance": 1.2490009027033011e-15,
+      "reward_times_distance": 282457.1620736059
+     },
+     "over_the_limit": {
+      "reward_times_distance": 282457.1620736059
+     },
+     "wrong_decision": 25,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 70,
+     "first_decision_of_the_episode": 3492,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 19,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.0367194826283236e-10,
+      "obs_airspeed": 2.2737367544323206e-13,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 3.122502256758253e-16,
+      "obs_y_r": 1.4085954624931674e-15,
+      "obs_vx_r": 4.8405723873656825e-14,
+      "obs_vy_r": 3.37924133120282e-13,
+      "obs_track_times_speed": 4.212911228940561e-11,
+      "obs_intruder_distance": 2.785965902418752e-15,
+      "reward_times_distance": 726658.0871618332
+     },
+     "over_the_limit": {
+      "reward_times_distance": 726658.0871618332
+     },
+     "wrong_decision": 19,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 72,
+     "first_decision_of_the_episode": 3592,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 3,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.637851296924623e-17,
+      "obs_y_r": 1.734723475976807e-17,
+      "obs_vx_r": 1.6653345369377348e-15,
+      "obs_vy_r": 3.913536161803677e-15,
+      "obs_track_times_speed": 2.852507211954179e-13,
+      "obs_intruder_distance": 9.020562075079397e-17,
+      "reward_times_distance": 92497.4826218014
+     },
+     "over_the_limit": {
+      "reward_times_distance": 92497.4826218014
+     },
+     "wrong_decision": 3,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 74,
+     "first_decision_of_the_episode": 3692,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 15,
+     "different_decisions": 1,
+     "checked_decisions": 48,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.7524372045373835e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.6653345369377348e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 1.491862189340054e-16,
+      "obs_y_r": 1.412064909445121e-15,
+      "obs_vx_r": 1.5765166949677223e-14,
+      "obs_vy_r": 4.590772206825022e-14,
+      "obs_track_times_speed": 5.692847925789841e-12,
+      "obs_intruder_distance": 2.9004576518332215e-15,
+      "reward_times_distance": 14066.2413262017
+     },
+     "over_the_limit": {
+      "reward_times_distance": 14066.2413262017
+     },
+     "wrong_decision": 15,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 76,
+     "first_decision_of_the_episode": 3788,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 2,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.7704895589362195e-17,
+      "obs_y_r": 1.3877787807814457e-17,
+      "obs_vx_r": 3.3306690738754696e-16,
+      "obs_vy_r": 4.933553565678039e-15,
+      "obs_track_times_speed": 5.858186084712518e-13,
+      "obs_intruder_distance": 1.0755285551056204e-16,
+      "reward_times_distance": 152798.33552754243
+     },
+     "over_the_limit": {
+      "reward_times_distance": 152798.33552754243
+     },
+     "wrong_decision": 2,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 78,
+     "first_decision_of_the_episode": 3878,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 10,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.862513154789894e-10,
+      "obs_airspeed": 2.8421709430404007e-13,
+      "obs_waypoint_distance": 2.7755575615628914e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 2.5673907444456745e-16,
+      "obs_y_r": 9.367506770274758e-17,
+      "obs_vx_r": 1.9637069748057456e-15,
+      "obs_vy_r": 3.941291737419306e-15,
+      "obs_track_times_speed": 3.2584379875441006e-13,
+      "obs_intruder_distance": 5.273559366969494e-16,
+      "reward_times_distance": 81924.18320563174
+     },
+     "over_the_limit": {
+      "reward_times_distance": 81924.18320563174
+     },
+     "wrong_decision": 10,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 80,
+     "first_decision_of_the_episode": 3974,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.509913631234536e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.765421556309548e-17,
+      "obs_y_r": 4.2500725161431774e-17,
+      "obs_vx_r": 4.0939474033052647e-16,
+      "obs_vy_r": 1.887379141862766e-15,
+      "obs_track_times_speed": 1.401097854763567e-14,
+      "obs_intruder_distance": 1.249000902703301e-16,
+      "reward_times_distance": 131056.7663114201
+     },
+     "over_the_limit": {
+      "reward_times_distance": 131056.7663114201
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 81,
+     "first_decision_of_the_episode": 4024,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.204170427930421e-17,
+      "obs_y_r": 4.597017211338539e-17,
+      "obs_vx_r": 5.447031714567174e-16,
+      "obs_vy_r": 3.982925100842749e-15,
+      "obs_track_times_speed": 3.575593772285105e-13,
+      "obs_intruder_distance": 1.0234868508263162e-16,
+      "reward_times_distance": 63164.069741055435
+     },
+     "over_the_limit": {
+      "reward_times_distance": 63164.069741055435
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 83,
+     "first_decision_of_the_episode": 4117,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 14,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.7824498527075519e-10,
+      "obs_airspeed": 8.810729923425242e-13,
+      "obs_waypoint_distance": 6.661338147750939e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.349087922075114e-16,
+      "obs_y_r": 1.2836953722228372e-15,
+      "obs_vx_r": 4.773959005888173e-14,
+      "obs_vy_r": 1.2048695374744511e-13,
+      "obs_track_times_speed": 1.3699545516471461e-11,
+      "obs_intruder_distance": 2.4147350785597155e-15,
+      "reward_times_distance": 366889.9754679698
+     },
+     "over_the_limit": {
+      "reward_times_distance": 366889.9754679698
+     },
+     "wrong_decision": 14,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 84,
+     "first_decision_of_the_episode": 4167,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 44,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.5285778612445137e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.522560269672795e-16,
+      "obs_y_r": 1.4224732503009818e-15,
+      "obs_vx_r": 6.262351748276274e-14,
+      "obs_vy_r": 1.6930901125533637e-13,
+      "obs_track_times_speed": 1.106883913628479e-11,
+      "obs_intruder_distance": 2.310651670001107e-15,
+      "reward_times_distance": 241931.3446375653
+     },
+     "over_the_limit": {
+      "reward_times_distance": 241931.3446375653
+     },
+     "wrong_decision": 44,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 86,
+     "first_decision_of_the_episode": 4264,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 29,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 6.564640602596224e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.6653345369377348e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 5.134781488891349e-16,
+      "obs_y_r": 2.1241688963336003e-15,
+      "obs_vx_r": 1.715294573045867e-14,
+      "obs_vy_r": 3.902433931557425e-14,
+      "obs_track_times_speed": 2.544491660860517e-12,
+      "obs_intruder_distance": 3.3584246494910985e-15,
+      "reward_times_distance": 253779.44565140174
+     },
+     "over_the_limit": {
+      "reward_times_distance": 253779.44565140174
+     },
+     "wrong_decision": 29,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 87,
+     "first_decision_of_the_episode": 4314,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 2,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 4.34050213322077e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 8.326672684688674e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 1.6653345369377348e-16,
+      "obs_y_r": 2.42861286636753e-17,
+      "obs_vx_r": 5.551115123125783e-16,
+      "obs_vy_r": 1.970645868709653e-15,
+      "obs_track_times_speed": 2.394395062320512e-13,
+      "obs_intruder_distance": 3.0531133177191805e-16,
+      "reward_times_distance": 139416.25460767787
+     },
+     "over_the_limit": {
+      "reward_times_distance": 139416.25460767787
+     },
+     "wrong_decision": 2,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 88,
+     "first_decision_of_the_episode": 4364,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 13,
+     "different_decisions": 1,
+     "checked_decisions": 40,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 4.5513716881070414e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 1.5959455978986625e-16,
+      "obs_y_r": 5.0306980803327406e-17,
+      "obs_vx_r": 6.716849298982197e-15,
+      "obs_vy_r": 1.555977569012157e-13,
+      "obs_track_times_speed": 2.301643309523313e-11,
+      "obs_intruder_distance": 3.191891195797325e-16,
+      "reward_times_distance": 316352.93409112305
+     },
+     "over_the_limit": {
+      "reward_times_distance": 316352.93409112305
+     },
+     "wrong_decision": 13,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 89,
+     "first_decision_of_the_episode": 4404,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.185641274213122e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 8.326672684688674e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.938893903907228e-17,
+      "obs_y_r": 4.163336342344337e-17,
+      "obs_vx_r": 3.677613769070831e-16,
+      "obs_vy_r": 1.970645868709653e-15,
+      "obs_track_times_speed": 8.965401830255662e-14,
+      "obs_intruder_distance": 1.1102230246251565e-16,
+      "reward_times_distance": 60165.11099426813
+     },
+     "over_the_limit": {
+      "reward_times_distance": 60165.11099426813
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 91,
+     "first_decision_of_the_episode": 4504,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 12,
+     "different_decisions": 1,
+     "checked_decisions": 49,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 1.8857463586181947e-10,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.938893903907228e-17,
+      "obs_y_r": 7.567731163948821e-17,
+      "obs_vx_r": 6.661338147750939e-16,
+      "obs_vy_r": 6.949302244763089e-15,
+      "obs_track_times_speed": 1.0368319245077454e-12,
+      "obs_intruder_distance": 1.3877787807814457e-16,
+      "reward_times_distance": 72266.5546765751
+     },
+     "over_the_limit": {
+      "reward_times_distance": 72266.5546765751
+     },
+     "wrong_decision": 12,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 92,
+     "first_decision_of_the_episode": 4553,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 28,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 6.557340347590302e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 1.6653345369377348e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 2.8102520310824275e-16,
+      "obs_y_r": 1.4155343563970746e-15,
+      "obs_vx_r": 1.8721135752741702e-14,
+      "obs_vy_r": 1.1229905894083458e-13,
+      "obs_track_times_speed": 9.530535119987663e-12,
+      "obs_intruder_distance": 1.3183898417423734e-15,
+      "reward_times_distance": 143389.97599806165
+     },
+     "over_the_limit": {
+      "reward_times_distance": 143389.97599806165
+     },
+     "wrong_decision": 28,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 96,
+     "first_decision_of_the_episode": 4753,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 29,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 8.318834414787662e-11,
+      "obs_airspeed": 6.252776074688882e-13,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 3.95516952522712e-16,
+      "obs_y_r": 7.355227538141662e-16,
+      "obs_vx_r": 4.871658632055187e-13,
+      "obs_vy_r": 9.298117831235686e-13,
+      "obs_track_times_speed": 4.466300559559275e-11,
+      "obs_intruder_distance": 1.5543122344752192e-15,
+      "reward_times_distance": 134248.99548451504
+     },
+     "over_the_limit": {
+      "reward_times_distance": 134248.99548451504
+     },
+     "wrong_decision": 29,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 97,
+     "first_decision_of_the_episode": 4803,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 30,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 2.9444871339319666e-10,
+      "obs_airspeed": 3.126388037344441e-13,
+      "obs_waypoint_distance": 3.608224830031759e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 1.3366044382401299e-15,
+      "obs_y_r": 3.462508058049707e-15,
+      "obs_vx_r": 9.751921492551219e-14,
+      "obs_vy_r": 5.226652444179081e-13,
+      "obs_track_times_speed": 5.949661155849683e-12,
+      "obs_intruder_distance": 7.396860901565105e-15,
+      "reward_times_distance": 67705.71482707089
+     },
+     "over_the_limit": {
+      "reward_times_distance": 67705.71482707089
+     },
+     "wrong_decision": 30,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 98,
+     "first_decision_of_the_episode": 4853,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 32,
+     "different_decisions": 1,
+     "checked_decisions": 43,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 5.3756094051052583e-11,
+      "obs_airspeed": 1.1368683772161603e-12,
+      "obs_waypoint_distance": 2.6645352591003757e-15,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 1.4641066137244252e-15,
+      "obs_y_r": 1.4536982728685643e-15,
+      "obs_vx_r": 3.9745984281580604e-14,
+      "obs_vy_r": 6.816769371198461e-14,
+      "obs_track_times_speed": 4.0390331393779005e-12,
+      "obs_intruder_distance": 2.8033131371785203e-15,
+      "reward_times_distance": 142826.78824111426
+     },
+     "over_the_limit": {
+      "reward_times_distance": 142826.78824111426
+     },
+     "wrong_decision": 32,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 99,
+     "first_decision_of_the_episode": 4896,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 38,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 3.274548447043842e-11,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 8.326672684688674e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.938893903907228e-17,
+      "obs_y_r": 3.469446951953614e-17,
+      "obs_vx_r": 3.191891195797325e-16,
+      "obs_vy_r": 2.9698465908722937e-15,
+      "obs_track_times_speed": 2.2071122633600102e-13,
+      "obs_intruder_distance": 1.1102230246251565e-16,
+      "reward_times_distance": 57200.87080882276
+     },
+     "over_the_limit": {
+      "reward_times_distance": 57200.87080882276
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": false
+    },
+    {
+     "episode": 100,
+     "first_decision_of_the_episode": 4934,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 12,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 7.20546766644664e-10,
+      "obs_airspeed": 2.8421709430404007e-13,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 1.3010426069826053e-16,
+      "obs_y_r": 4.85722573273506e-17,
+      "obs_vx_r": 2.8727020762175925e-15,
+      "obs_vy_r": 3.2612801348363973e-14,
+      "obs_track_times_speed": 7.189378830255646e-13,
+      "obs_intruder_distance": 1.3877787807814457e-16,
+      "reward_times_distance": 631647.9026072777
+     },
+     "over_the_limit": {
+      "reward_times_distance": 631647.9026072777
+     },
+     "wrong_decision": 12,
+     "end_flags_and_counters_equal": false
+    }
+   ],
+   "wrong_info": [],
+   "another_number_of_episodes": false,
+   "largest_difference_of_info_in_equal_episodes": {
+    "return": 6.183942247162122e-14,
+    "faf_reach": 0.0,
+    "total_intrusions": 0.0,
+    "average_drift": 1.3489209749195652e-14,
+    "total_reward": 6.183942247162122e-14
+   },
+   "info_limit": 2e-11
+  },
+  "merge, late error from episode 31 on": {
+   "words": "error in the port",
+   "episodes": [
+    101,
+    101
+   ],
+   "different_episodes_in_total": 72,
+   "compared_decisions": 1500,
+   "actions_differ_from_decision": 1500,
+   "first_difference": {
+    "episode": 11,
+    "first_decision_of_the_episode": 550,
+    "flown_again_as_stored": true,
+    "ok": true,
+    "decision": 0,
+    "different_decisions": 1,
+    "checked_decisions": 50,
+    "at_a_threshold": null,
+    "largest_differences": {
+     "obs_drift_times_distance": 3.348911062812729e-10,
+     "obs_airspeed": 2.5579538487363607e-13,
+     "obs_waypoint_distance": 1.1102230246251565e-16,
      "obs_faf_reached": 0.0,
-     "obs_x_r": 2e-12,
-     "obs_y_r": 2e-12,
-     "obs_vx_r": 3e-10,
-     "obs_vy_r": 4e-10,
-     "obs_track_times_speed": 1e-08,
-     "obs_intruder_distance": 5e-12,
-     "reward_times_distance": 7e-09
+     "obs_x_r": 8.201772594418344e-15,
+     "obs_y_r": 1.4863110742169283e-14,
+     "obs_vx_r": 1.179889519420385e-13,
+     "obs_vy_r": 2.453592884421596e-13,
+     "obs_track_times_speed": 8.608619104491711e-12,
+     "obs_intruder_distance": 3.4333647036532966e-14,
+     "reward_times_distance": 3.2060913151953124e-11
     },
-    "over_the_limit": {},
-    "episode": 1,
-    "decision_of_the_training": 61,
-    "flown_again_as_stored": true
-   }
+    "over_the_limit": {}
+   },
+   "explained_episodes": [
+    {
+     "episode": 11,
+     "first_decision_of_the_episode": 550,
+     "flown_again_as_stored": true,
+     "ok": true,
+     "decision": 0,
+     "different_decisions": 1,
+     "checked_decisions": 50,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 3.348911062812729e-10,
+      "obs_airspeed": 2.5579538487363607e-13,
+      "obs_waypoint_distance": 1.1102230246251565e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 8.201772594418344e-15,
+      "obs_y_r": 1.4863110742169283e-14,
+      "obs_vx_r": 1.179889519420385e-13,
+      "obs_vy_r": 2.453592884421596e-13,
+      "obs_track_times_speed": 8.608619104491711e-12,
+      "obs_intruder_distance": 3.4333647036532966e-14,
+      "reward_times_distance": 3.2060913151953124e-11
+     },
+     "over_the_limit": {}
+    },
+    {
+     "episode": 30,
+     "first_decision_of_the_episode": 1500,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 0,
+     "different_decisions": 1,
+     "checked_decisions": 0,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.015890680169150073,
+      "obs_waypoint_distance": 2.220446049250313e-16,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 6.245004513516506e-17,
+      "obs_y_r": 1.0408340855860843e-17,
+      "obs_vx_r": 0.00010593786779430903,
+      "obs_vy_r": 2.7755575615628914e-17,
+      "obs_track_times_speed": 0.015850478694359602,
+      "obs_intruder_distance": 8.326672684688674e-17
+     },
+     "over_the_limit": {
+      "obs_airspeed": 0.015890680169150073,
+      "obs_vx_r": 0.00010593786779430903,
+      "obs_track_times_speed": 0.015850478694359602
+     },
+     "wrong_decision": 0,
+     "end_flags_and_counters_equal": true
+    }
+   ],
+   "wrong_info": [],
+   "another_number_of_episodes": false,
+   "largest_difference_of_info_in_equal_episodes": {
+    "return": 7.105427357601002e-15,
+    "faf_reach": 0.0,
+    "total_intrusions": 0.0,
+    "average_drift": 2.220446049250313e-15,
+    "total_reward": 7.105427357601002e-15
+   },
+   "info_limit": 2e-11
   },
   "descent, vertical speed scale 12.6": {
+   "words": "error in the port",
    "episodes": [
     105,
     105
    ],
-   "equal_episodes": 0,
    "different_episodes_in_total": 105,
-   "equal_decisions": 0,
-   "largest_difference_of_info_in_equal_episodes": {
-    "return": 0.0,
-    "final_altitude": 0.0,
-    "total_reward": 0.0
-   },
-   "info_limit": 2e-11,
-   "words": "error in the port",
+   "compared_decisions": 1,
+   "actions_differ_from_decision": 1,
    "first_difference": {
-    "decision": 1,
+    "episode": 0,
+    "first_decision_of_the_episode": 0,
+    "flown_again_as_stored": true,
     "ok": false,
-    "end_flags_and_counters_equal": true,
-    "differences": {
+    "decision": 1,
+    "different_decisions": 1,
+    "checked_decisions": 1,
+    "at_a_threshold": null,
+    "largest_differences": {
      "obs_altitude": 0.00043338533333325824,
      "obs_vz": 0.010001182556152344,
      "obs_target_altitude": 0.0,
      "obs_runway_distance": 6.72425415737532e-07,
      "reward": 0.002166926666666291
-    },
-    "limits": {
-     "obs_altitude": 3e-15,
-     "obs_vz": 4e-14,
-     "obs_target_altitude": 2e-15,
-     "obs_runway_distance": 8e-14,
-     "reward": 2e-11
     },
     "over_the_limit": {
      "obs_altitude": 0.00043338533333325824,
@@ -254,15 +1863,45 @@
      "obs_runway_distance": 6.72425415737532e-07,
      "reward": 0.002166926666666291
     },
-    "episode": 0,
-    "decision_of_the_training": 1,
-    "flown_again_as_stored": true
-   }
+    "wrong_decision": 1,
+    "end_flags_and_counters_equal": true
+   },
+   "explained_episodes": [
+    {
+     "episode": 0,
+     "first_decision_of_the_episode": 0,
+     "flown_again_as_stored": true,
+     "ok": false,
+     "decision": 1,
+     "different_decisions": 1,
+     "checked_decisions": 1,
+     "at_a_threshold": null,
+     "largest_differences": {
+      "obs_altitude": 0.00043338533333325824,
+      "obs_vz": 0.010001182556152344,
+      "obs_target_altitude": 0.0,
+      "obs_runway_distance": 6.72425415737532e-07,
+      "reward": 0.002166926666666291
+     },
+     "over_the_limit": {
+      "obs_altitude": 0.00043338533333325824,
+      "obs_vz": 0.010001182556152344,
+      "obs_runway_distance": 6.72425415737532e-07,
+      "reward": 0.002166926666666291
+     },
+     "wrong_decision": 1,
+     "end_flags_and_counters_equal": true
+    }
+   ],
+   "wrong_info": [],
+   "another_number_of_episodes": false,
+   "largest_difference_of_info_in_equal_episodes": {},
+   "info_limit": 2e-11
   }
  },
  "code": "7d55133e587ebc89",
  "processor": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
  "avx512": false,
- "date": "2027-01-02 09:48",
- "seconds": 575.2252022270113
+ "date": "2027-01-02 11:15",
+ "seconds": 662.8154359629843
 }

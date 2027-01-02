@@ -73,7 +73,7 @@ def single(simulator, env_id, seconds):
     env = gym.make(env_id)
     imported = time.perf_counter() - start
     first, spent, steps, resets, flights, begin = 0.0, 0.0, 0, [], [], time.perf_counter()
-    while spent < seconds and time.perf_counter() - begin < 4 * seconds + 60:
+    while steps <= WARM_UP or spent < seconds and time.perf_counter() - begin < 4 * seconds + 60:
         seed = len(flights)
         random.seed(seed)
         np.random.seed(seed)
@@ -247,12 +247,23 @@ def measure(env_id, pythons, seconds, repeats, processes, gpu):
     rows = [("bluesky", n, False) for n in processes] + [("port", n, False) for n in BATCHES]
     rows += [("port", n, True) for n in BATCHES] if gpu else []
     found = {row: [] for row in rows}
+    gpu_error = False
     for k in range(repeats):
         for row in order(rows, k):
-            found[row].append(run(pythons[row[0]], "many", row[0], env_id, seconds, row[1], threads=None, gpu=row[2]))
+            if row[2] and gpu_error:
+                continue
+            try:
+                found[row].append(run(pythons[row[0]], "many", row[0], env_id, seconds, row[1], threads=None, gpu=row[2]))
+            except Failed as error:
+                if not row[2]:
+                    raise
+                gpu_error = True                               # the CPU results stay
+                print(f"  {env_id} on the GPU failed:\n{error}", flush=True)
+    found = {row: r for row, r in found.items() if r}
     second = {"rows": [{"simulator": s, "processes" if s == "bluesky" else "episodes_at_once": n, "device": "gpu" if g else "cpu",
                         **summary(r)} for (s, n, g), r in found.items()]}
     best = lambda s: max(r["decisions_per_second"] for r in second["rows"] if r["simulator"] == s and r["device"] == "cpu")
+    second["gpu_error"] = gpu_error
     second["factor"] = best("port") / best("bluesky") if same else None
     return {"one_episode_at_a_time_one_thread": first, "whole_computer": second}
 
