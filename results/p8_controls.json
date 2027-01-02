@@ -1,0 +1,268 @@
+{
+ "checks": {
+  "DescentEnv-v0: 100 episodes or more": true,
+  "DescentEnv-v0: the weights changed": true,
+  "DescentEnv-v0: pair, rule 1 says same": true,
+  "DescentEnv-v0: pair, all checksums equal": true,
+  "DescentEnv-v0: pair, equal weights": true,
+  "DescentEnv-v0: same training two times": true,
+  "DescentEnv-v0: another seed is different": true,
+  "MergeEnv-v0: 100 episodes or more": true,
+  "MergeEnv-v0: the weights changed": true,
+  "MergeEnv-v0: pair, rule 1 says same": true,
+  "MergeEnv-v0: pair, all checksums equal": false,
+  "MergeEnv-v0: pair, equal weights": true,
+  "MergeEnv-v0: same training two times": true,
+  "MergeEnv-v0: another seed is different": true,
+  "DescentEnv-v0: episode 100 flown again, bluesky": true,
+  "DescentEnv-v0: episode 100 flown again, port": true,
+  "MergeEnv-v0: episode 100 flown again, bluesky": true,
+  "MergeEnv-v0: episode 100 flown again, port": true,
+  "altered port found: merge, intrusion distance 4.1 NM": true,
+  "altered port found: merge, wrong counter in info only": true,
+  "altered port found: descent, vertical speed scale 12.6": true
+ },
+ "details": {
+  "DescentEnv-v0": {
+   "pair": {
+    "episodes": [
+     105,
+     105
+    ],
+    "equal_episodes": 105,
+    "different_episodes_in_total": 0,
+    "equal_decisions": 4076,
+    "largest_difference_of_info_in_equal_episodes": {
+     "return": 0.0,
+     "final_altitude": 0.0,
+     "total_reward": 0.0
+    },
+    "info_limit": 2e-11,
+    "words": "same",
+    "first_difference": null
+   },
+   "episodes": 105,
+   "steps": 4096,
+   "ms_per_step_with_other_work": {
+    "bluesky": 85.7209957580997,
+    "port": 4.006375371351758
+   }
+  },
+  "MergeEnv-v0": {
+   "pair": {
+    "episodes": [
+     101,
+     101
+    ],
+    "equal_episodes": 11,
+    "different_episodes_in_total": 1,
+    "equal_decisions": 550,
+    "largest_difference_of_info_in_equal_episodes": {
+     "return": 7.105427357601002e-15,
+     "faf_reach": 0.0,
+     "total_intrusions": 0.0,
+     "average_drift": 1.7763568394002505e-15,
+     "total_reward": 7.105427357601002e-15
+    },
+    "info_limit": 2e-11,
+    "words": "same",
+    "first_difference": {
+     "decision": 0,
+     "ok": true,
+     "end_flags_and_counters_equal": true,
+     "differences": {
+      "obs_drift_times_distance": 0.0,
+      "obs_airspeed": 0.0,
+      "obs_waypoint_distance": 5.551115123125783e-17,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 4.163336342344337e-17,
+      "obs_y_r": 1.3877787807814457e-17,
+      "obs_vx_r": 8.326672684688674e-17,
+      "obs_vy_r": 1.1102230246251565e-16,
+      "obs_track_times_speed": 1.84171277065996e-14,
+      "obs_intruder_distance": 9.71445146547012e-17
+     },
+     "limits": {
+      "obs_drift_times_distance": 7e-08,
+      "obs_airspeed": 4e-11,
+      "obs_waypoint_distance": 2e-13,
+      "obs_faf_reached": 0.0,
+      "obs_x_r": 2e-12,
+      "obs_y_r": 2e-12,
+      "obs_vx_r": 3e-10,
+      "obs_vy_r": 4e-10,
+      "obs_track_times_speed": 1e-08,
+      "obs_intruder_distance": 5e-12
+     },
+     "over_the_limit": {},
+     "episode": 11,
+     "decision_of_the_training": 550,
+     "flown_again_as_stored": true
+    }
+   },
+   "episodes": 101,
+   "steps": 5000,
+   "ms_per_step_with_other_work": {
+    "bluesky": 79.2507278751873,
+    "port": 51.43137309811816
+   }
+  },
+  "merge, intrusion distance 4.1 NM": {
+   "episodes": [
+    101,
+    101
+   ],
+   "equal_episodes": 1,
+   "different_episodes_in_total": 100,
+   "equal_decisions": 50,
+   "largest_difference_of_info_in_equal_episodes": {
+    "return": 3.552713678800501e-15,
+    "faf_reach": 0.0,
+    "total_intrusions": 0.0,
+    "average_drift": 8.881784197001252e-16,
+    "total_reward": 3.552713678800501e-15
+   },
+   "info_limit": 2e-11,
+   "words": "error in the port",
+   "first_difference": {
+    "decision": 10,
+    "ok": false,
+    "end_flags_and_counters_equal": false,
+    "differences": {
+     "obs_drift_times_distance": 1.8258920305542986e-10,
+     "obs_airspeed": 0.0,
+     "obs_waypoint_distance": 2.7755575615628914e-16,
+     "obs_faf_reached": 0.0,
+     "obs_x_r": 1.249000902703301e-16,
+     "obs_y_r": 1.457167719820518e-16,
+     "obs_vx_r": 7.771561172376096e-16,
+     "obs_vy_r": 9.992007221626409e-16,
+     "obs_track_times_speed": 9.447559288837614e-14,
+     "obs_intruder_distance": 2.463307335887066e-16,
+     "reward_times_distance": 117472.66669175857
+    },
+    "limits": {
+     "obs_drift_times_distance": 7e-08,
+     "obs_airspeed": 4e-11,
+     "obs_waypoint_distance": 2e-13,
+     "obs_faf_reached": 0.0,
+     "obs_x_r": 2e-12,
+     "obs_y_r": 2e-12,
+     "obs_vx_r": 3e-10,
+     "obs_vy_r": 4e-10,
+     "obs_track_times_speed": 1e-08,
+     "obs_intruder_distance": 5e-12,
+     "reward_times_distance": 7e-09
+    },
+    "over_the_limit": {
+     "reward_times_distance": 117472.66669175857
+    },
+    "episode": 1,
+    "decision_of_the_training": 60,
+    "flown_again_as_stored": true
+   }
+  },
+  "merge, wrong counter in info only": {
+   "episodes": [
+    101,
+    101
+   ],
+   "equal_episodes": 1,
+   "different_episodes_in_total": 52,
+   "equal_decisions": 50,
+   "largest_difference_of_info_in_equal_episodes": {
+    "return": 3.552713678800501e-15,
+    "faf_reach": 0.0,
+    "total_intrusions": 0.0,
+    "average_drift": 8.881784197001252e-16,
+    "total_reward": 3.552713678800501e-15
+   },
+   "info_limit": 2e-11,
+   "words": "error in the port",
+   "first_difference": {
+    "decision": 11,
+    "ok": false,
+    "end_flags_and_counters_equal": false,
+    "differences": {
+     "obs_drift_times_distance": 1.8862639837970907e-10,
+     "obs_airspeed": 0.0,
+     "obs_waypoint_distance": 3.608224830031759e-16,
+     "obs_faf_reached": 0.0,
+     "obs_x_r": 5.967448757360216e-16,
+     "obs_y_r": 4.0245584642661925e-16,
+     "obs_vx_r": 6.5373054192185975e-15,
+     "obs_vy_r": 8.770761894538737e-15,
+     "obs_track_times_speed": 9.748953810423441e-13,
+     "obs_intruder_distance": 1.4988010832439613e-15,
+     "reward_times_distance": 0.0
+    },
+    "limits": {
+     "obs_drift_times_distance": 7e-08,
+     "obs_airspeed": 4e-11,
+     "obs_waypoint_distance": 2e-13,
+     "obs_faf_reached": 0.0,
+     "obs_x_r": 2e-12,
+     "obs_y_r": 2e-12,
+     "obs_vx_r": 3e-10,
+     "obs_vy_r": 4e-10,
+     "obs_track_times_speed": 1e-08,
+     "obs_intruder_distance": 5e-12,
+     "reward_times_distance": 7e-09
+    },
+    "over_the_limit": {},
+    "episode": 1,
+    "decision_of_the_training": 61,
+    "flown_again_as_stored": true
+   }
+  },
+  "descent, vertical speed scale 12.6": {
+   "episodes": [
+    105,
+    105
+   ],
+   "equal_episodes": 0,
+   "different_episodes_in_total": 105,
+   "equal_decisions": 0,
+   "largest_difference_of_info_in_equal_episodes": {
+    "return": 0.0,
+    "final_altitude": 0.0,
+    "total_reward": 0.0
+   },
+   "info_limit": 2e-11,
+   "words": "error in the port",
+   "first_difference": {
+    "decision": 1,
+    "ok": false,
+    "end_flags_and_counters_equal": true,
+    "differences": {
+     "obs_altitude": 0.00043338533333325824,
+     "obs_vz": 0.010001182556152344,
+     "obs_target_altitude": 0.0,
+     "obs_runway_distance": 6.72425415737532e-07,
+     "reward": 0.002166926666666291
+    },
+    "limits": {
+     "obs_altitude": 3e-15,
+     "obs_vz": 4e-14,
+     "obs_target_altitude": 2e-15,
+     "obs_runway_distance": 8e-14,
+     "reward": 2e-11
+    },
+    "over_the_limit": {
+     "obs_altitude": 0.00043338533333325824,
+     "obs_vz": 0.010001182556152344,
+     "obs_runway_distance": 6.72425415737532e-07,
+     "reward": 0.002166926666666291
+    },
+    "episode": 0,
+    "decision_of_the_training": 1,
+    "flown_again_as_stored": true
+   }
+  }
+ },
+ "code": "7d55133e587ebc89",
+ "processor": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+ "avx512": false,
+ "date": "2027-01-02 09:48",
+ "seconds": 575.2252022270113
+}

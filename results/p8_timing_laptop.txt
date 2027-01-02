@@ -1,0 +1,17 @@
+P8a timing run, laptop, 2027-01-02. i7-8750H, no AVX-512. Learner: SB3 2.8.0 in the venv of BlueSky Gym, simulator in its own process (scripts/train_pair.py).
+Seed 1 (pilot: seeds 1, 2, 3). Steps: descent 2,048 (pilot 20,480), merge 3,000. Compile time and the first 3 (PPO) or 200 (SAC) steps are left out.
+ms per step, all | of it in the environment | h for 1,000,000 steps
+
+pinned: 4 trainings at once, learner and server of each training on one CPU (two pairs)
+  descent PPO BlueSky   29.52 | 28.30 | 8.20
+  descent PPO port       1.75 |  0.58 | 0.49
+  merge   SAC BlueSky   28.54 | 10.94 | 7.93
+  merge   SAC port      19.36 |  1.23 | 5.38
+free: the same 4 trainings, CPUs not fixed
+  descent PPO BlueSky   31.56 | 30.36 | 8.77
+  descent PPO port       1.98 |  0.71 | 0.55
+  merge   SAC BlueSky   29.09 | 11.28 | 8.08
+  merge   SAC port      20.35 |  1.35 | 5.65
+pilot: 6 trainings of the port at once, one CPU each
+  descent PPO port, seeds 1 2 3    2.31  2.32  2.37 | 0.81 0.81 0.82 | 0.64 0.64 0.66
+  merge   SAC port, seeds 1 2 3   23.75 23.89 23.61 | 1.43 1.42 1.42 | 6.60 6.64 6.56
